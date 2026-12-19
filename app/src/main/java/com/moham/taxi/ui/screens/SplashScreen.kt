@@ -64,19 +64,6 @@ data class SplashScreenPreloadData(
     val dateExpenses: Double,
     val weekExpenses: Double,
     val monthExpenses: Double,
-    val dateNet: Double,
-    val weekNet: Double,
-    val monthNet: Double,
-    val rideCount: Int,
-    val weekRideCount: Int,
-    val monthRideCount: Int,
-    val expenseCount: Int,
-    val weekExpenseCount: Int,
-    val monthExpenseCount: Int,
-    val fuelExpenses: Double,
-    val weekFuelExpenses: Double,
-    val monthFuelExpenses: Double,
-    val paymentMethodBreakdown: Map<String, Double>,
     val isLoadedSuccessfully: Boolean = true,
     var isConsumed: Boolean = false
 )
@@ -175,16 +162,6 @@ fun SplashScreen(
                 val dateExpenses = expenseRepo.getExpensesTotalForDate(selectedDate)
                 val weekExpenses = expenseRepo.getWeekExpensesForDate(selectedDate)
                 val monthExpenses = expenseRepo.getMonthExpensesForDate(selectedDate)
-                val rideCount = taxiRepo.getRideCountForDate(selectedDate)
-                val weekRideCount = taxiRepo.getWeekRideCountForDate(selectedDate)
-                val monthRideCount = taxiRepo.getMonthRideCountForDate(selectedDate)
-                val expenseCount = expenseRepo.getExpenseCountForDate(selectedDate)
-                val weekExpenseCount = expenseRepo.getWeekExpenseCountForDate(selectedDate)
-                val monthExpenseCount = expenseRepo.getMonthExpenseCountForDate(selectedDate)
-                val fuelExpenses = expenseRepo.getFuelExpensesForDate(selectedDate)
-                val weekFuelExpenses = expenseRepo.getCurrentWeekFuelExpenses()
-                val monthFuelExpenses = expenseRepo.getMonthFuelExpenses()
-                val paymentMethodBreakdown = taxiRepo.getIncomeByPaymentMethodForDate(selectedDate)
 
                 SplashScreenPreloadData(
                     selectedDate = selectedDate,
@@ -193,20 +170,7 @@ fun SplashScreen(
                     monthIncome = monthIncome,
                     dateExpenses = dateExpenses,
                     weekExpenses = weekExpenses,
-                    monthExpenses = monthExpenses,
-                    dateNet = dateIncome - dateExpenses,
-                    weekNet = weekIncome - weekExpenses,
-                    monthNet = monthIncome - monthExpenses,
-                    rideCount = rideCount,
-                    weekRideCount = weekRideCount,
-                    monthRideCount = monthRideCount,
-                    expenseCount = expenseCount,
-                    weekExpenseCount = weekExpenseCount,
-                    monthExpenseCount = monthExpenseCount,
-                    fuelExpenses = fuelExpenses,
-                    weekFuelExpenses = weekFuelExpenses,
-                    monthFuelExpenses = monthFuelExpenses,
-                    paymentMethodBreakdown = paymentMethodBreakdown
+                    monthExpenses = monthExpenses
                 )
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -251,19 +215,6 @@ fun SplashScreen(
             dateExpenses = 0.0,
             weekExpenses = 0.0,
             monthExpenses = 0.0,
-            dateNet = 0.0,
-            weekNet = 0.0,
-            monthNet = 0.0,
-            rideCount = 0,
-            weekRideCount = 0,
-            monthRideCount = 0,
-            expenseCount = 0,
-            weekExpenseCount = 0,
-            monthExpenseCount = 0,
-            fuelExpenses = 0.0,
-            weekFuelExpenses = 0.0,
-            monthFuelExpenses = 0.0,
-            paymentMethodBreakdown = emptyMap(),
             isLoadedSuccessfully = false
         )
         onLoadingComplete(finalData)

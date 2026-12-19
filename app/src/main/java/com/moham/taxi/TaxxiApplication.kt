@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -251,6 +252,106 @@ class GestionTaxiApplication : Application() {
         val SPLASH_DOT_IS_RED_KEY = booleanPreferencesKey("splash_dot_is_red")
     }
     
+    private val alwaysTrueFlow: Flow<Boolean> = flowOf(true)
+    private val firstDayOfWeekFlow: Flow<Int> = flowOf(2)
+
+    private val dailyChallengeEnabledFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[DAILY_CHALLENGE_ENABLED_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val fleetConnectedFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[FLEET_CONNECTED_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val fleetNameFlow: Flow<String?> by lazy {
+        dataStore.data.map { it[FLEET_NAME_KEY] }.distinctUntilChanged()
+    }
+    private val fleetCodeFlow: Flow<String?> by lazy {
+        dataStore.data.map { it[FLEET_CODE_KEY] }.distinctUntilChanged()
+    }
+    private val fleetIdFlow: Flow<String?> by lazy {
+        dataStore.data.map { it[FLEET_ID_KEY] }.distinctUntilChanged()
+    }
+    private val fleetUnlinkedNoticePendingFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[FLEET_UNLINKED_NOTICE_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val lastSyncedFleetIdFlow: Flow<String?> by lazy {
+        dataStore.data.map { it[LAST_SYNCED_FLEET_ID_KEY] }.distinctUntilChanged()
+    }
+    private val oldVersionEnabledFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[OLD_VERSION_ENABLED_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val modernThemeEnabledFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[MODERN_THEME_ENABLED_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val firstRunFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[IS_FIRST_RUN_KEY] ?: true }.distinctUntilChanged()
+    }
+    private val hasCompletedOnboardingFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[HAS_COMPLETED_ONBOARDING_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val privacyPolicyAcceptedFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[PRIVACY_POLICY_ACCEPTED_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val appThemeFlow: Flow<String> by lazy {
+        dataStore.data.map { preferences ->
+            val theme = preferences[APP_THEME_KEY] ?: "blue" // "blue" or "green"
+            if (theme == "black_white") "blue" else theme
+        }.distinctUntilChanged()
+    }
+    private val summaryIncomeTypeFlow: Flow<Int> by lazy {
+        dataStore.data.map { preferences ->
+            cachedSummaryIncomeType ?: preferences[SUMMARY_INCOME_TYPE_KEY]?.also {
+                cachedSummaryIncomeType = it
+            } ?: 0
+        }.distinctUntilChanged()
+    }
+    private val billingDataFlow: Flow<BillingData> by lazy {
+        dataStore.data.map { preferences ->
+            cachedBillingData ?: BillingData(
+                name = preferences[BILLING_NAME_KEY] ?: "",
+                nif = preferences[BILLING_NIF_KEY] ?: "",
+                license = preferences[BILLING_LICENSE_KEY] ?: "",
+                street = preferences[BILLING_STREET_KEY] ?: "",
+                city = preferences[BILLING_CITY_KEY] ?: "",
+                postalCode = preferences[BILLING_POSTAL_CODE_KEY] ?: ""
+            ).also {
+                cachedBillingData = it
+            }
+        }.distinctUntilChanged()
+    }
+    private val lastInvoiceNumberFlow: Flow<Int> by lazy {
+        dataStore.data.map { it[LAST_INVOICE_NUMBER_KEY] ?: 0 }.distinctUntilChanged()
+    }
+    private val onlineBackupEnabledFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[ONLINE_BACKUP_ENABLED_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val lastOnlineBackupSyncFlow: Flow<Long> by lazy {
+        dataStore.data.map { it[ONLINE_BACKUP_LAST_SYNC_KEY] ?: 0L }.distinctUntilChanged()
+    }
+    private val pendingBackupFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[PENDING_BACKUP_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val hasShownUpdateV3DialogFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[UPDATE_V3_DIALOG_SHOWN_KEY] ?: false }.distinctUntilChanged()
+    }
+    private val currentCityFlow: Flow<String> by lazy {
+        dataStore.data.map { it[stringPreferencesKey("current_city")] ?: "Madrid" }.distinctUntilChanged()
+    }
+    private val madridCalculationsCountFlow: Flow<Int> by lazy {
+        dataStore.data.map { it[MADRID_CALCULATIONS_COUNT_KEY] ?: 0 }.distinctUntilChanged()
+    }
+    private val pendingSyncCountFlow: Flow<Int> by lazy {
+        kotlinx.coroutines.flow.combine(
+            taxiRideDao.getUnsyncedRidesCountFlow(),
+            expenseDao.getUnsyncedExpensesCountFlow(),
+            database.pendingDeletionDao().getPendingDeletionsCountFlow()
+        ) { unsyncedRides, unsyncedExpenses, pendingDeletes ->
+            unsyncedRides + unsyncedExpenses + pendingDeletes
+        }.distinctUntilChanged()
+    }
+    private val latestBudgetsFlow: Flow<String> by lazy {
+        dataStore.data.map { it[LATEST_BUDGETS_KEY] ?: "[]" }.distinctUntilChanged()
+    }
+
     // Método para guardar si el reto diario está habilitado
     suspend fun saveDailyChallengeEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -259,11 +360,7 @@ class GestionTaxiApplication : Application() {
     }
 
     // Método para obtener si el reto diario está habilitado
-    fun isDailyChallengeEnabled(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[DAILY_CHALLENGE_ENABLED_KEY] ?: false
-        }
-    }
+    fun isDailyChallengeEnabled(): Flow<Boolean> = dailyChallengeEnabledFlow
 
     suspend fun saveRideOriginDestinationEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -271,9 +368,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isRideOriginDestinationEnabled(): Flow<Boolean> {
-        return flowOf(true)
-    }
+    fun isRideOriginDestinationEnabled(): Flow<Boolean> = alwaysTrueFlow
 
     suspend fun saveTipsEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -281,9 +376,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isTipsEnabled(): Flow<Boolean> {
-        return flowOf(true)
-    }
+    fun isTipsEnabled(): Flow<Boolean> = alwaysTrueFlow
 
     suspend fun saveFleetConnection(connected: Boolean, name: String?, code: String?) {
         dataStore.edit { preferences ->
@@ -301,23 +394,11 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isFleetConnected(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[FLEET_CONNECTED_KEY] ?: false
-        }
-    }
+    fun isFleetConnected(): Flow<Boolean> = fleetConnectedFlow
 
-    fun getFleetName(): Flow<String?> {
-        return dataStore.data.map { preferences ->
-            preferences[FLEET_NAME_KEY]
-        }
-    }
+    fun getFleetName(): Flow<String?> = fleetNameFlow
 
-    fun getFleetCode(): Flow<String?> {
-        return dataStore.data.map { preferences ->
-            preferences[FLEET_CODE_KEY]
-        }
-    }
+    fun getFleetCode(): Flow<String?> = fleetCodeFlow
 
     suspend fun saveFleetId(id: String?) {
         dataStore.edit { preferences ->
@@ -329,11 +410,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun getFleetId(): Flow<String?> {
-        return dataStore.data.map { preferences ->
-            preferences[FLEET_ID_KEY]
-        }
-    }
+    fun getFleetId(): Flow<String?> = fleetIdFlow
 
     suspend fun saveLastSyncedFleetId(id: String?) {
         dataStore.edit { preferences ->
@@ -351,17 +428,9 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isFleetUnlinkedNoticePending(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[FLEET_UNLINKED_NOTICE_KEY] ?: false
-        }
-    }
+    fun isFleetUnlinkedNoticePending(): Flow<Boolean> = fleetUnlinkedNoticePendingFlow
 
-    fun getLastSyncedFleetId(): Flow<String?> {
-        return dataStore.data.map { preferences ->
-            preferences[LAST_SYNCED_FLEET_ID_KEY]
-        }
-    }
+    fun getLastSyncedFleetId(): Flow<String?> = lastSyncedFleetIdFlow
 
     suspend fun saveTicketPhotosEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -369,9 +438,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isTicketPhotosEnabled(): Flow<Boolean> {
-        return flowOf(true)
-    }
+    fun isTicketPhotosEnabled(): Flow<Boolean> = alwaysTrueFlow
 
     suspend fun saveOldVersionEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -379,11 +446,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isOldVersionEnabled(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[OLD_VERSION_ENABLED_KEY] ?: false
-        }
-    }
+    fun isOldVersionEnabled(): Flow<Boolean> = oldVersionEnabledFlow
 
     suspend fun saveModernThemeEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -391,17 +454,9 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isModernThemeEnabled(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[MODERN_THEME_ENABLED_KEY] ?: false
-        }
-    }
+    fun isModernThemeEnabled(): Flow<Boolean> = modernThemeEnabledFlow
 
-    fun isFirstRun(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[IS_FIRST_RUN_KEY] ?: true
-        }
-    }
+    fun isFirstRun(): Flow<Boolean> = firstRunFlow
 
     suspend fun setFirstRunCompleted() {
         dataStore.edit { preferences ->
@@ -409,11 +464,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun hasCompletedOnboarding(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[HAS_COMPLETED_ONBOARDING_KEY] ?: false
-        }
-    }
+    fun hasCompletedOnboarding(): Flow<Boolean> = hasCompletedOnboardingFlow
 
     suspend fun getHasCompletedOnboardingOrNull(): Boolean? {
         val prefs = dataStore.data.first()
@@ -429,11 +480,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isPrivacyPolicyAccepted(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[PRIVACY_POLICY_ACCEPTED_KEY] ?: false
-        }
-    }
+    fun isPrivacyPolicyAccepted(): Flow<Boolean> = privacyPolicyAcceptedFlow
 
     suspend fun savePrivacyPolicyAccepted(accepted: Boolean) {
         dataStore.edit { preferences ->
@@ -477,12 +524,7 @@ class GestionTaxiApplication : Application() {
     }
 
     // Método para obtener el tema de la aplicación
-    fun getAppTheme(): Flow<String> {
-        return dataStore.data.map { preferences ->
-            val theme = preferences[APP_THEME_KEY] ?: "blue" // "blue" or "green"
-            if (theme == "black_white") "blue" else theme
-        }
-    }
+    fun getAppTheme(): Flow<String> = appThemeFlow
     
     // Alterna el color del punto final de "by Taxi Management." en cada apertura del splash
     suspend fun consumeSplashDotIsRed(): Boolean {
@@ -632,11 +674,7 @@ class GestionTaxiApplication : Application() {
     }
     
     // Método para obtener el primer día de la semana (siempre lunes por defecto)
-    fun getFirstDayOfWeek(): Flow<Int> {
-        return dataStore.data.map { preferences ->
-            2
-        }
-    }
+    fun getFirstDayOfWeek(): Flow<Int> = firstDayOfWeekFlow
     
     // Método para guardar el tipo de ingreso con caché
     suspend fun saveSummaryIncomeType(type: Int) {
@@ -647,13 +685,7 @@ class GestionTaxiApplication : Application() {
     }
     
     // Método para obtener el tipo de ingreso con caché
-    fun getSummaryIncomeType(): Flow<Int> {
-        return dataStore.data.map { preferences ->
-            cachedSummaryIncomeType ?: preferences[SUMMARY_INCOME_TYPE_KEY]?.also {
-                cachedSummaryIncomeType = it
-            } ?: 0
-        }
-    }
+    fun getSummaryIncomeType(): Flow<Int> = summaryIncomeTypeFlow
     
     // Método para guardar datos de facturación con caché
     suspend fun saveBillingData(
@@ -676,20 +708,7 @@ class GestionTaxiApplication : Application() {
     }
 
     // Método para obtener datos de facturación con caché
-    fun getBillingData(): Flow<BillingData> {
-        return dataStore.data.map { preferences ->
-            cachedBillingData ?: BillingData(
-                name = preferences[BILLING_NAME_KEY] ?: "",
-                nif = preferences[BILLING_NIF_KEY] ?: "",
-                license = preferences[BILLING_LICENSE_KEY] ?: "",
-                street = preferences[BILLING_STREET_KEY] ?: "",
-                city = preferences[BILLING_CITY_KEY] ?: "",
-                postalCode = preferences[BILLING_POSTAL_CODE_KEY] ?: ""
-            ).also {
-                cachedBillingData = it
-            }
-        }
-    }
+    fun getBillingData(): Flow<BillingData> = billingDataFlow
 
     suspend fun saveLastInvoiceNumber(number: Int) {
         dataStore.edit { preferences ->
@@ -697,11 +716,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun getLastInvoiceNumber(): Flow<Int> {
-        return dataStore.data.map { preferences ->
-            preferences[LAST_INVOICE_NUMBER_KEY] ?: 0
-        }
-    }
+    fun getLastInvoiceNumber(): Flow<Int> = lastInvoiceNumberFlow
     
     // Método para limpiar la caché
     fun clearCache() {
@@ -741,11 +756,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun isOnlineBackupEnabled(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[ONLINE_BACKUP_ENABLED_KEY] ?: false
-        }
-    }
+    fun isOnlineBackupEnabled(): Flow<Boolean> = onlineBackupEnabledFlow
 
     suspend fun saveLastOnlineBackupSync(timestamp: Long) {
         dataStore.edit { preferences ->
@@ -753,11 +764,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun getLastOnlineBackupSync(): Flow<Long> {
-        return dataStore.data.map { preferences ->
-            preferences[ONLINE_BACKUP_LAST_SYNC_KEY] ?: 0L
-        }
-    }
+    fun getLastOnlineBackupSync(): Flow<Long> = lastOnlineBackupSyncFlow
     
     suspend fun savePendingBackup(pending: Boolean) {
         dataStore.edit { preferences ->
@@ -765,39 +772,15 @@ class GestionTaxiApplication : Application() {
         }
     }
     
-    fun isPendingBackup(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[PENDING_BACKUP_KEY] ?: false
-        }
-    }
+    fun isPendingBackup(): Flow<Boolean> = pendingBackupFlow
 
-    fun hasShownUpdateV3Dialog(): Flow<Boolean> {
-        return dataStore.data.map { preferences ->
-            preferences[UPDATE_V3_DIALOG_SHOWN_KEY] ?: false
-        }
-    }
+    fun hasShownUpdateV3Dialog(): Flow<Boolean> = hasShownUpdateV3DialogFlow
 
-    fun getCurrentCity(): Flow<String> {
-        return dataStore.data.map { preferences ->
-            preferences[stringPreferencesKey("current_city")] ?: "Madrid"
-        }
-    }
+    fun getCurrentCity(): Flow<String> = currentCityFlow
 
     suspend fun saveCurrentCity(city: String) {
         dataStore.edit { preferences ->
             preferences[stringPreferencesKey("current_city")] = city
-        }
-    }
-
-    fun getSelectedFuelType(): Flow<String> {
-        return dataStore.data.map { preferences ->
-            preferences[stringPreferencesKey("selected_fuel_type")] ?: "gasolina 95"
-        }
-    }
-
-    suspend fun saveSelectedFuelType(fuelType: String) {
-        dataStore.edit { preferences ->
-            preferences[stringPreferencesKey("selected_fuel_type")] = fuelType
         }
     }
 
@@ -807,11 +790,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun getMadridCalculationsCount(): Flow<Int> {
-        return dataStore.data.map { preferences ->
-            preferences[MADRID_CALCULATIONS_COUNT_KEY] ?: 0
-        }
-    }
+    fun getMadridCalculationsCount(): Flow<Int> = madridCalculationsCountFlow
 
     suspend fun incrementMadridCalculationsCount() {
         dataStore.edit { preferences ->
@@ -912,15 +891,7 @@ class GestionTaxiApplication : Application() {
         return hasInternet && hasTransport
     }
 
-    fun getPendingSyncCount(): Flow<Int> {
-        return kotlinx.coroutines.flow.combine(
-            taxiRideDao.getUnsyncedRidesCountFlow(),
-            expenseDao.getUnsyncedExpensesCountFlow(),
-            database.pendingDeletionDao().getPendingDeletionsCountFlow()
-        ) { unsyncedRides, unsyncedExpenses, pendingDeletes ->
-            unsyncedRides + unsyncedExpenses + pendingDeletes
-        }
-    }
+    fun getPendingSyncCount(): Flow<Int> = pendingSyncCountFlow
 
     private suspend fun syncOnlineBackupOnStartup() {
         val enabled = isOnlineBackupEnabled().first()
@@ -946,11 +917,7 @@ class GestionTaxiApplication : Application() {
         }
     }
 
-    fun getLatestBudgets(): Flow<String> {
-        return dataStore.data.map { preferences ->
-            preferences[LATEST_BUDGETS_KEY] ?: "[]"
-        }
-    }
+    fun getLatestBudgets(): Flow<String> = latestBudgetsFlow
 
     suspend fun saveLatestBudgets(budgetsJson: String) {
         dataStore.edit { preferences ->

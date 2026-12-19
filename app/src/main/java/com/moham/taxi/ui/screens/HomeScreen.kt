@@ -68,7 +68,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Edit
 
 import androidx.compose.material.icons.filled.Euro
-import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.MoneyOff
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.Settings
@@ -144,8 +143,6 @@ import com.moham.taxi.ui.components.FinancialDetail
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.theme.*
-import com.moham.taxi.data.service.GasStation
-import com.moham.taxi.data.service.GasStationService
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Traffic
 import androidx.compose.material.icons.filled.Campaign
@@ -240,45 +237,6 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     var monthExpenses by rememberSaveable(key = "home_month_expenses") { 
         mutableStateOf(if (isPreloadActive) preloadData!!.monthExpenses else 0.0) 
     }
-    var dateNet by rememberSaveable(key = "home_date_net") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.dateNet else 0.0) 
-    }
-    var weekNet by rememberSaveable(key = "home_week_net") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.weekNet else 0.0) 
-    }
-    var monthNet by rememberSaveable(key = "home_month_net") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.monthNet else 0.0) 
-    }
-    var rideCount by rememberSaveable(key = "home_ride_count") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.rideCount else 0) 
-    }
-    var weekRideCount by rememberSaveable(key = "home_week_ride_count") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.weekRideCount else 0) 
-    }
-    var monthRideCount by rememberSaveable(key = "home_month_ride_count") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.monthRideCount else 0) 
-    }
-    var expenseCount by rememberSaveable(key = "home_expense_count") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.expenseCount else 0) 
-    }
-    var weekExpenseCount by rememberSaveable(key = "home_week_expense_count") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.weekExpenseCount else 0) 
-    }
-    var monthExpenseCount by rememberSaveable(key = "home_month_expense_count") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.monthExpenseCount else 0) 
-    }
-    var fuelExpenses by rememberSaveable(key = "home_fuel_expenses") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.fuelExpenses else 0.0) 
-    }
-    var weekFuelExpenses by rememberSaveable(key = "home_week_fuel_expenses") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.weekFuelExpenses else 0.0) 
-    }
-    var monthFuelExpenses by rememberSaveable(key = "home_month_fuel_expenses") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.monthFuelExpenses else 0.0) 
-    }
-    var paymentMethodBreakdown by remember { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.paymentMethodBreakdown else emptyMap()) 
-    }
     
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
     val dayOfWeekFormat = remember { SimpleDateFormat("EEEE", Locale.getDefault()) }
@@ -300,43 +258,6 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     val dailyChallengeEnabled by application.isDailyChallengeEnabled().collectAsState(initial = false)
     val oldVersionEnabled by application.isOldVersionEnabled().collectAsState(initial = false)
     val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = false)
-
-    // Alerts - Cheapest Gas Station and Rotating Billboard State
-    val currentCity by application.getCurrentCity().collectAsState(initial = "Madrid")
-    val selectedFuelType by application.getSelectedFuelType().collectAsState(initial = "gasolina 95")
-    
-    var cheapestStation by remember { mutableStateOf<GasStation?>(null) }
-    var isAlertsLoading by remember { mutableStateOf(false) }
-    var alertsError by remember { mutableStateOf(false) }
-    var currentSlideIndex by remember { mutableStateOf(0) }
-
-    LaunchedEffect(currentCity, selectedFuelType) {
-        val provinceId = GasStationService.getProvinceIdByCity(currentCity) ?: "28"
-        isAlertsLoading = true
-        alertsError = false
-        try {
-            val stations = GasStationService.getCheapestStationsByProvince(
-                context = context,
-                provinceId = provinceId,
-                fuelType = selectedFuelType,
-                forceRefresh = false
-            )
-            cheapestStation = stations.firstOrNull()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            alertsError = true
-            cheapestStation = null
-        } finally {
-            isAlertsLoading = false
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(8000)
-            currentSlideIndex = (currentSlideIndex + 1) % 2
-        }
-    }
     
     // ViewModels
     val taxiRideViewModel: TaxiRideViewModel = viewModel(
@@ -533,23 +454,10 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 dateIncome = taxiRideViewModel.getIncomeForDate(normalizedSelectedDate)
                 dateExpenses = expenseViewModel.getExpensesTotalForDate(normalizedSelectedDate)
                 println("DEBUG HOME: Gastos encontrados para la fecha: $dateExpenses")
-                dateNet = dateIncome - dateExpenses
-                rideCount = taxiRideViewModel.getRideCountForDate(normalizedSelectedDate)
-                expenseCount = expenseViewModel.getExpenseCountForDate(normalizedSelectedDate)
-                fuelExpenses = expenseViewModel.getFuelExpensesForDate(normalizedSelectedDate)
-                paymentMethodBreakdown = taxiRideViewModel.getIncomeByPaymentMethodForDate(normalizedSelectedDate)
                 weekIncome = taxiRideViewModel.getWeekIncomeForDate(normalizedSelectedDate)
                 weekExpenses = expenseViewModel.getWeekExpensesForDate(normalizedSelectedDate)
-                weekNet = weekIncome - weekExpenses
-                weekRideCount = taxiRideViewModel.getWeekRideCountForDate(normalizedSelectedDate)
-                weekExpenseCount = expenseViewModel.getWeekExpenseCountForDate(normalizedSelectedDate)
-                weekFuelExpenses = expenseViewModel.getCurrentWeekFuelExpenses()
                 monthIncome = taxiRideViewModel.getMonthIncomeForDate(normalizedSelectedDate)
                 monthExpenses = expenseViewModel.getMonthExpensesForDate(normalizedSelectedDate)
-                monthNet = monthIncome - monthExpenses
-                monthRideCount = taxiRideViewModel.getMonthRideCountForDate(normalizedSelectedDate)
-                monthExpenseCount = expenseViewModel.getMonthExpenseCountForDate(normalizedSelectedDate)
-                monthFuelExpenses = expenseViewModel.getMonthFuelExpenses()
             }
         } catch (e: Exception) {
             println("ERROR en la carga de datos financieros: ${e.message}")
@@ -795,7 +703,38 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
 
                     // Cloud Sync Status Icon: solo se muestra si la sincronización en la nube (Flota o Google Drive) está activa
                     if (isCloudActive) {
-                        val hasNetwork = application.isNetworkAvailable()
+                        val hasNetwork by androidx.compose.runtime.produceState(
+                            initialValue = true,
+                            key1 = application
+                        ) {
+                            value = withContext(Dispatchers.IO) { application.isNetworkAvailable() }
+                            val cm = application.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+                                override fun onAvailable(network: android.net.Network) {
+                                    value = application.isNetworkAvailable()
+                                }
+                                override fun onLost(network: android.net.Network) {
+                                    value = application.isNetworkAvailable()
+                                }
+                                override fun onCapabilitiesChanged(
+                                    network: android.net.Network,
+                                    networkCapabilities: android.net.NetworkCapabilities
+                                ) {
+                                    value = application.isNetworkAvailable()
+                                }
+                            }
+                            try {
+                                cm.registerDefaultNetworkCallback(callback)
+                                kotlinx.coroutines.awaitCancellation()
+                            } catch (_: Exception) {
+                                // Fallback silencioso si no se puede registrar el callback
+                            } finally {
+                                try {
+                                    cm.unregisterNetworkCallback(callback)
+                                } catch (_: Exception) {
+                                }
+                            }
+                        }
                         val isFullySynced = hasNetwork && pendingSyncCount == 0
                         val badgeBg = if (isFullySynced) Color(0xFF10B981) else Color(0xFFF59E0B)
                         val badgeIcon = if (isFullySynced) Icons.Filled.Check else Icons.Filled.Warning
@@ -806,7 +745,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                                 .clip(CircleShape)
                                 .background(Color.White.copy(alpha = 0.1f))
                                 .clickable {
-                                    val currentNetwork = application.isNetworkAvailable()
+                                    val currentNetwork = hasNetwork
                                     val message = if (!currentNetwork) {
                                         "Sin conexión a internet. Los datos se sincronizarán al conectarse."
                                     } else if (pendingSyncCount > 0) {
@@ -1834,20 +1773,27 @@ fun DateSelectorCard(
                 val symbol = remember { com.moham.taxi.utils.CurrencyUtils.getCurrencySymbol() }
                 val isEu = remember { com.moham.taxi.utils.CurrencyUtils.isEuCountry() }
 
-                for (dayOffset in 0..6) {
-                    val calendar = Calendar.getInstance()
-                    calendar.time = selectedWeekStartCalendar.time
-                    calendar.add(Calendar.DAY_OF_YEAR, dayOffset)
-                    
-                    val isSelected = calendar.get(Calendar.DAY_OF_MONTH) == Calendar.getInstance().apply { 
-                        time = selectedDate 
-                    }.get(Calendar.DAY_OF_MONTH) &&
-                    calendar.get(Calendar.MONTH) == Calendar.getInstance().apply { 
-                        time = selectedDate 
-                    }.get(Calendar.MONTH)
-                    
-                    val day = dayFormat.format(calendar.time)
-                    val dayKey = dayKeyFormat.format(calendar.time)
+                val weekDays = remember(selectedWeekStartCalendar, selectedDate) {
+                    val selectedCal = Calendar.getInstance().apply { time = selectedDate }
+                    val selectedDayOfMonth = selectedCal.get(Calendar.DAY_OF_MONTH)
+                    val selectedMonth = selectedCal.get(Calendar.MONTH)
+                    val cal = Calendar.getInstance()
+                    List(7) { dayOffset ->
+                        cal.time = selectedWeekStartCalendar.time
+                        cal.add(Calendar.DAY_OF_YEAR, dayOffset)
+                        val dayDate = cal.time
+                        val isSelected = cal.get(Calendar.DAY_OF_MONTH) == selectedDayOfMonth &&
+                            cal.get(Calendar.MONTH) == selectedMonth
+                        Triple(
+                            normalizeDate(dayDate),
+                            dayFormat.format(dayDate) to dayKeyFormat.format(dayDate),
+                            isSelected
+                        )
+                    }
+                }
+
+                weekDays.forEach { (normalizedDayDate, formattedPair, isSelected) ->
+                    val (day, dayKey) = formattedPair
                     val dayIncome = weekIncomesByDay[dayKey] ?: 0.0
 
                     val formattedAmount = if (isEu) {
@@ -1861,9 +1807,8 @@ fun DateSelectorCard(
                         amount = if (dayIncome > 0) formattedAmount else "",
                         isSelected = isSelected,
                         onClick = {
-                            val newDate = normalizeDate(calendar.time)
-                            onDateSelected(newDate)
-                            application.updateSelectedDate(newDate)
+                            onDateSelected(normalizedDayDate)
+                            application.updateSelectedDate(normalizedDayDate)
                         }
                     )
                 }
@@ -2157,18 +2102,23 @@ fun ConnectFleetCard(
     modernThemeEnabled: Boolean = false
 ) {
     val context = LocalContext.current
-    val appIconBitmap = remember(context) {
-        try {
-            val pm = context.packageManager
-            val appInfo = pm.getApplicationInfo(context.packageName, 0)
-            val drawable = pm.getApplicationIcon(appInfo)
-            val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
-            bmp.asImageBitmap()
-        } catch (_: Exception) {
-            null
+    val appIconBitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+        initialValue = null,
+        key1 = context
+    ) {
+        value = withContext(Dispatchers.Default) {
+            try {
+                val pm = context.packageManager
+                val appInfo = pm.getApplicationInfo(context.packageName, 0)
+                val drawable = pm.getApplicationIcon(appInfo)
+                val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bmp)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+                bmp.asImageBitmap()
+            } catch (_: Exception) {
+                null
+            }
         }
     }
 
@@ -2215,9 +2165,10 @@ fun ConnectFleetCard(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (appIconBitmap != null) {
+            val iconBmp = appIconBitmap
+            if (iconBmp != null) {
                 Image(
-                    bitmap = appIconBitmap,
+                    bitmap = iconBmp,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -2279,271 +2230,3 @@ fun ConnectFleetCard(
         }
     }
 }
-
-@Composable
-fun AlertsBillboardCard(
-    cheapestStation: GasStation?,
-    isLoading: Boolean,
-    hasError: Boolean,
-    selectedFuelType: String,
-    currentSlideIndex: Int,
-    onCardClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    modernThemeEnabled: Boolean = false,
-    showIcon: Boolean = true
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = if (modernThemeEnabled) Color.Transparent else DarkCard),
-        shape = RoundedCornerShape(20.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onCardClick() },
-        border = if (modernThemeEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
-    ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (showIcon) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFF59E0B).copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Notifications,
-                                contentDescription = null,
-                                tint = Color(0xFFF59E0B),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                    }
-                    Text(
-                        text = stringResource(R.string.title_alerts),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        letterSpacing = 0.3.sp
-                    )
-                }
-
-                // Dot Indicators for the carousel
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    (0..1).forEach { index ->
-                        val isSelected = currentSlideIndex == index
-                        val dotColor = if (isSelected) Color(0xFFF59E0B) else Color.White.copy(alpha = 0.2f)
-                        val dotSize = if (isSelected) 8.dp else 6.dp
-                        Box(
-                            modifier = Modifier
-                                .size(dotSize)
-                                .clip(CircleShape)
-                                .background(dotColor)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Body depending on active slide
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(72.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                when (currentSlideIndex) {
-                    0 -> {
-                        // Fuel Station Slide
-                        if (isLoading) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(64.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = Color(0xFFF59E0B), modifier = Modifier.size(24.dp))
-                            }
-                        } else if (hasError) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.error_loading_fuel_prices),
-                                    color = Color.White.copy(alpha = 0.5f),
-                                    fontSize = 13.sp
-                                )
-                            }
-                        } else if (cheapestStation == null) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.no_stations_found),
-                                    color = Color.White.copy(alpha = 0.5f),
-                                    fontSize = 13.sp
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White.copy(alpha = 0.03f))
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFFF59E0B).copy(alpha = 0.1f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.LocalGasStation,
-                                        contentDescription = null,
-                                        tint = Color(0xFFF59E0B),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = cheapestStation.name,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = cheapestStation.address,
-                                        fontSize = 11.sp,
-                                        color = Color.White.copy(alpha = 0.6f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = cheapestStation.city,
-                                        fontSize = 9.sp,
-                                        color = Color.White.copy(alpha = 0.4f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-
-                                val price = cheapestStation.prices[selectedFuelType] ?: 0.0
-                                val formattedPrice = String.format(Locale.getDefault(), "%.3f", price)
-                                val fuelLabel = when (selectedFuelType) {
-                                    "gasolina 95" -> stringResource(R.string.fuel_gasolina95)
-                                    "gasolina 98" -> stringResource(R.string.fuel_gasolina98)
-                                    "diesel" -> stringResource(R.string.fuel_diesel)
-                                    "glp" -> stringResource(R.string.fuel_glp)
-                                    "gnc" -> stringResource(R.string.fuel_gnc)
-                                    else -> selectedFuelType
-                                }
-                                Column(
-                                    horizontalAlignment = Alignment.End,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "$formattedPrice €",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = Color(0xFFF59E0B)
-                                    )
-                                    Text(
-                                        text = fuelLabel,
-                                        fontSize = 9.sp,
-                                        color = Color.White.copy(alpha = 0.5f),
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = stringResource(R.string.cheapest_station_badge),
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFF59E0B),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(Color(0xFFF59E0B).copy(alpha = 0.1f))
-                                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    1 -> {
-                        // Firebase / Custom Messages Slide
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.03f))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFFEF4444).copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Warning,
-                                    contentDescription = null,
-                                    tint = Color(0xFFEF4444),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.urgent_title),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFEF4444),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.firebase_messages_preview_desc),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-
