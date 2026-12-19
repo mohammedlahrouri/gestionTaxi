@@ -2,6 +2,8 @@ package com.moham.taxi.ui.screens
 
 import androidx.activity.compose.BackHandler
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,7 +121,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -178,6 +183,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
 
     val privacyPolicyAccepted by application.isPrivacyPolicyAccepted().collectAsState(initial = true)
     val isFleetConnected by application.isFleetConnected().collectAsState(initial = false)
+    val fleetBannerIndex by application.fleetBannerIndex.collectAsState()
     val isFleetUnlinkedNoticePending by application.isFleetUnlinkedNoticePending().collectAsState(initial = false)
     val isDriveEnabled by application.isOnlineBackupEnabled().collectAsState(initial = false)
     val isDriveSignedIn = remember(application, refreshKey) { application.googleDriveAuthManager.isSignedIn() }
@@ -1140,8 +1146,9 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
             
             if (!isFleetConnected) {
                 ConnectFleetCard(
-                    onConnectClick = {
-                        navController.navigate(AppScreens.FleetConnection.route)
+                    bannerIndex = fleetBannerIndex,
+                    onConnectClick = { initialTab ->
+                        navController.navigate(AppScreens.FleetConnection.createRoute(initialTab))
                     },
                     modernThemeEnabled = modernThemeEnabled
                 )
@@ -2144,10 +2151,54 @@ fun DonationBannerCard(
 
 @Composable
 fun ConnectFleetCard(
-    onConnectClick: () -> Unit,
+    bannerIndex: Int,
+    onConnectClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     modernThemeEnabled: Boolean = false
 ) {
+    val context = LocalContext.current
+    val appIconBitmap = remember(context) {
+        try {
+            val pm = context.packageManager
+            val appInfo = pm.getApplicationInfo(context.packageName, 0)
+            val drawable = pm.getApplicationIcon(appInfo)
+            val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            drawable.setBounds(0, 0, canvas.width, canvas.height)
+            drawable.draw(canvas)
+            bmp.asImageBitmap()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    val normalizedIndex = bannerIndex.mod(4)
+    val titleRes: Int
+    val descRes: Int
+    val targetTab: String
+    when (normalizedIndex) {
+        0 -> {
+            titleRes = R.string.fleet_banner_fleet_title
+            descRes = R.string.fleet_banner_fleet_desc
+            targetTab = "web"
+        }
+        1 -> {
+            titleRes = R.string.fleet_banner_driver_title
+            descRes = R.string.fleet_banner_driver_desc
+            targetTab = "driver"
+        }
+        2 -> {
+            titleRes = R.string.fleet_banner_single_title
+            descRes = R.string.fleet_banner_single_desc
+            targetTab = "web"
+        }
+        else -> {
+            titleRes = R.string.fleet_banner_pc_title
+            descRes = R.string.fleet_banner_pc_desc
+            targetTab = "web"
+        }
+    }
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = if (modernThemeEnabled) Color.Transparent else DarkCard
@@ -2155,55 +2206,76 @@ fun ConnectFleetCard(
         shape = RoundedCornerShape(20.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onConnectClick() },
+            .clickable { onConnectClick(targetTab) },
         border = if (modernThemeEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PrimaryBlue.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Group,
+            if (appIconBitmap != null) {
+                Image(
+                    bitmap = appIconBitmap,
                     contentDescription = null,
-                    tint = PrimaryBlue,
-                    modifier = Modifier.size(20.dp)
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(12.dp))
                 )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PrimaryBlue.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Group,
+                        contentDescription = null,
+                        tint = PrimaryBlue,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.settings_fleet_connect_title),
+                    text = stringResource(titleRes),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    lineHeight = 20.sp
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = stringResource(R.string.settings_fleet_connect_desc),
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.6f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = stringResource(descRes),
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.72f),
+                    lineHeight = 18.sp
                 )
             }
 
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.4f),
-                modifier = Modifier.size(18.dp)
-            )
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(PrimaryBlue.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = PrimaryBlue,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }

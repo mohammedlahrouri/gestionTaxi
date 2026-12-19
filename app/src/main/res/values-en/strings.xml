@@ -237,8 +237,8 @@
     
     <string name="settings_app_version_title">App Version</string>
     <string name="settings_app_version_content_desc">Version</string>
-    <string name="settings_app_version_desc">v%1$s - Group fasata &amp; M.lahrouri</string>
-    <string name="settings_default_version">4.2.1</string>
+    <string name="settings_app_version_desc">v%1$s</string>
+    <string name="settings_default_version">12</string>
 
     <!-- Export Dialogs -->
     <string name="dialog_export_title">Export Data</string>
@@ -554,7 +554,6 @@
     <!-- Splash Screen -->
     <string name="app_name_title">TAXI MANAGEMENT</string>
     <string name="app_subtitle">Professional solution for taxi drivers</string>
-    <string name="group_fasata">GROUP FASATA</string>
     <string name="loading_error">Error loading. Restarting...</string>
     <string name="tip_1">This app is free. If it helps you, please support us with a donation (Others &gt; Donation) and a review.</string>
     <string name="tip_2">Create your invoices here in OTHERS > Invoices</string>
@@ -942,4 +941,48 @@
     <string name="section_in_day">Shift day</string>
     <string name="chip_same_day">Same day</string>
     <string name="chip_next_day">+1 Day (Early morning)</string>
+
+    <!-- Smart Fleet & Web Console Banner + Redesigned Fleet Screen -->
+    <string name="fleet_banner_fleet_badge">FLEETS</string>
+    <string name="fleet_banner_fleet_title">Still asking for reports on WhatsApp?</string>
+    <string name="fleet_banner_fleet_desc">Discover how to track your fleet live</string>
+    <string name="fleet_banner_driver_badge">DRIVER</string>
+    <string name="fleet_banner_driver_title">Working for a fleet?</string>
+    <string name="fleet_banner_driver_desc">Connect your app and forget manual reports</string>
+    <string name="fleet_banner_single_badge">1 TAXI</string>
+    <string name="fleet_banner_single_title">Have a driver on your taxi?</string>
+    <string name="fleet_banner_single_desc">See their shift live. Find out how</string>
+    <string name="fleet_banner_pc_badge">WEB · PC</string>
+    <string name="fleet_banner_pc_title">Did you know you can view this on PC?</string>
+    <string name="fleet_banner_pc_desc">Discover the app\'s web dashboard</string>
+
+    <string name="fleet_screen_title">Web Panel &amp; Fleets</string>
+    <string name="fleet_tab_web">Web Panel</string>
+    <string name="fleet_tab_driver">I\'m a driver</string>
+    <string name="fleet_web_hero_title">TaxiManagement Console</string>
+    <string name="fleet_web_hero_subtitle">Everything you log here, synced live on your computer or phone.</string>
+    <string name="fleet_web_how_title">How it works in 3 steps</string>
+    <string name="fleet_web_step1">Log rides and expenses in this app as usual.</string>
+    <string name="fleet_web_step2">Data and receipt photos sync automatically in real time.</string>
+    <string name="fleet_web_step3">Open the web panel on PC or mobile and see everything balanced.</string>
+    <string name="fleet_web_benefits_title">What you can control</string>
+    <string name="fleet_web_benefit1_title">Live tracking</string>
+    <string name="fleet_web_benefit1_desc">Follow every taxi and shift without asking for WhatsApp reports.</string>
+    <string name="fleet_web_benefit2_title">Easy settlements</string>
+    <string name="fleet_web_benefit2_desc">Automatically calculate driver splits, fuel, and expenses.</string>
+    <string name="fleet_web_benefit3_title">Receipts &amp; reports</string>
+    <string name="fleet_web_benefit3_desc">View receipt photos and export reports to PDF or CSV.</string>
+    <string name="fleet_web_benefit4_title">For 1 taxi or a full fleet</string>
+    <string name="fleet_web_benefit4_desc">Works for a single car as well as multiple drivers or partners.</string>
+    <string name="fleet_web_btn_open">Open taximanagementconsole.com</string>
+    <string name="fleet_web_btn_send_pc">Send link to my PC</string>
+    <string name="fleet_web_share_pc_text">Here is the link to the TaxiManagement Console web dashboard to open on your computer:\nhttps://taximanagementconsole.com</string>
+    <string name="fleet_web_share_chooser">Share link</string>
+    <string name="fleet_driver_intro_title">Connect your account to your fleet</string>
+    <string name="fleet_driver_intro_desc">If your owner or fleet already uses TaxiManagement Console, sign in with the email you gave them to sync automatically.</string>
+    <string name="fleet_driver_local_safe_note">Your local data is never deleted or overwritten.</string>
+    <string name="fleet_driver_share_boss_title">Your fleet owner doesn\'t use it yet?</string>
+    <string name="fleet_driver_share_boss_desc">Send them the link via WhatsApp to stop sending manual shift reports.</string>
+    <string name="fleet_driver_share_boss_btn">Share with my owner / manager</string>
+    <string name="fleet_driver_share_boss_text">Check out TaxiManagement Console: it connects with my taxi app so you can see income, expenses, and settlements live from your computer:\nhttps://taximanagementconsole.com</string>
 </resources>

@@ -12,6 +12,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.lifecycle.ViewModel
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,7 +27,14 @@ import com.moham.taxi.ui.screens.SplashScreenPreloadData
 import androidx.compose.ui.platform.LocalContext
 import com.moham.taxi.ui.theme.GestionTaxiTheme
 
+class MainViewModel : ViewModel() {
+    var preloadData by mutableStateOf<SplashScreenPreloadData?>(null)
+    var showSplash by mutableStateOf(true)
+}
+
 class MainActivity : ComponentActivity() {
+    
+    private val mainViewModel: MainViewModel by viewModels()
     
     // Registro para solicitar permisos
     private val requestPermissionLauncher = registerForActivityResult(
@@ -47,8 +56,10 @@ class MainActivity : ComponentActivity() {
         
 
         
-        // Solicitar permisos necesarios
-        requestStoragePermissions()
+        // Solicitar permisos necesarios solo en la primera creación de la actividad
+        if (savedInstanceState == null) {
+            requestStoragePermissions()
+        }
         
         setContent {
             val context = LocalContext.current
@@ -60,22 +71,20 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    var preloadData by remember { mutableStateOf<SplashScreenPreloadData?>(null) }
-                    var showSplash by remember { mutableStateOf(true) }
                     val navController = rememberNavController()
                     
                     when {
-                        showSplash -> {
+                        mainViewModel.showSplash -> {
                             SplashScreen(
                                 onLoadingComplete = { data ->
-                                    preloadData = data
-                                    showSplash = false
+                                    mainViewModel.preloadData = data
+                                    mainViewModel.showSplash = false
                                 }
                             )
                         }
                         else -> {
-                            if (preloadData != null) {
-                                AppNavigation(navController = navController, preloadData = preloadData)
+                            if (mainViewModel.preloadData != null) {
+                                AppNavigation(navController = navController, preloadData = mainViewModel.preloadData)
                             }
                         }
                     }

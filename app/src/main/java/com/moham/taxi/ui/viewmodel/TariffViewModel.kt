@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.data.model.Tariff
 import com.moham.taxi.data.model.Surcharge
+import com.moham.taxi.utils.MadridTariffs
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -53,9 +54,10 @@ class TariffViewModel(private val application: GestionTaxiApplication) : ViewMod
         application.saveCurrentCity("Madrid")
         repository.deleteAllTariffs()
         surchargeRepo.deleteAllSurcharges()
-        repository.insertTariff(Tariff(name = "Tarifa 1", isFixed = false, baseFare = 2.50, pricePerKm = 1.30, surcharge = 0.0))
-        repository.insertTariff(Tariff(name = "Tarifa 2", isFixed = false, baseFare = 3.15, pricePerKm = 1.50, surcharge = 0.0))
-        repository.insertTariff(Tariff(name = "Aeropuerto", isFixed = true, fixedPrice = 33.0))
+        val rates = MadridTariffs.current()
+        repository.insertTariff(Tariff(name = "Tarifa 1", isFixed = false, baseFare = rates.t1Base, pricePerKm = rates.t1PerKm, surcharge = 0.0))
+        repository.insertTariff(Tariff(name = "Tarifa 2", isFixed = false, baseFare = rates.t2Base, pricePerKm = rates.t2PerKm, surcharge = 0.0))
+        repository.insertTariff(Tariff(name = "Aeropuerto", isFixed = true, fixedPrice = rates.t4Fixed))
     }
 
     fun insert(tariff: Tariff) = viewModelScope.launch {

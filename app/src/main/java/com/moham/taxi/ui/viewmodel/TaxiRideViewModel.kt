@@ -68,19 +68,7 @@ class TaxiRideViewModel(private val repository: TaxiRideRepository) : ViewModel(
      * Obtiene el desglose de ingresos por método de pago para el mes actual.
      */
     suspend fun getTaxiMonthIncomeByPaymentMethod(): Map<String, Double> {
-        val monthRange = com.moham.taxi.utils.DateUtils.getCurrentMonthRange()
-        val monthRides = repository.getTaxiRidesByDateRange(monthRange.first, monthRange.second).first()
-        
-        // Calcular ingresos por método de pago
-        val incomeByMethod = mutableMapOf<String, Double>()
-        monthRides.forEach { ride ->
-            if (!isCancelledPaymentMethod(ride.paymentMethod)) {
-                val method = ride.paymentMethod
-                incomeByMethod[method] = (incomeByMethod[method] ?: 0.0) + ride.price
-            }
-        }
-        
-        return incomeByMethod
+        return repository.getMonthIncomeByPaymentMethod()
     }
     
     fun getRidesForDate(date: Date): Flow<List<TaxiRide>> {
@@ -441,37 +429,7 @@ class TaxiRideViewModel(private val repository: TaxiRideRepository) : ViewModel(
      * Obtiene el desglose de ingresos por método de pago para la semana actual.
      */
     suspend fun getCurrentWeekIncomeByPaymentMethod(): Map<String, Double> {
-        // Obtener el primer día de la semana configurado
-        val context = repository.getContext()
-        val application = context.applicationContext as GestionTaxiApplication
-        val firstDayOfWeek = application.getFirstDayOfWeek().first()
-        
-        val calendar = Calendar.getInstance()
-        calendar.firstDayOfWeek = firstDayOfWeek
-        calendar.set(Calendar.DAY_OF_WEEK, calendar.firstDayOfWeek)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        val startOfWeek = calendar.time
-        
-        calendar.add(Calendar.DATE, 6)
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        val endOfWeek = calendar.time
-        
-        val weekRides = repository.getTaxiRidesByDateRange(startOfWeek, endOfWeek).first()
-        
-        // Calcular ingresos por método de pago
-        val incomeByMethod = mutableMapOf<String, Double>()
-        weekRides.forEach { ride ->
-            if (!isCancelledPaymentMethod(ride.paymentMethod)) {
-                val method = ride.paymentMethod
-                incomeByMethod[method] = (incomeByMethod[method] ?: 0.0) + ride.price
-            }
-        }
-        
-        return incomeByMethod
+        return repository.getCurrentWeekIncomeByPaymentMethod()
     }
     
     fun isCancelledPaymentMethod(paymentMethod: String?): Boolean {

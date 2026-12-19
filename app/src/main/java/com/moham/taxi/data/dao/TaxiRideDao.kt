@@ -182,11 +182,14 @@ interface TaxiRideDao {
     suspend fun getRecentRideCount(recentDate: Date): Int
     
     // Monthly/yearly aggregations
-    @Query("SELECT strftime('%Y-%m', date/1000, 'unixepoch') as month, SUM(price) as total FROM taxi_rides WHERE LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada') GROUP BY month ORDER BY month DESC LIMIT :limit")
+    @Query("SELECT strftime('%Y-%m', date/1000, 'unixepoch', 'localtime') as month, SUM(price) as total FROM taxi_rides WHERE LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada') GROUP BY month ORDER BY month DESC LIMIT :limit")
     suspend fun getMonthlyIncomeSummary(limit: Int): List<MonthlySummary>
     
-    @Query("SELECT strftime('%Y', date/1000, 'unixepoch') as year, SUM(price) as total FROM taxi_rides WHERE LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada') GROUP BY year ORDER BY year DESC")
+    @Query("SELECT strftime('%Y', date/1000, 'unixepoch', 'localtime') as year, SUM(price) as total FROM taxi_rides WHERE LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada') GROUP BY year ORDER BY year DESC")
     suspend fun getYearlyIncomeSummary(): List<YearlySummary>
+
+    @Query("SELECT COUNT(*) FROM taxi_rides WHERE ticketPhotoPath = :photoPath")
+    suspend fun countByTicketPhotoPath(photoPath: String): Int
 
     @Query("SELECT SUM(COALESCE(tip, 0)) FROM taxi_rides WHERE date BETWEEN :startDate AND :endDate")
     suspend fun getTotalTipsByDateRange(startDate: Date, endDate: Date): Double?

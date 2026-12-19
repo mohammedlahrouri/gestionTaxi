@@ -95,8 +95,25 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
         id
     }
     
+    private suspend fun deleteTicketPhotoIfOrphan(photoPath: String?) {
+        if (photoPath.isNullOrBlank() || photoPath.startsWith("http", ignoreCase = true)) return
+        try {
+            val rideRefs = database.taxiRideDao().countByTicketPhotoPath(photoPath)
+            val expenseRefs = database.expenseDao().countByTicketPhotoPath(photoPath)
+            if (rideRefs == 0 && expenseRefs == 0) {
+                val file = java.io.File(photoPath)
+                if (file.exists() && file.isFile) {
+                    file.delete()
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     suspend fun update(taxiRide: TaxiRide) = withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
         val existing = taxiRideDao.getTaxiRideById(taxiRide.id)
+        val oldPhotoPath = existing?.ticketPhotoPath
         val resolvedFirestoreId = if (!taxiRide.firestoreId.isNullOrEmpty()) {
             taxiRide.firestoreId
         } else if (!existing?.firestoreId.isNullOrEmpty()) {
@@ -109,6 +126,9 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
             isSynced = false
         )
         taxiRideDao.update(rideToUpdate)
+        if (!oldPhotoPath.isNullOrBlank() && oldPhotoPath != rideToUpdate.ticketPhotoPath) {
+            deleteTicketPhotoIfOrphan(oldPhotoPath)
+        }
         rideCache[taxiRide.id] = CacheEntry(rideToUpdate)
         invalidateDateRangeCache()
         cleanupCache()
@@ -143,6 +163,7 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
             }
         }
         taxiRideDao.delete(taxiRide)
+        deleteTicketPhotoIfOrphan(taxiRide.ticketPhotoPath)
         rideCache.remove(taxiRide.id)
         invalidateDateRangeCache()
         cleanupCache()
@@ -200,14 +221,12 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
     
     suspend fun getTodayIncomeByPaymentMethod(): Map<String, Double> {
         val dayRange = com.moham.taxi.utils.DateUtils.getCurrentDayRange()
-        val summaries = taxiRideDao.getTotalByPaymentMethod(dayRange.first, dayRange.second)
-        return summaries.associate { it.paymentMethod to it.total }
+        return getIncomeByPaymentMethodForDateRange(dayRange.first, dayRange.second)
     }
     
     suspend fun getMonthIncomeByPaymentMethod(): Map<String, Double> {
         val monthRange = com.moham.taxi.utils.DateUtils.getCurrentMonthRange()
-        val summaries = taxiRideDao.getTotalByPaymentMethod(monthRange.first, monthRange.second)
-        return summaries.associate { it.paymentMethod to it.total }
+        return getIncomeByPaymentMethodForDateRange(monthRange.first, monthRange.second)
     }
     
     fun getRidesForDate(date: Date): Flow<List<TaxiRide>> {
@@ -232,41 +251,8 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
     }
     
     suspend fun getIncomeByPaymentMethodForDate(date: Date): Map<String, Double> {
-        val calendar = Calendar.getInstance().apply { 
-            time = date
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val startOfDay = calendar.time
-        
-        calendar.apply {
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }
-        val endOfDay = calendar.time
-        
-        val rides = taxiRideDao.getTaxiRidesByDateRangeSuspend(startOfDay, endOfDay)
-        val result = mutableMapOf<String, Double>()
-        for (ride in rides) {
-            val lower = ride.paymentMethod.trim().lowercase()
-            if (lower in listOf("cancelado", "rechazado", "cancelada")) continue
-            if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank() && (ride.splitSecondaryPrice ?: 0.0) > 0.0) {
-                val secPrice = (ride.splitSecondaryPrice ?: 0.0).coerceAtMost(ride.price)
-                val primPrice = (ride.price - secPrice).coerceAtLeast(0.0)
-                val primMethod = ride.paymentMethod.trim()
-                val secMethod = ride.splitSecondaryMethod.trim()
-                result[primMethod] = (result[primMethod] ?: 0.0) + primPrice
-                result[secMethod] = (result[secMethod] ?: 0.0) + secPrice
-            } else {
-                val primMethod = ride.paymentMethod.trim()
-                result[primMethod] = (result[primMethod] ?: 0.0) + ride.price
-            }
-        }
-        return result
+        val dayRange = com.moham.taxi.utils.DateUtils.getDayRange(date)
+        return getIncomeByPaymentMethodForDateRange(dayRange.first, dayRange.second)
     }
 
     suspend fun getDailyIncomesForDateRange(startDate: Date, endDate: Date): Map<String, Double> {
@@ -304,9 +290,35 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
         return result
     }
 
+    private fun isViaAppMethod(method: String?): Boolean {
+        val normalized = method?.trim()?.lowercase()?.replace(" ", "") ?: return false
+        return normalized == "viaapp"
+    }
+
     suspend fun getAppIncomeByPlatform(startDate: Date, endDate: Date): Map<String, Pair<Double, Int>> {
-        val summaries = taxiRideDao.getAppIncomeByPlatformWithCount(startDate, endDate)
-        return mapPlatformCountSummaries(summaries)
+        val rides = taxiRideDao.getTaxiRidesByDateRangeSuspend(startDate, endDate)
+        val result = mutableMapOf<String, Pair<Double, Int>>()
+        for (ride in rides) {
+            val platform = ride.servicePlatform?.takeIf { it.isNotBlank() } ?: continue
+            val lower = ride.paymentMethod.trim().lowercase()
+            if (lower in listOf("cancelado", "rechazado", "cancelada")) continue
+            if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank() && (ride.splitSecondaryPrice ?: 0.0) > 0.0) {
+                val secPrice = (ride.splitSecondaryPrice ?: 0.0).coerceAtMost(ride.price)
+                val primPrice = (ride.price - secPrice).coerceAtLeast(0.0)
+                if (isViaAppMethod(ride.paymentMethod) && primPrice > 0.0) {
+                    val prev = result[platform] ?: (0.0 to 0)
+                    result[platform] = (prev.first + primPrice) to (prev.second + 1)
+                }
+                if (isViaAppMethod(ride.splitSecondaryMethod) && secPrice > 0.0) {
+                    val prev = result[platform] ?: (0.0 to 0)
+                    result[platform] = (prev.first + secPrice) to (prev.second + 1)
+                }
+            } else if (isViaAppMethod(ride.paymentMethod)) {
+                val prev = result[platform] ?: (0.0 to 0)
+                result[platform] = (prev.first + ride.price) to (prev.second + 1)
+            }
+        }
+        return result
     }
 
     suspend fun getIncomeByPlatform(startDate: Date, endDate: Date): Map<String, Pair<Double, Int>> {
@@ -321,8 +333,7 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
 
     suspend fun getAppIncomeByPlatformForDate(date: Date): Map<String, Double> {
         val dayRange = com.moham.taxi.utils.DateUtils.getDayRange(date)
-        val summaries = taxiRideDao.getAppIncomeByPlatform(dayRange.first, dayRange.second)
-        return mapPlatformSummaries(summaries)
+        return getAppIncomeByPlatform(dayRange.first, dayRange.second).mapValues { it.value.first }
     }
 
     suspend fun getAppNetIncomeByPlatformForDate(date: Date): Map<String, Double> {
@@ -442,8 +453,7 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
         // Usar DateUtils.getWeekRange para obtener el rango correcto de la semana actual
         val (startOfWeek, endOfWeek) = com.moham.taxi.utils.DateUtils.getWeekRange(today, firstDayOfWeekValue)
         
-        val summaries = taxiRideDao.getTotalByPaymentMethod(startOfWeek, endOfWeek)
-        return summaries.associate { it.paymentMethod to it.total }
+        return getIncomeByPaymentMethodForDateRange(startOfWeek, endOfWeek)
     }
     
     /**
@@ -505,8 +515,7 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
         // Obtener el rango de la semana usando la nueva lógica
         val (startOfWeek, endOfWeek) = com.moham.taxi.utils.DateUtils.getWeekRange(date, firstDayOfWeekValue)
         
-        val summaries = taxiRideDao.getTotalByPaymentMethod(startOfWeek, endOfWeek)
-        return summaries.associate { it.paymentMethod to it.total }
+        return getIncomeByPaymentMethodForDateRange(startOfWeek, endOfWeek)
     }
 
     suspend fun getWeekAppIncomeByPlatformForDate(date: Date): Map<String, Double> {
@@ -514,8 +523,7 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
         val application = context.applicationContext as GestionTaxiApplication
         val firstDayOfWeekValue = application.getFirstDayOfWeek().first()
         val (startOfWeek, endOfWeek) = com.moham.taxi.utils.DateUtils.getWeekRange(date, firstDayOfWeekValue)
-        val summaries = taxiRideDao.getAppIncomeByPlatform(startOfWeek, endOfWeek)
-        return mapPlatformSummaries(summaries)
+        return getAppIncomeByPlatform(startOfWeek, endOfWeek).mapValues { it.value.first }
     }
 
     suspend fun getWeekAppNetIncomeByPlatformForDate(date: Date): Map<String, Double> {
@@ -607,8 +615,7 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
      */
     suspend fun getMonthIncomeByPaymentMethodForDate(date: Date): Map<String, Double> {
         val monthRange = com.moham.taxi.utils.DateUtils.getMonthRange(date)
-        val summaries = taxiRideDao.getTotalByPaymentMethod(monthRange.first, monthRange.second)
-        return summaries.associate { it.paymentMethod to it.total }
+        return getIncomeByPaymentMethodForDateRange(monthRange.first, monthRange.second)
     }
 
     suspend fun getMonthTipsByMethodForDate(date: Date): Map<String, Double> {
@@ -619,8 +626,7 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
 
     suspend fun getMonthAppIncomeByPlatformForDate(date: Date): Map<String, Double> {
         val monthRange = com.moham.taxi.utils.DateUtils.getMonthRange(date)
-        val summaries = taxiRideDao.getAppIncomeByPlatform(monthRange.first, monthRange.second)
-        return mapPlatformSummaries(summaries)
+        return getAppIncomeByPlatform(monthRange.first, monthRange.second).mapValues { it.value.first }
     }
 
     suspend fun getMonthAppNetIncomeByPlatformForDate(date: Date): Map<String, Double> {
@@ -673,14 +679,12 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
      */
     suspend fun getYearIncomeByPaymentMethodForDate(date: Date): Map<String, Double> {
         val yearRange = com.moham.taxi.utils.DateUtils.getYearRange(date)
-        val summaries = taxiRideDao.getTotalByPaymentMethod(yearRange.first, yearRange.second)
-        return summaries.associate { it.paymentMethod to it.total }
+        return getIncomeByPaymentMethodForDateRange(yearRange.first, yearRange.second)
     }
 
     suspend fun getYearAppIncomeByPlatformForDate(date: Date): Map<String, Double> {
         val yearRange = com.moham.taxi.utils.DateUtils.getYearRange(date)
-        val summaries = taxiRideDao.getAppIncomeByPlatform(yearRange.first, yearRange.second)
-        return mapPlatformSummaries(summaries)
+        return getAppIncomeByPlatform(yearRange.first, yearRange.second).mapValues { it.value.first }
     }
 
     suspend fun getYearAppNetIncomeByPlatformForDate(date: Date): Map<String, Double> {

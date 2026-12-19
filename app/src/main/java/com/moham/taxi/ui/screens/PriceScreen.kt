@@ -49,6 +49,8 @@ import com.moham.taxi.ui.components.AutoSizeText
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.viewmodel.TariffViewModel
+import com.moham.taxi.utils.MadridTariffRates
+import com.moham.taxi.utils.MadridTariffs
 import com.moham.taxi.utils.PriceUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -133,6 +135,24 @@ fun PriceScreen(navController: NavController) {
     // Madrid
     var selectedMadridTariffOption by remember { mutableStateOf<MadridTariffOption?>(null) }
     var selectedTraffic by remember { mutableStateOf<TrafficLevel>(TrafficLevel.NONE) }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    var madridRates by remember { mutableStateOf(MadridTariffs.current()) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                madridRates = MadridTariffs.current()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    LaunchedEffect(currentStep, isTariffDropdownExpanded) {
+        madridRates = MadridTariffs.current()
+    }
 
     // Otras ciudades
     var selectedNonMadridTariff by remember { mutableStateOf<Tariff?>(null) }
@@ -798,11 +818,11 @@ fun PriceScreen(navController: NavController) {
                                                     val desc = when (option) {
                                                         MadridTariffOption.T1 -> "Laborables de día (07:00 a 21:00)"
                                                         MadridTariffOption.T2 -> "Noches, fines de semana y festivos"
-                                                        MadridTariffOption.T3_AFTER_1 -> "Carrera mínima de 22€ con 9km incl., luego Tarifa 1"
-                                                        MadridTariffOption.T3_AFTER_2 -> "Carrera mínima de 22€ con 9km incl., luego Tarifa 2"
-                                                        MadridTariffOption.T4_FIXED -> "Tarifa plana al aeropuerto (33.00€)"
-                                                        MadridTariffOption.T7_AFTER_1 -> "Carrera mínima de 8€ con 1.45km incl., luego Tarifa 1"
-                                                        MadridTariffOption.T7_AFTER_2 -> "Carrera mínima de 8€ con 1.45km incl., luego Tarifa 2"
+                                                        MadridTariffOption.T3_AFTER_1 -> "Carrera mínima de ${MadridTariffs.formatCompactEuro(madridRates.t3Min)} con ${MadridTariffs.formatCompactKm(madridRates.t3IncludedKm)} incl., luego Tarifa 1"
+                                                        MadridTariffOption.T3_AFTER_2 -> "Carrera mínima de ${MadridTariffs.formatCompactEuro(madridRates.t3Min)} con ${MadridTariffs.formatCompactKm(madridRates.t3IncludedKm)} incl., luego Tarifa 2"
+                                                        MadridTariffOption.T4_FIXED -> "Tarifa plana al aeropuerto (${String.format(Locale.US, "%.2f", madridRates.t4Fixed)}€)"
+                                                        MadridTariffOption.T7_AFTER_1 -> "Carrera mínima de ${MadridTariffs.formatCompactEuro(madridRates.t7Min)} con ${MadridTariffs.formatCompactKm(madridRates.t7IncludedKm)} incl., luego Tarifa 1"
+                                                        MadridTariffOption.T7_AFTER_2 -> "Carrera mínima de ${MadridTariffs.formatCompactEuro(madridRates.t7Min)} con ${MadridTariffs.formatCompactKm(madridRates.t7IncludedKm)} incl., luego Tarifa 2"
                                                     }
                                                     Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
                                                 }
@@ -950,12 +970,15 @@ fun PriceScreen(navController: NavController) {
                             onClick = {
                                 val kmVal = kilometers.toDoubleOrNull() ?: 0.0
                                 if (currentCity == "Madrid") {
+                                    val rates = MadridTariffs.current()
+                                    madridRates = rates
                                     val option = selectedMadridTariffOption!!
                                     val calculated = calculatePrice(
                                         tariff = option.tariff,
                                         isWorkday = option.isWorkday,
                                         km = kmVal,
-                                        traffic = selectedTraffic
+                                        traffic = selectedTraffic,
+                                        rates = rates
                                     )
                                     if (calculated != null) {
                                         price = PriceUtils.roundToNearestFiveCents(calculated)
@@ -967,29 +990,29 @@ fun PriceScreen(navController: NavController) {
                                         val items = mutableListOf<QuoteItem>()
                                         when (option.tariff) {
                                             MadridTariff.T1 -> {
-                                                items.add(QuoteItem(context.getString(R.string.quote_fare_start, "1"), null, 2.55, 2.55))
-                                                items.add(QuoteItem(context.getString(R.string.quote_kilometers), kmVal, 1.40, kmVal * 1.40))
+                                                items.add(QuoteItem(context.getString(R.string.quote_fare_start, "1"), null, rates.t1Base, rates.t1Base))
+                                                items.add(QuoteItem(context.getString(R.string.quote_kilometers), kmVal, rates.t1PerKm, kmVal * rates.t1PerKm))
                                             }
                                             MadridTariff.T2 -> {
-                                                items.add(QuoteItem(context.getString(R.string.quote_fare_start, "2"), null, 3.20, 3.20))
-                                                items.add(QuoteItem(context.getString(R.string.quote_kilometers), kmVal, 1.60, kmVal * 1.60))
+                                                items.add(QuoteItem(context.getString(R.string.quote_fare_start, "2"), null, rates.t2Base, rates.t2Base))
+                                                items.add(QuoteItem(context.getString(R.string.quote_kilometers), kmVal, rates.t2PerKm, kmVal * rates.t2PerKm))
                                             }
                                             MadridTariff.T3 -> {
-                                                items.add(QuoteItem(context.getString(R.string.quote_minimum_trip, "3"), null, 22.0, 22.0))
-                                                val extraKm = (kmVal - 9.0).coerceAtLeast(0.0)
+                                                items.add(QuoteItem(context.getString(R.string.quote_minimum_trip, "3"), null, rates.t3Min, rates.t3Min))
+                                                val extraKm = (kmVal - rates.t3IncludedKm).coerceAtLeast(0.0)
                                                 if (extraKm > 0) {
-                                                    val p = if (option.isWorkday) 1.40 else 1.60
+                                                    val p = rates.perKm(option.isWorkday)
                                                     items.add(QuoteItem(context.getString(R.string.quote_extra_km), extraKm, p, extraKm * p))
                                                 }
                                             }
                                             MadridTariff.T4 -> {
-                                                items.add(QuoteItem(context.getString(R.string.quote_flat_airport, "4"), null, 33.0, 33.0))
+                                                items.add(QuoteItem(context.getString(R.string.quote_flat_airport, "4"), null, rates.t4Fixed, rates.t4Fixed))
                                             }
                                             MadridTariff.T7 -> {
-                                                items.add(QuoteItem(context.getString(R.string.quote_minimum_trip, "7"), null, 8.0, 8.0))
-                                                val extraKm = (kmVal - 1.45).coerceAtLeast(0.0)
+                                                items.add(QuoteItem(context.getString(R.string.quote_minimum_trip, "7"), null, rates.t7Min, rates.t7Min))
+                                                val extraKm = (kmVal - rates.t7IncludedKm).coerceAtLeast(0.0)
                                                 if (extraKm > 0) {
-                                                    val p = if (option.isWorkday) 1.40 else 1.60
+                                                    val p = rates.perKm(option.isWorkday)
                                                     items.add(QuoteItem(context.getString(R.string.quote_extra_km), extraKm, p, extraKm * p))
                                                 }
                                             }
@@ -999,7 +1022,11 @@ fun PriceScreen(navController: NavController) {
                                         if (selectedTraffic != TrafficLevel.NONE && option.tariff != MadridTariff.T4) {
                                             val surch = selectedTraffic.surcharge
                                             if (option.tariff == MadridTariff.T3 || option.tariff == MadridTariff.T7) {
-                                                val extraKm = if (option.tariff == MadridTariff.T3) (kmVal - 9.0).coerceAtLeast(0.0) else (kmVal - 1.45).coerceAtLeast(0.0)
+                                                val extraKm = if (option.tariff == MadridTariff.T3) {
+                                                    (kmVal - rates.t3IncludedKm).coerceAtLeast(0.0)
+                                                } else {
+                                                    (kmVal - rates.t7IncludedKm).coerceAtLeast(0.0)
+                                                }
                                                 if (extraKm > 0.0) {
                                                     items.add(QuoteItem(context.getString(R.string.quote_traffic_surcharge), null, surch, surch))
                                                 } else if (selectedTraffic == TrafficLevel.MODERATE || selectedTraffic == TrafficLevel.HEAVY) {
@@ -1320,17 +1347,18 @@ fun calculatePrice(
     tariff: MadridTariff?,
     isWorkday: Boolean,
     km: Double,
-    traffic: TrafficLevel?
+    traffic: TrafficLevel?,
+    rates: MadridTariffRates = MadridTariffs.current()
 ): Double? {
-    if (tariff == null || km <= 0) return null
+    if (tariff == null || (tariff != MadridTariff.T4 && km <= 0)) return null
     return when (tariff) {
-        MadridTariff.T1 -> 2.55 + km * 1.40 + (traffic?.surcharge ?: 0.0)
-        MadridTariff.T2 -> 3.20 + km * 1.60 + (traffic?.surcharge ?: 0.0)
+        MadridTariff.T1 -> rates.t1Base + km * rates.t1PerKm + (traffic?.surcharge ?: 0.0)
+        MadridTariff.T2 -> rates.t2Base + km * rates.t2PerKm + (traffic?.surcharge ?: 0.0)
         MadridTariff.T3 -> {
-            val included = 9.0
-            val base = 22.0
+            val included = rates.t3IncludedKm
+            val base = rates.t3Min
             val extraKm = (km - included).coerceAtLeast(0.0)
-            val perKm = if (isWorkday) 1.40 else 1.60
+            val perKm = rates.perKm(isWorkday)
             val basePrice = base + extraKm * perKm
             val addTraffic = if (extraKm > 0.0) {
                 (traffic?.surcharge ?: 0.0)
@@ -1342,12 +1370,12 @@ fun calculatePrice(
             }
             basePrice + addTraffic
         }
-        MadridTariff.T4 -> 33.0
+        MadridTariff.T4 -> rates.t4Fixed
         MadridTariff.T7 -> {
-            val included = 1.45
-            val base = 8.0
+            val included = rates.t7IncludedKm
+            val base = rates.t7Min
             val extraKm = (km - included).coerceAtLeast(0.0)
-            val perKm = if (isWorkday) 1.40 else 1.60
+            val perKm = rates.perKm(isWorkday)
             val basePrice = base + extraKm * perKm
             val addTraffic = if (extraKm > 0.0) {
                 (traffic?.surcharge ?: 0.0)

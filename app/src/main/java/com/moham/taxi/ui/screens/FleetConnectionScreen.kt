@@ -1,81 +1,132 @@
 package com.moham.taxi.ui.screens
 
-import androidx.compose.ui.res.stringResource
-import com.moham.taxi.R
-
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.moham.taxi.GestionTaxiApplication
-import com.moham.taxi.ui.navigation.AppScreens
-import androidx.compose.foundation.text.KeyboardOptions
-import kotlinx.coroutines.launch
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
 import com.google.android.gms.common.api.ApiException
-import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.FirebaseAuth
-import android.app.Activity
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.tasks.await
+import com.google.firebase.auth.GoogleAuthProvider
+import com.moham.taxi.GestionTaxiApplication
+import com.moham.taxi.R
 import com.moham.taxi.data.online.FleetConnectionStatus
+import com.moham.taxi.ui.navigation.AppScreens
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FleetConnectionScreen(navController: NavController) {
+fun FleetConnectionScreen(
+    navController: NavController,
+    initialTab: String = "auto"
+) {
     val context = LocalContext.current
     val application = context.applicationContext as GestionTaxiApplication
     val isConnected by application.isFleetConnected().collectAsState(initial = false)
     val isFleetUnlinkedNoticePending by application.isFleetUnlinkedNoticePending().collectAsState(initial = false)
     val fleetName by application.getFleetName().collectAsState(initial = null)
     val fleetCode by application.getFleetCode().collectAsState(initial = null)
-    
+
+    val isFromOnboarding = remember {
+        navController.previousBackStackEntry?.destination?.route == AppScreens.OnboardingStep1.route
+    }
+
+    // 0 = Panel Web (TaxiManagement Console), 1 = Soy conductor (vincular cuenta)
+    var userChangedTab by remember { mutableStateOf(false) }
+    var selectedTab by remember {
+        mutableStateOf(
+            when {
+                isFromOnboarding -> 1
+                initialTab == "driver" -> 1
+                initialTab == "web" -> 0
+                else -> 0
+            }
+        )
+    }
+
+    LaunchedEffect(isConnected) {
+        if (isConnected && !userChangedTab) {
+            selectedTab = 1
+        }
+    }
+
     var showDisconnectDialog by remember { mutableStateOf(false) }
     var showLeaveFleetDialog by remember { mutableStateOf(false) }
     var pendingFleetChange by remember { mutableStateOf<FleetConnectionStatus.ChangedFleet?>(null) }
-    var showWorkSection by remember { mutableStateOf(true) }
     var nameInput by remember { mutableStateOf("") }
-    var codeInput by remember { mutableStateOf("") }
     var showErrorMsg by remember { mutableStateOf<String?>(null) }
-    
+
     val scope = rememberCoroutineScope()
     var isLoading by remember { mutableStateOf(false) }
-    
+
     var firebaseUser by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser) }
-    
+
+    val appIconBitmap = remember(context) {
+        try {
+            val pm = context.packageManager
+            val appInfo = pm.getApplicationInfo(context.packageName, 0)
+            val drawable = pm.getApplicationIcon(appInfo)
+            val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            drawable.setBounds(0, 0, canvas.width, canvas.height)
+            drawable.draw(canvas)
+            bmp.asImageBitmap()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     val openFleetManagerWeb = {
         val uri = Uri.parse("https://taximanagementconsole.com")
         val intent = Intent(Intent.ACTION_VIEW, uri)
@@ -85,7 +136,19 @@ fun FleetConnectionScreen(navController: NavController) {
             Toast.makeText(context, "No se pudo abrir el navegador", Toast.LENGTH_SHORT).show()
         }
     }
-    
+
+    val shareText: (String, String) -> Unit = { message, chooserTitle ->
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, message)
+        }
+        try {
+            context.startActivity(Intent.createChooser(sendIntent, chooserTitle))
+        } catch (_: Exception) {
+            Toast.makeText(context, "No se pudo compartir el enlace", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     val openWhatsappHelp = {
         val uri = Uri.parse("https://chat.whatsapp.com/F7XN8IGAw9s99m4W8ax9Ri")
         val whatsappIntent = Intent(Intent.ACTION_VIEW, uri).setPackage("com.whatsapp")
@@ -99,7 +162,7 @@ fun FleetConnectionScreen(navController: NavController) {
             }
         }
     }
-    
+
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             firebaseUser = auth.currentUser
@@ -109,7 +172,7 @@ fun FleetConnectionScreen(navController: NavController) {
             FirebaseAuth.getInstance().removeAuthStateListener(listener)
         }
     }
-    
+
     LaunchedEffect(firebaseUser) {
         if (firebaseUser != null) {
             if (nameInput.isEmpty()) {
@@ -161,7 +224,7 @@ fun FleetConnectionScreen(navController: NavController) {
             }
         }
     }
-    
+
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -208,7 +271,7 @@ fun FleetConnectionScreen(navController: NavController) {
             isLoading = false
         }
     }
-    
+
     BackHandler {
         if (!navController.popBackStack()) {
             navController.navigate(AppScreens.Home.route) {
@@ -217,11 +280,20 @@ fun FleetConnectionScreen(navController: NavController) {
             }
         }
     }
-    
+
+    val sharePcMessage = stringResource(R.string.fleet_web_share_pc_text)
+    val shareBossMessage = stringResource(R.string.fleet_driver_share_boss_text)
+    val shareChooserTitle = stringResource(R.string.fleet_web_share_chooser)
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_fleet_connect_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.fleet_screen_title),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (!navController.popBackStack()) {
@@ -244,406 +316,594 @@ fun FleetConnectionScreen(navController: NavController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // --- OPCIÓN 1: TRABAJO CON UNA FLOTA ---
-            OutlinedCard(
-                onClick = { showWorkSection = !showWorkSection },
-                modifier = Modifier.fillMaxWidth()
+            // --- SELECTOR DE 2 PESTAÑAS: PANEL WEB / SOY CONDUCTOR ---
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                FleetTabChip(
+                    label = stringResource(R.string.fleet_tab_web),
+                    icon = Icons.Default.LaptopMac,
+                    selected = selectedTab == 0,
+                    showStatusDot = false,
+                    onClick = {
+                        userChangedTab = true
+                        selectedTab = 0
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                FleetTabChip(
+                    label = stringResource(R.string.fleet_tab_driver),
+                    icon = Icons.Default.DirectionsCar,
+                    selected = selectedTab == 1,
+                    showStatusDot = isConnected,
+                    onClick = {
+                        userChangedTab = true
+                        selectedTab = 1
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (selectedTab == 0) {
+                // =========================================================
+                // PESTAÑA 1: PANEL WEB (TAXIMANAGEMENT CONSOLE)
+                // =========================================================
+
+                // Cabecera visual con icono de la app
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    )
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.DirectionsCar,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            if (appIconBitmap != null) {
+                                Image(
+                                    bitmap = appIconBitmap,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Business,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                            }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                            Text(
+                                text = stringResource(R.string.fleet_web_hero_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
-                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.fleet_option_work_title),
+                            text = stringResource(R.string.fleet_web_hero_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 20.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        // Botón principal: abrir la consola web
+                        Button(
+                            onClick = { openFleetManagerWeb() },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.OpenInNew,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.fleet_web_btn_open),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // Botón secundario: enviarse el enlace para abrirlo en el ordenador
+                        OutlinedButton(
+                            onClick = { shareText(sharePcMessage, shareChooserTitle) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.fleet_web_btn_send_pc),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                // Bloque: Cómo funciona en 3 pasos
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.fleet_web_how_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.fleet_option_work_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        FleetStepRow(
+                            number = "1",
+                            text = stringResource(R.string.fleet_web_step1)
                         )
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    if (isConnected) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF10B981).copy(alpha = 0.15f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.fleet_connected_status_connected),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF10B981),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    } else {
-                        Icon(
-                            imageVector = if (showWorkSection) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        FleetStepRow(
+                            number = "2",
+                            text = stringResource(R.string.fleet_web_step2)
+                        )
+                        FleetStepRow(
+                            number = "3",
+                            text = stringResource(R.string.fleet_web_step3)
                         )
                     }
                 }
-            }
 
-            // CONTENIDO DESPLEGABLE DE TRABAJO CON FLOTA
-            AnimatedVisibility(visible = showWorkSection) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
+                // Bloque: 4 beneficios clave
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    // Fleet Status Card
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.fleet_web_benefits_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        FleetBenefitRow(
+                            icon = Icons.Default.Speed,
+                            title = stringResource(R.string.fleet_web_benefit1_title),
+                            description = stringResource(R.string.fleet_web_benefit1_desc)
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                        FleetBenefitRow(
+                            icon = Icons.Default.Calculate,
+                            title = stringResource(R.string.fleet_web_benefit2_title),
+                            description = stringResource(R.string.fleet_web_benefit2_desc)
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                        FleetBenefitRow(
+                            icon = Icons.Default.Description,
+                            title = stringResource(R.string.fleet_web_benefit3_title),
+                            description = stringResource(R.string.fleet_web_benefit3_desc)
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                        FleetBenefitRow(
+                            icon = Icons.Default.Business,
+                            title = stringResource(R.string.fleet_web_benefit4_title),
+                            description = stringResource(R.string.fleet_web_benefit4_desc)
+                        )
+                    }
+                }
+
+                // Tarjeta de soporte WhatsApp
+                FleetWhatsappCard(onClick = openWhatsappHelp)
+            } else {
+                // =========================================================
+                // PESTAÑA 2: SOY CONDUCTOR (CONECTAR + RECOMENDAR A TITULAR)
+                // =========================================================
+
+                if (isConnected) {
+                    // Estado conectado
                     OutlinedCard(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.4f))
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(24.dp),
+                                .padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Group,
-                                contentDescription = null,
-                                modifier = Modifier.size(72.dp),
-                                tint = if (isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                            )
-                            
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981).copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF10B981),
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
+
                             Text(
-                                text = if (isConnected) {
-                                    stringResource(R.string.fleet_connected_status_connected)
-                                } else {
-                                    stringResource(R.string.fleet_connected_status_disconnected)
-                                },
+                                text = stringResource(R.string.fleet_connected_status_connected),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
-                            
-                            if (isConnected) {
-                                if (!fleetName.isNullOrEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.fleet_connected_name_label, fleetName!!),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                if (!fleetCode.isNullOrEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.fleet_connected_code_label, fleetCode!!),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
+
+                            if (!fleetName.isNullOrEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.fleet_connected_name_label, fleetName!!),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
-                            
+                            if (!fleetCode.isNullOrEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.fleet_connected_code_label, fleetCode!!),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
                             Text(
                                 text = stringResource(R.string.fleet_connection_explanation),
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp)
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
                     }
-                    
-                    if (!isConnected) {
-                        if (firebaseUser == null) {
-                            // STEP 1: Google Sign-In
-                            Button(
-                                onClick = {
-                                    showErrorMsg = null
-                                    val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                                        .requestIdToken(context.getString(R.string.default_web_client_id))
-                                        .requestEmail()
-                                        .build()
-                                    val googleSignInClient = GoogleSignIn.getClient(context, gso)
-                                    scope.launch {
-                                        try {
-                                            googleSignInClient.signOut().await()
-                                        } catch (e: Exception) {
-                                            e.printStackTrace()
-                                        }
-                                        googleSignInLauncher.launch(googleSignInClient.signInIntent)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
+
+                    // Botón: Abandonar flota actual (Desvinculación en la nube y local)
+                    Button(
+                        onClick = { showLeaveFleetDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.fleet_btn_leave),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    // Botón: Desconectar sesión (solo local)
+                    OutlinedButton(
+                        onClick = { showDisconnectDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text(text = stringResource(R.string.fleet_btn_disconnect))
+                    }
+                } else {
+                    // Estado no conectado: tarjeta clara de vinculación
+                    OutlinedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(text = "Iniciar sesión con Google")
-                            }
-                            
-                            if (showErrorMsg != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Group,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                                 Text(
-                                    text = showErrorMsg!!,
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                    text = stringResource(R.string.fleet_driver_intro_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
-                        } else {
-                            // STEP 2: Fleet pairing form
-                            OutlinedCard(
-                                modifier = Modifier.fillMaxWidth()
+
+                            Text(
+                                text = stringResource(R.string.fleet_driver_intro_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 20.sp
+                            )
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
                             ) {
-                                Column(
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.fleet_driver_local_safe_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            if (firebaseUser == null) {
+                                // STEP 1: Google Sign-In
+                                Button(
+                                    onClick = {
+                                        showErrorMsg = null
+                                        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                            .requestIdToken(context.getString(R.string.default_web_client_id))
+                                            .requestEmail()
+                                            .build()
+                                        val googleSignInClient = GoogleSignIn.getClient(context, gso)
+                                        scope.launch {
+                                            try {
+                                                googleSignInClient.signOut().await()
+                                            } catch (e: Exception) {
+                                                e.printStackTrace()
+                                            }
+                                            googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        .height(48.dp)
                                 ) {
                                     Text(
-                                        text = "Sesión iniciada como: ${firebaseUser?.email ?: firebaseUser?.displayName ?: "Usuario"}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary
+                                        text = "Iniciar sesión con Google",
+                                        fontWeight = FontWeight.SemiBold
                                     )
-                                    
-                                    OutlinedTextField(
-                                        value = nameInput,
-                                        onValueChange = { nameInput = it; showErrorMsg = null },
-                                        label = { Text("Nombre del conductor") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        isError = showErrorMsg != null
-                                    )
+                                }
 
-                                    if (showErrorMsg != null) {
-                                        Text(
-                                            text = showErrorMsg!!,
-                                            color = MaterialTheme.colorScheme.error,
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-
-                                    Button(
-                                        onClick = {
-                                            if (nameInput.isBlank()) {
-                                                showErrorMsg = "El nombre del conductor no puede estar vacío."
-                                            } else {
-                                                scope.launch {
-                                                    isLoading = true
-                                                    try {
-                                                        val status = application.firebaseSyncRepository.checkAndConnectFleet(nameInput.trim())
-                                                        when (status) {
-                                                            is FleetConnectionStatus.Connected -> {
-                                                                showErrorMsg = null
-                                                                val previousRoute = navController.previousBackStackEntry?.destination?.route
-                                                                if (previousRoute == AppScreens.OnboardingStep1.route) {
-                                                                    application.setHasCompletedOnboarding(true)
-                                                                    application.setFirstRunCompleted()
-                                                                    navController.navigate(AppScreens.Home.route) {
-                                                                        popUpTo(AppScreens.Startup.route) { inclusive = true }
-                                                                        launchSingleTop = true
-                                                                    }
-                                                                }
-                                                            }
-                                                            is FleetConnectionStatus.ChangedFleet -> {
-                                                                showErrorMsg = null
-                                                                pendingFleetChange = status
-                                                            }
-                                                            is FleetConnectionStatus.NotFound -> {
-                                                                showErrorMsg = "No se encontró ninguna invitación por correo para esta cuenta (${firebaseUser?.email}). Pídele al gestor que añada tu correo desde Ajustes en la Web App."
-                                                            }
-                                                            is FleetConnectionStatus.Error -> {
-                                                                showErrorMsg = "Error al conectar: ${status.message}"
-                                                            }
-                                                        }
-                                                    } catch (e: Exception) {
-                                                        showErrorMsg = "Error al conectar: ${e.localizedMessage}"
-                                                    } finally {
-                                                        isLoading = false
-                                                    }
-                                                }
-                                            }
-                                        },
+                                if (showErrorMsg != null) {
+                                    Text(
+                                        text = showErrorMsg!!,
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(text = "Comprobar y Aceptar Invitación de Flota")
-                                    }
-                                    
-                                    TextButton(
-                                        onClick = {
+                                    )
+                                }
+                            } else {
+                                // STEP 2: Fleet pairing form
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+
+                                Text(
+                                    text = "Sesión iniciada como: ${firebaseUser?.email ?: firebaseUser?.displayName ?: "Usuario"}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+
+                                OutlinedTextField(
+                                    value = nameInput,
+                                    onValueChange = { nameInput = it; showErrorMsg = null },
+                                    label = { Text("Nombre del conductor") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    isError = showErrorMsg != null
+                                )
+
+                                if (showErrorMsg != null) {
+                                    Text(
+                                        text = showErrorMsg!!,
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+
+                                Button(
+                                    onClick = {
+                                        if (nameInput.isBlank()) {
+                                            showErrorMsg = "El nombre del conductor no puede estar vacío."
+                                        } else {
                                             scope.launch {
                                                 isLoading = true
                                                 try {
-                                                    FirebaseAuth.getInstance().signOut()
-                                                    val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
-                                                    GoogleSignIn.getClient(context, gso).signOut().await()
+                                                    val status = application.firebaseSyncRepository.checkAndConnectFleet(nameInput.trim())
+                                                    when (status) {
+                                                        is FleetConnectionStatus.Connected -> {
+                                                            showErrorMsg = null
+                                                            val previousRoute = navController.previousBackStackEntry?.destination?.route
+                                                            if (previousRoute == AppScreens.OnboardingStep1.route) {
+                                                                application.setHasCompletedOnboarding(true)
+                                                                application.setFirstRunCompleted()
+                                                                navController.navigate(AppScreens.Home.route) {
+                                                                    popUpTo(AppScreens.Startup.route) { inclusive = true }
+                                                                    launchSingleTop = true
+                                                                }
+                                                            }
+                                                        }
+                                                        is FleetConnectionStatus.ChangedFleet -> {
+                                                            showErrorMsg = null
+                                                            pendingFleetChange = status
+                                                        }
+                                                        is FleetConnectionStatus.NotFound -> {
+                                                            showErrorMsg = "No se encontró ninguna invitación por correo para esta cuenta (${firebaseUser?.email}). Pídele al gestor que añada tu correo desde Ajustes en la Web App."
+                                                        }
+                                                        is FleetConnectionStatus.Error -> {
+                                                            showErrorMsg = "Error al conectar: ${status.message}"
+                                                        }
+                                                    }
                                                 } catch (e: Exception) {
-                                                    e.printStackTrace()
+                                                    showErrorMsg = "Error al conectar: ${e.localizedMessage}"
                                                 } finally {
                                                     isLoading = false
                                                 }
                                             }
-                                        },
-                                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                                    ) {
-                                        Text(text = "Cerrar sesión de Google")
-                                    }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    Text(
+                                        text = "Comprobar y Aceptar Invitación de Flota",
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+
+                                TextButton(
+                                    onClick = {
+                                        scope.launch {
+                                            isLoading = true
+                                            try {
+                                                FirebaseAuth.getInstance().signOut()
+                                                val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
+                                                GoogleSignIn.getClient(context, gso).signOut().await()
+                                            } catch (e: Exception) {
+                                                e.printStackTrace()
+                                            } finally {
+                                                isLoading = false
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                ) {
+                                    Text(text = "Cerrar sesión de Google")
                                 }
                             }
                         }
-                    } else {
-                        // Button: Abandonar flota actual (Desvinculación en la nube y local)
-                        Button(
-                            onClick = { showLeaveFleetDialog = true },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(text = stringResource(R.string.fleet_btn_leave))
-                        }
-
-                        // Button: Desconectar sesión (solo local)
-                        OutlinedButton(
-                            onClick = { showDisconnectDialog = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(text = stringResource(R.string.fleet_btn_disconnect))
-                        }
                     }
-                }
-            }
 
-            // --- OPCIÓN 2: GESTIONO UNA FLOTA ---
-            OutlinedCard(
-                onClick = { openFleetManagerWeb() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF8B5CF6).copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
+                    // Tarjeta viral: compartir con el titular o gestor
+                    OutlinedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                        )
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Business,
-                            contentDescription = null,
-                            tint = Color(0xFF8B5CF6),
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.fleet_driver_share_boss_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.fleet_driver_share_boss_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 18.sp
+                            )
+                            OutlinedButton(
+                                onClick = { shareText(shareBossMessage, shareChooserTitle) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.fleet_driver_share_boss_btn),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
                     }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.fleet_option_manage_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.fleet_option_manage_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
                 }
+
+                // Tarjeta de soporte WhatsApp
+                FleetWhatsappCard(onClick = openWhatsappHelp)
             }
 
-            // --- OPCIÓN 3: WHATSAPP AYUDA ---
-            OutlinedCard(
-                onClick = { openWhatsappHelp() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF25D366).copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Chat,
-                            contentDescription = null,
-                            tint = Color(0xFF25D366),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.fleet_option_whatsapp_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.fleet_option_whatsapp_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 
-    
     // Disconnect Confirm Dialog
     if (showDisconnectDialog) {
         AlertDialog(
@@ -898,7 +1158,7 @@ fun FleetConnectionScreen(navController: NavController) {
             }
         )
     }
-    
+
     if (isLoading) {
         AlertDialog(
             onDismissRequest = {},
@@ -915,5 +1175,181 @@ fun FleetConnectionScreen(navController: NavController) {
             },
             confirmButton = {}
         )
+    }
+}
+
+@Composable
+private fun FleetTabChip(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    showStatusDot: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bgColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(bgColor)
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (showStatusDot) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF10B981))
+            )
+        }
+    }
+}
+
+@Composable
+private fun FleetStepRow(
+    number: String,
+    text: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = number,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun FleetBenefitRow(
+    icon: ImageVector,
+    title: String,
+    description: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 18.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun FleetWhatsappCard(onClick: () -> Unit) {
+    OutlinedCard(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF25D366).copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Chat,
+                    contentDescription = null,
+                    tint = Color(0xFF25D366),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.fleet_option_whatsapp_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.fleet_option_whatsapp_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
+        }
     }
 }

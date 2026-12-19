@@ -107,8 +107,25 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
         id
     }
     
+    private suspend fun deleteTicketPhotoIfOrphan(photoPath: String?) {
+        if (photoPath.isNullOrBlank() || photoPath.startsWith("http", ignoreCase = true)) return
+        try {
+            val rideRefs = database.taxiRideDao().countByTicketPhotoPath(photoPath)
+            val expenseRefs = database.expenseDao().countByTicketPhotoPath(photoPath)
+            if (rideRefs == 0 && expenseRefs == 0) {
+                val file = java.io.File(photoPath)
+                if (file.exists() && file.isFile) {
+                    file.delete()
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     suspend fun update(expense: Expense) = withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
         val existing = expenseDao.getExpenseById(expense.id)
+        val oldPhotoPath = existing?.ticketPhotoPath
         val resolvedFirestoreId = if (!expense.firestoreId.isNullOrEmpty()) {
             expense.firestoreId
         } else if (!existing?.firestoreId.isNullOrEmpty()) {
@@ -121,6 +138,9 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
             isSynced = false
         )
         expenseDao.update(expenseToUpdate)
+        if (!oldPhotoPath.isNullOrBlank() && oldPhotoPath != expenseToUpdate.ticketPhotoPath) {
+            deleteTicketPhotoIfOrphan(oldPhotoPath)
+        }
         expenseCache[expense.id] = CacheEntry(expenseToUpdate)
         invalidateDateRangeCache()
         totalCache.clear() // Invalidar caché de totales
@@ -156,6 +176,7 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
             }
         }
         expenseDao.delete(expense)
+        deleteTicketPhotoIfOrphan(expense.ticketPhotoPath)
         expenseCache.remove(expense.id)
         invalidateDateRangeCache()
         totalCache.clear() // Invalidar caché de totales

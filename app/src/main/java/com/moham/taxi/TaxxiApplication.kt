@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.os.LocaleListCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -109,6 +110,9 @@ class GestionTaxiApplication : Application() {
         // Inicializar fecha seleccionada respetando la jornada anterior si la inactividad es menor a 4 horas
         initializeSelectedDate()
 
+        // Rotar el mensaje del banner de flotas/consola web una vez por cada apertura de la app
+        advanceFleetBannerIndex()
+
         // Monitorear cuando la app pasa a primer o segundo plano para controlar las 4 horas de inactividad
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
@@ -120,11 +124,48 @@ class GestionTaxiApplication : Application() {
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityStarted(activity: Activity) {}
-            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivityStarted(activity: Activity) {
+                if (activity is MainActivity) {
+                    val wasInBackground = startedMainActivities == 0
+                    startedMainActivities++
+                    if (wasInBackground && lastBackgroundElapsedMs > 0L) {
+                        val elapsedInBackground = SystemClock.elapsedRealtime() - lastBackgroundElapsedMs
+                        if (elapsedInBackground > 3_000L) {
+                            advanceFleetBannerIndex()
+                        }
+                        lastBackgroundElapsedMs = 0L
+                    }
+                }
+            }
+            override fun onActivityStopped(activity: Activity) {
+                if (activity is MainActivity) {
+                    startedMainActivities = (startedMainActivities - 1).coerceAtLeast(0)
+                    if (startedMainActivities == 0 && !activity.isChangingConfigurations) {
+                        lastBackgroundElapsedMs = SystemClock.elapsedRealtime()
+                    }
+                }
+            }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}
         })
+    }
+
+    // Índice rotativo (0..3) para el banner inteligente de la tarjeta de flotas/panel web en Home
+    private val _fleetBannerIndex = MutableStateFlow(0)
+    val fleetBannerIndex: StateFlow<Int> = _fleetBannerIndex.asStateFlow()
+    private var startedMainActivities = 0
+    private var lastBackgroundElapsedMs = 0L
+
+    private fun advanceFleetBannerIndex() {
+        try {
+            val prefs = getSharedPreferences("fleet_banner_prefs", Context.MODE_PRIVATE)
+            val previous = prefs.getInt("banner_index", -1)
+            val next = (previous + 1).mod(4)
+            prefs.edit().putInt("banner_index", next).apply()
+            _fleetBannerIndex.value = next
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
     
     // Fecha seleccionada unificada en memoria (Single Source of Truth para toda la app)
@@ -207,6 +248,7 @@ class GestionTaxiApplication : Application() {
         val DUPLICATES_CLEANUP_V1_KEY = booleanPreferencesKey("duplicates_cleanup_v1")
         val LAST_SYNCED_FLEET_ID_KEY = stringPreferencesKey("last_synced_fleet_id")
         val FLEET_UNLINKED_NOTICE_KEY = booleanPreferencesKey("fleet_unlinked_notice")
+        val SPLASH_DOT_IS_RED_KEY = booleanPreferencesKey("splash_dot_is_red")
     }
     
     // Método para guardar si el reto diario está habilitado
@@ -442,6 +484,16 @@ class GestionTaxiApplication : Application() {
         }
     }
     
+    // Alterna el color del punto final de "by Taxi Management." en cada apertura del splash
+    suspend fun consumeSplashDotIsRed(): Boolean {
+        var useRed = false
+        dataStore.edit { preferences ->
+            useRed = preferences[SPLASH_DOT_IS_RED_KEY] ?: false
+            preferences[SPLASH_DOT_IS_RED_KEY] = !useRed
+        }
+        return useRed
+    }
+
     val dateReadyDeferred = CompletableDeferred<Unit>()
 
     suspend fun awaitDateReady() {

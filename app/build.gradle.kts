@@ -14,8 +14,8 @@ android {
         applicationId = "com.moham.taxi"
         minSdk = 24
         targetSdk = 36
-        versionCode = 76
-        versionName = "11.0.8"
+        versionCode = 79
+        versionName = "12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

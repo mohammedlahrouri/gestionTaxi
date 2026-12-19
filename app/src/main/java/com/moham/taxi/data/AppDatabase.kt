@@ -215,9 +215,10 @@ abstract class AppDatabase : RoomDatabase() {
                                 // 4. Asegurar tarifas iniciales si no existen
                                 val tariffDao = database.tariffDao()
                                 if (tariffDao.getCount() == 0) {
-                                    tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Tarifa 1", isFixed = false, baseFare = 2.50, pricePerKm = 1.30, surcharge = 0.0))
-                                    tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Tarifa 2", isFixed = false, baseFare = 3.15, pricePerKm = 1.50, surcharge = 0.0))
-                                    tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Aeropuerto", isFixed = true, fixedPrice = 33.0))
+                                    val rates = com.moham.taxi.utils.MadridTariffs.current()
+                                    tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Tarifa 1", isFixed = false, baseFare = rates.t1Base, pricePerKm = rates.t1PerKm, surcharge = 0.0))
+                                    tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Tarifa 2", isFixed = false, baseFare = rates.t2Base, pricePerKm = rates.t2PerKm, surcharge = 0.0))
+                                    tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Aeropuerto", isFixed = true, fixedPrice = rates.t4Fixed))
                                 }
                             } catch (e: Exception) {
                                 e.printStackTrace()

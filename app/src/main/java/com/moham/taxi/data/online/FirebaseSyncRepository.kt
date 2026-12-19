@@ -8,6 +8,7 @@ import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageMetadata
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -239,6 +240,17 @@ class FirebaseSyncRepository(
                 return@withLock false
             }
 
+            // Comprobar si la suscripción de la flota está activa o suspendida
+            try {
+                val fleetDoc = firestore.collection("fleets").document(fleetId).get().await()
+                if (fleetDoc.exists() && fleetDoc.getString("status") == "SUSPENDED") {
+                    // Flota suspendida por falta de suscripción activa: pausar sincronización en la nube
+                    return@withLock false
+                }
+            } catch (e: Exception) {
+                // Si la comprobación de red falla, las reglas de seguridad de Firestore son la salvaguarda definitiva
+            }
+
         // 1. Sincronizar siempre las plataformas de servicio y sus comisiones con Firestore
         syncServicePlatforms()
 
@@ -307,10 +319,15 @@ class FirebaseSyncRepository(
                         )
                         if (!ride.notes.isNullOrBlank()) {
                             data["notes"] = ride.notes
+                        } else {
+                            data["notes"] = FieldValue.delete()
                         }
                         if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank()) {
                             data["splitSecondaryMethod"] = ride.splitSecondaryMethod
                             data["splitSecondaryPrice"] = ride.splitSecondaryPrice ?: 0.0
+                        } else {
+                            data["splitSecondaryMethod"] = FieldValue.delete()
+                            data["splitSecondaryPrice"] = FieldValue.delete()
                         }
                         ride.netPrice?.let { data["netPrice"] = it }
                         ride.commissionPercentAtTime?.let { data["commissionPercentAtTime"] = it }
@@ -583,17 +600,24 @@ class FirebaseSyncRepository(
         syncMutex.withLock {
             val currentUser = auth.currentUser ?: return@withLock false
             val uid = currentUser.uid
+            val app = context.applicationContext as GestionTaxiApplication
+            val currentFleetId = app.getFleetId().first()
 
             try {
                 // Deduplicar previamente por si acaso
                 database.taxiRideDao().deduplicateRides()
                 database.expenseDao().deduplicateExpenses()
 
-                // Descargar carreras con consulta indexada optimizada o fallback seguro
+                // Descargar carreras SOLO de la flota activa actual (si hay fleetId),
+                // evitando enlazar registros locales a documentos de una flota anterior
+                // que bloquearían la transferencia de historial al cambiar de flota.
                 val rideDocsToProcess = try {
                     var q = firestore.collection("rides")
                         .whereEqualTo("driverId", uid)
-                        .orderBy("date", Query.Direction.DESCENDING)
+                    if (!currentFleetId.isNullOrBlank()) {
+                        q = q.whereEqualTo("fleetId", currentFleetId)
+                    }
+                    q = q.orderBy("date", Query.Direction.DESCENDING)
                     if (limitCount != null) {
                         q = q.limit(limitCount.toLong())
                     }
@@ -603,13 +627,21 @@ class FirebaseSyncRepository(
                         .whereEqualTo("driverId", uid)
                         .get()
                         .await()
-                    val sorted = ridesSnapshot.documents.sortedByDescending { doc ->
+                    val filtered = if (!currentFleetId.isNullOrBlank()) {
+                        ridesSnapshot.documents.filter { it.getString("fleetId") == currentFleetId }
+                    } else {
+                        ridesSnapshot.documents
+                    }
+                    val sorted = filtered.sortedByDescending { doc ->
                         doc.getTimestamp("date")?.seconds ?: 0L
                     }
                     if (limitCount != null) sorted.take(limitCount) else sorted
                 }
 
                 for (doc in rideDocsToProcess) {
+                    if (!currentFleetId.isNullOrBlank() && doc.getString("fleetId") != currentFleetId) {
+                        continue
+                    }
                     val firestoreId = doc.id
                     val exists = database.taxiRideDao().getRideByFirestoreId(firestoreId) != null
                     val isPendingDelete = database.pendingDeletionDao().isPendingDeletion(firestoreId)
@@ -673,11 +705,14 @@ class FirebaseSyncRepository(
                     }
                 }
 
-                // Descargar gastos con consulta indexada optimizada o fallback seguro
+                // Descargar gastos SOLO de la flota activa actual (si hay fleetId)
                 val expenseDocsToProcess = try {
                     var q = firestore.collection("expenses")
                         .whereEqualTo("driverId", uid)
-                        .orderBy("date", Query.Direction.DESCENDING)
+                    if (!currentFleetId.isNullOrBlank()) {
+                        q = q.whereEqualTo("fleetId", currentFleetId)
+                    }
+                    q = q.orderBy("date", Query.Direction.DESCENDING)
                     if (limitCount != null) {
                         q = q.limit(limitCount.toLong())
                     }
@@ -687,13 +722,21 @@ class FirebaseSyncRepository(
                         .whereEqualTo("driverId", uid)
                         .get()
                         .await()
-                    val sorted = expensesSnapshot.documents.sortedByDescending { doc ->
+                    val filtered = if (!currentFleetId.isNullOrBlank()) {
+                        expensesSnapshot.documents.filter { it.getString("fleetId") == currentFleetId }
+                    } else {
+                        expensesSnapshot.documents
+                    }
+                    val sorted = filtered.sortedByDescending { doc ->
                         doc.getTimestamp("date")?.seconds ?: 0L
                     }
                     if (limitCount != null) sorted.take(limitCount) else sorted
                 }
 
                 for (doc in expenseDocsToProcess) {
+                    if (!currentFleetId.isNullOrBlank() && doc.getString("fleetId") != currentFleetId) {
+                        continue
+                    }
                     val firestoreId = doc.id
                     val exists = database.expenseDao().getExpenseByFirestoreId(firestoreId) != null
                     val isPendingDelete = database.pendingDeletionDao().isPendingDeletion(firestoreId)
@@ -764,6 +807,7 @@ class FirebaseSyncRepository(
         try {
             val driverDoc = firestore.collection("drivers").document(uid).get().await()
             val currentFleetId = if (driverDoc.exists()) driverDoc.getString("fleetId") else null
+            val currentStatus = if (driverDoc.exists()) driverDoc.getString("status") else null
             val driverEmail = if (driverDoc.exists()) driverDoc.getString("email") ?: email else email
 
             // 1. Comprobar SIEMPRE si existe una invitación pendiente en pending_driver_invitations
@@ -846,7 +890,7 @@ class FirebaseSyncRepository(
             }
 
             // 2. Si NO hay invitaciones pendientes, comprobar la vinculación existente en drivers/{uid}
-            if (currentFleetId.isNullOrEmpty()) {
+            if (currentFleetId.isNullOrEmpty() || currentStatus == "expulsado" || currentStatus == "desvinculado") {
                 val wasConnected = app.isFleetConnected().first()
                 if (wasConnected) {
                     app.saveFleetUnlinkedNotice(true)
@@ -955,16 +999,31 @@ class FirebaseSyncRepository(
             // Sincronizar y fusionar plataformas de servicio inmediatamente
             syncServicePlatforms()
 
-            // Descarga inicial rápida de los 50 servicios más recientes (~1-2s)
-            downloadHistoricalData(limitCount = 50)
+            if (isFleetChange && transferHistory) {
+                // Al transferir historial a la nueva flota:
+                // 1) downloadHistoricalData() (filtrado estrictamente por currentFleetId) enlaza
+                //    cualquier registro que ya existiera en la nueva flota sin duplicarlo.
+                // 2) syncRidesAndExpenses() sube todo el resto del historial local al nuevo fleetId.
+                app.applicationScope.launch {
+                    try {
+                        downloadHistoricalData()
+                        syncRidesAndExpenses()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            } else {
+                // Descarga inicial rápida de los 50 servicios más recientes de la flota actual (~1-2s)
+                downloadHistoricalData(limitCount = 50)
 
-            // Continuar en segundo plano con el resto del histórico y subidas
-            app.applicationScope.launch {
-                try {
-                    downloadHistoricalData()
-                    syncRidesAndExpenses()
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                // Continuar en segundo plano con el resto del histórico y subidas
+                app.applicationScope.launch {
+                    try {
+                        downloadHistoricalData()
+                        syncRidesAndExpenses()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
                 }
             }
 

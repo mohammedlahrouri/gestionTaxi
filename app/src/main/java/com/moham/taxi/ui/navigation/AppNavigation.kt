@@ -334,11 +334,18 @@ fun AppNavigation(navController: NavHostController, preloadData: SplashScreenPre
         }
 
         composable(
-            route = AppScreens.FleetConnection.route,
+            route = "${AppScreens.FleetConnection.route}?tab={tab}",
+            arguments = listOf(
+                navArgument("tab") {
+                    type = NavType.StringType
+                    defaultValue = "auto"
+                }
+            ),
             enterTransition = { fadeIn(animationSpec = tween(300)) },
             exitTransition = { fadeOut(animationSpec = tween(300)) }
-        ) {
-            FleetConnectionScreen(navController)
+        ) { backStackEntry ->
+            val initialTab = backStackEntry.arguments?.getString("tab") ?: "auto"
+            FleetConnectionScreen(navController, initialTab = initialTab)
         }
 
         composable(

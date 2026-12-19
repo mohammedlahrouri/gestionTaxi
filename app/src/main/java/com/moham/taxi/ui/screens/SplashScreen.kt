@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -23,7 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moham.taxi.GestionTaxiApplication
@@ -32,8 +37,15 @@ import com.moham.taxi.ui.theme.DarkBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import java.util.Date
+
+private const val DEFAULT_SPLASH_BRAND = "Taxi Management"
+private const val FLEET_SPLASH_ATTRIBUTION = "by Taxi Management"
+private val SPLASH_DOT_GREEN = Color(0xFF4CAF50).copy(alpha = 0.85f)
+private val SPLASH_DOT_BLUE = Color(0xFF42A5F5).copy(alpha = 0.85f)
+private val SPLASH_DOT_RED = Color(0xFFEF5350).copy(alpha = 0.85f)
 
 // Data class para los datos precargados
 data class SplashScreenPreloadData(
@@ -70,6 +82,39 @@ fun SplashScreen(
 
     // Animatable progress from 0f to 1f
     val progressAnim = remember { Animatable(0f) }
+
+    // Nombre de flota, tema y color del punto desde DataStore (se oculta la marca unos ms hasta la primera lectura para evitar parpadeo)
+    var isBrandLoaded by remember { mutableStateOf(false) }
+    var connectedFleetName by remember { mutableStateOf<String?>(null) }
+    var appTheme by remember { mutableStateOf("blue") }
+    var useRedDot by remember { mutableStateOf(false) }
+
+    LaunchedEffect(application) {
+        var dotConsumed = false
+        try {
+            combine(
+                application.isFleetConnected(),
+                application.getFleetName(),
+                application.getAppTheme()
+            ) { connected, name, theme ->
+                val resolvedName = if (connected) name?.trim()?.takeIf { it.isNotEmpty() } else null
+                resolvedName to theme
+            }.collect { (resolved, theme) ->
+                connectedFleetName = resolved
+                appTheme = theme
+                if (!dotConsumed) {
+                    dotConsumed = true
+                    useRedDot = application.consumeSplashDotIsRed()
+                }
+                isBrandLoaded = true
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            connectedFleetName = null
+            isBrandLoaded = true
+        }
+    }
 
     // Obtener icono oficial de la aplicación
     val appIconBitmap = remember(context) {
@@ -224,45 +269,117 @@ fun SplashScreen(
                 )
         )
 
-        // Contenido Central: Icono de la App + Barra de Carga
+        // Contenido Central: Icono de la App + Marca + Barra de Carga
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 32.dp),
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Contenedor del Icono de la App
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .shadow(
-                        elevation = 12.dp,
-                        shape = RoundedCornerShape(22.dp),
-                        spotColor = Color.Black.copy(alpha = 0.5f),
-                        ambientColor = Color.Black.copy(alpha = 0.3f)
-                    )
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Color(0xFFFFC107))
-                    .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(22.dp)
-                    ),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.alpha(if (isBrandLoaded) 1f else 0f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                if (appIconBitmap != null) {
-                    Image(
-                        bitmap = appIconBitmap,
-                        contentDescription = "Icono de la app",
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = "Icono de la app",
-                        modifier = Modifier.fillMaxSize()
-                    )
+                // Contenedor del Icono de la App
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .shadow(
+                            elevation = 12.dp,
+                            shape = RoundedCornerShape(18.dp),
+                            spotColor = Color.Black.copy(alpha = 0.5f),
+                            ambientColor = Color.Black.copy(alpha = 0.3f)
+                        )
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFFFFC107))
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(18.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (appIconBitmap != null) {
+                        Image(
+                            bitmap = appIconBitmap,
+                            contentDescription = "Icono de la app",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                            contentDescription = "Icono de la app",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+
+                val fleetName = connectedFleetName
+                val dotColor = when {
+                    useRedDot -> SPLASH_DOT_RED
+                    appTheme == "green" -> SPLASH_DOT_GREEN
+                    else -> SPLASH_DOT_BLUE
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .width(IntrinsicSize.Max)
+                ) {
+                    if (fleetName != null) {
+                        Text(
+                            text = fleetName,
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.2.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.Start)
+                        )
+                        Spacer(modifier = Modifier.height(1.dp))
+                        Text(
+                            text = buildAnnotatedString {
+                                append(FLEET_SPLASH_ATTRIBUTION)
+                                withStyle(
+                                    SpanStyle(
+                                        color = dotColor,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                ) {
+                                    append(".")
+                                }
+                            },
+                            color = Color.White.copy(alpha = 0.58f),
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.2.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.End)
+                        )
+                    } else {
+                        Text(
+                            text = buildAnnotatedString {
+                                append(DEFAULT_SPLASH_BRAND)
+                                withStyle(SpanStyle(color = dotColor)) {
+                                    append(".")
+                                }
+                            },
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.2.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.Start)
+                        )
+                    }
                 }
             }
 
@@ -293,7 +410,7 @@ fun SplashScreen(
             }
         }
 
-        // Elemento inferior: Distintivo sutil con el "11"
+        // Elemento inferior: Distintivo sutil con el "12"
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -314,7 +431,7 @@ fun SplashScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "11",
+                    text = "12",
                     color = Color.White.copy(alpha = 0.45f),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,

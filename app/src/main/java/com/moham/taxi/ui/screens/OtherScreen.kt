@@ -16,9 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lightbulb
@@ -94,14 +94,7 @@ fun OtherScreen(navController: NavController) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // 1. CABECERA
-            Text(
-                text = stringResource(R.string.title_other_options),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color.White
-            )
-
-            // 2. SECCIÓN DESTACADA (Herramientas principales)
+            // 1. SECCIÓN DESTACADA (Herramientas principales)
             Text(
                 text = stringResource(R.string.category_tools),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -114,7 +107,7 @@ fun OtherScreen(navController: NavController) {
                 FeaturedCard(
                     title = stringResource(R.string.option_prices),
                     subtitle = stringResource(R.string.desc_prices),
-                    icon = Icons.Filled.Calculate,
+                    icon = Icons.Filled.Route,
                     gradientStart = PriceGradientStart,
                     gradientEnd = PriceGradientEnd,
                     modifier = Modifier.weight(1f),
@@ -123,7 +116,7 @@ fun OtherScreen(navController: NavController) {
                 FeaturedCard(
                     title = stringResource(R.string.option_invoices),
                     subtitle = stringResource(R.string.desc_invoices),
-                    icon = Icons.Filled.Description,
+                    icon = Icons.Filled.ReceiptLong,
                     gradientStart = InvoiceGradientStart,
                     gradientEnd = InvoiceGradientEnd,
                     modifier = Modifier.weight(1f),
@@ -239,17 +232,6 @@ fun FeaturedCard(
             .clickable { onClick() }
             .padding(16.dp)
     ) {
-        // Icono decorativo gigante en el fondo
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.15f),
-            modifier = Modifier
-                .size(80.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 10.dp, y = 10.dp)
-        )
-        
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween

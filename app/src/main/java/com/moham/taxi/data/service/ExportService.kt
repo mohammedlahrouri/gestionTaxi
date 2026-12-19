@@ -126,6 +126,11 @@ class ExportService(
         return "\"$escaped\""
     }
 
+    private fun isCancelledPaymentMethod(method: String?): Boolean {
+        val lower = method?.trim()?.lowercase() ?: return false
+        return lower in listOf("cancelado", "rechazado", "cancelada")
+    }
+
     private fun buildPeriodCsv(
         periodStart: Date,
         periodEnd: Date,
@@ -135,11 +140,12 @@ class ExportService(
         val dateOnly = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         val timeOnly = SimpleDateFormat("HH:mm", Locale.getDefault())
 
-        val totalGross = rides.sumOf { it.price }
-        val totalNet = rides.sumOf { getNetAmount(it) }
+        val validRides = rides.filterNot { isCancelledPaymentMethod(it.paymentMethod) }
+        val totalGross = validRides.sumOf { it.price }
+        val totalNet = validRides.sumOf { getNetAmount(it) }
         val totalCommission = (totalGross - totalNet).coerceAtLeast(0.0)
         val totalExpenses = expenses.sumOf { it.amount }
-        val profit = totalGross - totalExpenses
+        val profit = totalNet - totalExpenses
 
         val header = listOf(
             "row_type",
@@ -152,6 +158,10 @@ class ExportService(
             "platform",
             "service_type",
             "payment_method",
+            "is_split_payment",
+            "split_secondary_method",
+            "split_secondary_price",
+            "tip",
             "gross",
             "net",
             "commission",
@@ -175,6 +185,10 @@ class ExportService(
                 "",
                 "",
                 "",
+                "",
+                "",
+                "",
+                "",
                 formatCsvNumber(totalGross),
                 formatCsvNumber(totalNet),
                 formatCsvNumber(totalCommission),
@@ -189,9 +203,11 @@ class ExportService(
                 TaxiRide.SERVICE_TYPE_FIXED -> context.getString(R.string.option_fixed_price)
                 else -> context.getString(R.string.option_taximeter)
             }
+            val isCancelled = isCancelledPaymentMethod(ride.paymentMethod)
             val gross = ride.price
-            val net = getNetAmount(ride)
-            val commission = (gross - net).coerceAtLeast(0.0)
+            val net = if (isCancelled) 0.0 else getNetAmount(ride)
+            val commission = if (isCancelled) 0.0 else (gross - net).coerceAtLeast(0.0)
+            val hasSplit = ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank() && (ride.splitSecondaryPrice ?: 0.0) > 0.0
             lines.add(
                 listOf(
                     "RIDE",
@@ -204,6 +220,10 @@ class ExportService(
                     translatePlatform(ride.servicePlatform ?: ""),
                     serviceTypeLabel,
                     translatePaymentMethod(ride.paymentMethod),
+                    if (hasSplit) "true" else "false",
+                    if (hasSplit) translatePaymentMethod(ride.splitSecondaryMethod!!) else "",
+                    if (hasSplit) formatCsvNumber(ride.splitSecondaryPrice ?: 0.0) else "",
+                    if ((ride.tip ?: 0.0) > 0.0) formatCsvNumber(ride.tip ?: 0.0) else "",
                     formatCsvNumber(gross),
                     formatCsvNumber(net),
                     formatCsvNumber(commission),
@@ -223,6 +243,10 @@ class ExportService(
                     dateOnly.format(periodEnd),
                     dateOnly.format(expense.date),
                     timeOnly.format(expense.date),
+                    "",
+                    "",
+                    "",
+                    "",
                     "",
                     "",
                     "",
@@ -296,7 +320,15 @@ class ExportService(
     }
 
     private fun buildPaymentPlatformText(ride: TaxiRide): String {
-        val payment = translatePaymentMethod(ride.paymentMethod.ifBlank { "-" })
+        val payment = if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank() && (ride.splitSecondaryPrice ?: 0.0) > 0.0) {
+            val secPrice = (ride.splitSecondaryPrice ?: 0.0).coerceAtMost(ride.price)
+            val primPrice = (ride.price - secPrice).coerceAtLeast(0.0)
+            val primLabel = translatePaymentMethod(ride.paymentMethod.ifBlank { "-" })
+            val secLabel = translatePaymentMethod(ride.splitSecondaryMethod)
+            "$primLabel (${formatMoney(primPrice)}) + $secLabel (${formatMoney(secPrice)})"
+        } else {
+            translatePaymentMethod(ride.paymentMethod.ifBlank { "-" })
+        }
         val platform = ride.servicePlatform?.ifBlank { "Directo" } ?: "Directo"
         val translatedPlatform = translatePlatform(platform)
         return if (platform.equals("Directo", ignoreCase = true)) {
@@ -901,14 +933,40 @@ class ExportService(
         return@withContext exportTickets(startDate, endDate, fileNamePrefix)
     }
     
+    private fun buildPaymentMethodSummary(rides: List<TaxiRide>): Map<String, Pair<Double, Int>> {
+        val result = mutableMapOf<String, Pair<Double, Int>>()
+        for (ride in rides) {
+            val lower = ride.paymentMethod.trim().lowercase()
+            if (lower in listOf("cancelado", "rechazado", "cancelada")) continue
+            if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank() && (ride.splitSecondaryPrice ?: 0.0) > 0.0) {
+                val secPrice = (ride.splitSecondaryPrice ?: 0.0).coerceAtMost(ride.price)
+                val primPrice = (ride.price - secPrice).coerceAtLeast(0.0)
+                val primMethod = ride.paymentMethod.trim()
+                val secMethod = ride.splitSecondaryMethod.trim()
+                if (primPrice > 0.0) {
+                    val prev = result[primMethod] ?: (0.0 to 0)
+                    result[primMethod] = (prev.first + primPrice) to (prev.second + 1)
+                }
+                if (secPrice > 0.0) {
+                    val prev = result[secMethod] ?: (0.0 to 0)
+                    result[secMethod] = (prev.first + secPrice) to (prev.second + 1)
+                }
+            } else {
+                val method = ride.paymentMethod.trim()
+                val prev = result[method] ?: (0.0 to 0)
+                result[method] = (prev.first + ride.price) to (prev.second + 1)
+            }
+        }
+        return result
+    }
+
     private suspend fun generateDayReportPdf(document: Document, selectedDate: Date) {
         val rides = taxiRideRepository.getRidesForDate(selectedDate).first()
         val expenses = expenseRepository.getExpensesForDate(selectedDate).first()
         val totalIncome = taxiRideRepository.getIncomeForDate(selectedDate)
         val totalExpenses = expenseRepository.getTotalExpensesForDate(selectedDate)
         val profit = totalIncome - totalExpenses
-        val incomeByPaymentMethod = rides.groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val dayRange = DateUtils.getDayRange(selectedDate)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(dayRange.first, dayRange.second)
         val platformData = taxiRideRepository.getIncomeByPlatform(dayRange.first, dayRange.second)
@@ -937,8 +995,7 @@ class ExportService(
         val totalIncome = taxiRideRepository.getTotalIncomeByDateRange(startDate, endDate)
         val totalExpenses = expenseRepository.getTotalExpensesByDateRange(startDate, endDate)
         val profit = totalIncome - totalExpenses
-        val incomeByPaymentMethod = rides.groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(startDate, endDate)
         val platformData = taxiRideRepository.getIncomeByPlatform(startDate, endDate)
         val withoutPlatform = taxiRideRepository.getIncomeWithoutPlatform(startDate, endDate)
@@ -965,8 +1022,7 @@ class ExportService(
         val totalIncome = taxiRideRepository.getTotalIncomeByDateRange(startDate, endDate)
         val totalExpenses = expenseRepository.getTotalExpensesByDateRange(startDate, endDate)
         val profit = totalIncome - totalExpenses
-        val incomeByPaymentMethod = rides.groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(startDate, endDate)
         val platformData = taxiRideRepository.getIncomeByPlatform(startDate, endDate)
         val withoutPlatform = taxiRideRepository.getIncomeWithoutPlatform(startDate, endDate)
@@ -995,8 +1051,7 @@ class ExportService(
         val totalIncome = taxiRideRepository.getTotalIncomeByDateRange(startDate, endDate)
         val totalExpenses = expenseRepository.getTotalExpensesByDateRange(startDate, endDate)
         val profit = totalIncome - totalExpenses
-        val incomeByPaymentMethod = rides.groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(startDate, endDate)
         val platformData = taxiRideRepository.getIncomeByPlatform(startDate, endDate)
         val withoutPlatform = taxiRideRepository.getIncomeWithoutPlatform(startDate, endDate)
@@ -1025,8 +1080,7 @@ class ExportService(
         val totalIncome = taxiRideRepository.getTotalIncomeByDateRange(startDate, endDate)
         val totalExpenses = expenseRepository.getTotalExpensesByDateRange(startDate, endDate)
         val profit = totalIncome - totalExpenses
-        val incomeByPaymentMethod = rides.groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(startDate, endDate)
         val platformData = taxiRideRepository.getIncomeByPlatform(startDate, endDate)
         val withoutPlatform = taxiRideRepository.getIncomeWithoutPlatform(startDate, endDate)
@@ -1110,12 +1164,29 @@ class ExportService(
     }
 
     private fun addServiceTypeSection(document: Document, rides: List<TaxiRide>) {
-        val meterTotal = rides.filter { it.serviceType == TaxiRide.SERVICE_TYPE_METER }.sumOf { it.price }
-        val fixedTotal = rides.filter { it.serviceType == TaxiRide.SERVICE_TYPE_FIXED }.sumOf { it.price }
+        var meterTotal = 0.0
+        var meterCancelledTotal = 0.0
+        var fixedTotal = 0.0
+        rides.forEach { ride ->
+            val isCancelled = isCancelledPaymentMethod(ride.paymentMethod)
+            val isMeter = ride.serviceType == TaxiRide.SERVICE_TYPE_METER || (ride.serviceType == null && ride.tariffId != null)
+            val isFixed = ride.serviceType == TaxiRide.SERVICE_TYPE_FIXED
+            if (isMeter) {
+                meterTotal += ride.price
+                if (isCancelled) {
+                    meterCancelledTotal += ride.price
+                }
+            } else if (isFixed && !isCancelled) {
+                fixedTotal += ride.price
+            }
+        }
         document.add(Paragraph(context.getString(R.string.report_breakdown_by_service_type)).setBold())
         val table = Table(UnitValue.createPercentArray(floatArrayOf(2f, 1f)))
             .setWidth(UnitValue.createPercentValue(100f))
         addTableRow(table, context.getString(R.string.option_taximeter), formatMoney(meterTotal))
+        if (meterCancelledTotal > 0.0) {
+            addTableRow(table, context.getString(R.string.meter_uncollected_cancelled), formatMoney(meterCancelledTotal))
+        }
         addTableRow(table, context.getString(R.string.option_fixed_price), formatMoney(fixedTotal))
         document.add(table)
         document.add(Paragraph(" "))
@@ -1552,8 +1623,7 @@ ${context.getString(R.string.report_disclaimer_body)}
         val totalExpenses = expenseRepository.getTotalExpensesForDate(selectedDate)
         val profit = totalIncome - totalExpenses
         
-        val incomeByPaymentMethod = rides.groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val dayRange = DateUtils.getDayRange(selectedDate)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(dayRange.first, dayRange.second)
         val platformData = taxiRideRepository.getIncomeByPlatform(dayRange.first, dayRange.second)
@@ -1649,9 +1719,7 @@ ${context.getString(R.string.report_disclaimer_body)}
         val profit = totalIncome - totalExpenses
         
         // Obtener ingresos por método de pago para la semana
-        val incomeByPaymentMethod = rides
-            .groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(startDate, endDate)
         val platformData = taxiRideRepository.getIncomeByPlatform(startDate, endDate)
         val withoutPlatform = taxiRideRepository.getIncomeWithoutPlatform(startDate, endDate)
@@ -1738,9 +1806,7 @@ ${context.getString(R.string.report_disclaimer_body)}
         val profit = totalIncome - totalExpenses
         
         // Obtener ingresos por método de pago para el mes
-        val incomeByPaymentMethod = rides
-            .groupBy { it.paymentMethod }
-            .mapValues { (_, items) -> items.sumOf { it.price } to items.size }
+        val incomeByPaymentMethod = buildPaymentMethodSummary(rides)
         val appPlatformData = taxiRideRepository.getAppIncomeByPlatform(startDate, endDate)
         val platformData = taxiRideRepository.getIncomeByPlatform(startDate, endDate)
         val withoutPlatform = taxiRideRepository.getIncomeWithoutPlatform(startDate, endDate)

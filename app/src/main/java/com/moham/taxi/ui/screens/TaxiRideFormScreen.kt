@@ -427,7 +427,19 @@ fun TaxiRideFormScreen(
         val isSplit = isSplitPayment && splitSecondaryMethod.isNotBlank() && !splitSecondaryMethod.equals(selectedPaymentMethod, ignoreCase = true)
         val splitPrimaryAmount = splitPrimaryPriceText.toDoubleOrNull() ?: 0.0
         val inputPriceVal = price.toDoubleOrNull() ?: 0.0
-        val splitSecondaryAmount = if (isSplit) (inputPriceVal - splitPrimaryAmount).coerceAtLeast(0.0) else null
+        val isCancelledInput = selectedPaymentMethod.equals("Cancelado", ignoreCase = true)
+        val previewCommissionRate = (if (isCancelledInput) null else selectedPlatformCommission ?: 0.0) ?: 0.0
+        val previewVatRate = (if (isCancelledInput) null else selectedPlatformVat ?: 0.0) ?: 0.0
+        val previewDeductionFactor = (previewCommissionRate / 100.0) * (1 + previewVatRate / 100.0)
+        val previewAlternativeMath = selectedPlatform?.useAlternativeMath == true
+        val effectiveGrossForSplit = if (!isCancelledInput && hasPlatformCommission && priceInputMode == context.getString(R.string.label_net).uppercase()) {
+            if (previewAlternativeMath) inputPriceVal * (1 + previewDeductionFactor) else inputPriceVal / (1 - previewDeductionFactor)
+        } else {
+            inputPriceVal
+        }
+        val splitSecondaryAmount = if (isSplit) {
+            kotlin.math.round((effectiveGrossForSplit - splitPrimaryAmount).coerceAtLeast(0.0) * 100.0) / 100.0
+        } else null
 
         if (isSplitPayment) {
             if (!isSplit || splitPrimaryAmount <= 0.0 || (splitSecondaryAmount ?: 0.0) <= 0.0) {

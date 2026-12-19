@@ -95,11 +95,14 @@ interface ExpenseDao {
     suspend fun getRecentExpenseCount(recentDate: Date): Int
     
     // Monthly/yearly aggregations
-    @Query("SELECT strftime('%Y-%m', date/1000, 'unixepoch') as month, SUM(amount) as total FROM expenses GROUP BY month ORDER BY month DESC LIMIT :limit")
+    @Query("SELECT strftime('%Y-%m', date/1000, 'unixepoch', 'localtime') as month, SUM(amount) as total FROM expenses GROUP BY month ORDER BY month DESC LIMIT :limit")
     suspend fun getMonthlyExpenseSummary(limit: Int): List<MonthlySummary>
     
-    @Query("SELECT strftime('%Y', date/1000, 'unixepoch') as year, SUM(amount) as total FROM expenses GROUP BY year ORDER BY year DESC")
+    @Query("SELECT strftime('%Y', date/1000, 'unixepoch', 'localtime') as year, SUM(amount) as total FROM expenses GROUP BY year ORDER BY year DESC")
     suspend fun getYearlyExpenseSummary(): List<YearlySummary>
+
+    @Query("SELECT COUNT(*) FROM expenses WHERE ticketPhotoPath = :photoPath")
+    suspend fun countByTicketPhotoPath(photoPath: String): Int
     
     // Expense type summaries
     @Query("SELECT type, SUM(amount) as total FROM expenses WHERE date BETWEEN :startDate AND :endDate GROUP BY type")

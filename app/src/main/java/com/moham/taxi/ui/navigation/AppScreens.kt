@@ -36,7 +36,9 @@ sealed class AppScreens(val route: String) {
     object Maintenance : AppScreens("maintenance")
     object Donations : AppScreens("donations")
     object OnlineBackup : AppScreens("online_backup")
-    object FleetConnection : AppScreens("fleet_connection")
+    object FleetConnection : AppScreens("fleet_connection") {
+        fun createRoute(initialTab: String = "web"): String = "$route?tab=$initialTab"
+    }
     object Tariffs : AppScreens("tariffs")
     object Export : AppScreens("export")
     object QuoteForm : AppScreens("quote_form")
@@ -63,7 +65,7 @@ sealed class AppScreens(val route: String) {
     
     companion object {
         fun fromRoute(route: String?): AppScreens {
-            return when(route?.substringBefore("/")) {
+            return when(route?.substringBefore("/")?.substringBefore("?")) {
                 Login.route -> Login
                 Startup.route -> Startup
                 Home.route -> Home
