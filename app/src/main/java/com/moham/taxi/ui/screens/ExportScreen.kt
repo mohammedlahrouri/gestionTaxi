@@ -14,7 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
-import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
@@ -97,7 +96,6 @@ fun ExportScreen(navController: NavController) {
     fun exportAndShare(runExport: suspend () -> com.moham.taxi.data.service.ExportResult) {
         exportInProgress = true
         scope.launch {
-            val startTime = System.currentTimeMillis()
             try {
                 val exportResult = runExport()
                 when (exportResult) {
@@ -127,10 +125,6 @@ fun ExportScreen(navController: NavController) {
                     )
                 )
             } finally {
-                val elapsed = System.currentTimeMillis() - startTime
-                if (elapsed < 10000) {
-                    delay(10000 - elapsed)
-                }
                 exportInProgress = false
             }
         }

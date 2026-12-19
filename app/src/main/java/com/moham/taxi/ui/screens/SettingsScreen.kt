@@ -755,7 +755,6 @@ fun SettingsScreen(navController: NavController) {
                             backupInProgress = true
                             scope.launch {
                                 try {
-                                    kotlinx.coroutines.delay(5000)
                                     val selectedDate = application.getSelectedDate().first()
                                     val uri = application.backupService.createMonthlyBackup(selectedDate)
                                     
@@ -830,7 +829,6 @@ fun SettingsScreen(navController: NavController) {
                             backupInProgress = true
                             scope.launch {
                                 try {
-                                    kotlinx.coroutines.delay(5000)
                                     val uri = application.backupService.createFullBackup()
                                     
                                     if (uri != null) {
@@ -914,7 +912,6 @@ fun SettingsScreen(navController: NavController) {
                                 backupInProgress = true
                                 scope.launch {
                                     try {
-                                        kotlinx.coroutines.delay(5000)
                                         val success = application.backupService.restoreBackup(currentUri)
                                         
                                         if (success) {

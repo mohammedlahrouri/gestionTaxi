@@ -215,7 +215,6 @@ class OnboardingViewModel(private val application: GestionTaxiApplication) : Vie
     suspend fun restoreFromLocal(uri: Uri): Boolean {
         _uiState.value = _uiState.value.copy(isBusy = true, errorMessage = null)
         return try {
-            kotlinx.coroutines.delay(5000)
             val ok = application.backupService.restoreBackup(uri)
             _uiState.value = _uiState.value.copy(isBusy = false)
             ok
