@@ -110,7 +110,6 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
         val application = context.applicationContext as GestionTaxiApplication
         application.updateLastActivity()
         application.savePendingBackup(true)
-        application.scheduleFirebaseSyncDebounced()
         application.triggerImmediateFirebaseSync()
         id
     }
@@ -121,10 +120,7 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
             val rideRefs = database.taxiRideDao().countByTicketPhotoPath(photoPath)
             val expenseRefs = database.expenseDao().countByTicketPhotoPath(photoPath)
             if (rideRefs == 0 && expenseRefs == 0) {
-                val file = java.io.File(photoPath)
-                if (file.exists() && file.isFile) {
-                    file.delete()
-                }
+                com.moham.taxi.utils.ImageUtils.deleteTicketPhoto(context, photoPath)
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -156,7 +152,6 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
         val application = context.applicationContext as GestionTaxiApplication
         application.updateLastActivity()
         application.savePendingBackup(true)
-        application.scheduleFirebaseSyncDebounced()
         application.triggerImmediateFirebaseSync()
     }
     

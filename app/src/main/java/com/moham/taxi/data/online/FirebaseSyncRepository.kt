@@ -2,6 +2,7 @@ package com.moham.taxi.data.online
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.withTransaction
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
@@ -228,7 +229,7 @@ class FirebaseSyncRepository(
      * Sube todas las carreras y gastos locales no sincronizados a Firestore,
      * y procesa las eliminaciones pendientes en la nube.
      */
-    suspend fun syncRidesAndExpenses(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun syncRidesAndExpenses(syncPlatforms: Boolean = true): Boolean = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             val currentUser = auth.currentUser ?: return@withLock false
             val uid = currentUser.uid
@@ -251,23 +252,26 @@ class FirebaseSyncRepository(
                 // Si la comprobación de red falla, las reglas de seguridad de Firestore son la salvaguarda definitiva
             }
 
-        // 1. Sincronizar siempre las plataformas de servicio y sus comisiones con Firestore
-        syncServicePlatforms()
+        // 1. Sincronizar plataformas solo cuando corresponde (evita repetirlo en cada guardado de carrera/gasto)
+        if (syncPlatforms) {
+            syncServicePlatforms()
+        }
 
         var allOk = true
 
         try {
             // 0. Procesar eliminaciones pendientes en Firestore
             val pendingDeletions = database.pendingDeletionDao().getAllPendingDeletions()
+            val unsyncedRides = database.taxiRideDao().getUnsyncedRides()
+            val unsyncedExpenses = database.expenseDao().getUnsyncedExpenses()
+
+            if (pendingDeletions.isEmpty() && unsyncedRides.isEmpty() && unsyncedExpenses.isEmpty()) {
+                return@withLock true
+            }
+
             for (p in pendingDeletions) {
                 try {
                     firestore.collection(p.collectionName).document(p.firestoreId).delete().await()
-                    // Por firestoreId (no por fila): puede haber más de una
-                    // entrada en cola para el mismo documento (p. ej. dos
-                    // intentos de borrado antes de que el primero se
-                    // completara). Limpiar solo `p` dejaba viva la fila
-                    // duplicada, que a partir de ahí fallaba para siempre al
-                    // reintentar borrar un documento que ya no existía.
                     database.pendingDeletionDao().deleteByFirestoreId(p.firestoreId)
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -276,7 +280,6 @@ class FirebaseSyncRepository(
             }
 
             // Sincronizar carreras en lotes resilientes de 50 con fallback unitario
-            val unsyncedRides = database.taxiRideDao().getUnsyncedRides()
             for (chunk in unsyncedRides.chunked(50)) {
                 val batch = firestore.batch()
                 val syncedRidesList = mutableListOf<Triple<Long, DocumentReference, Map<String, Any>>>()
@@ -347,8 +350,10 @@ class FirebaseSyncRepository(
                 if (syncedRidesList.isNotEmpty()) {
                     try {
                         batch.commit().await()
-                        for ((rideId, docRef, _) in syncedRidesList) {
-                            database.taxiRideDao().updateSyncStatus(rideId, true, docRef.id)
+                        database.withTransaction {
+                            for ((rideId, docRef, _) in syncedRidesList) {
+                                database.taxiRideDao().updateSyncStatus(rideId, true, docRef.id)
+                            }
                         }
                         confirmedTickets.addAll(pendingTickets)
                     } catch (e: Exception) {
@@ -381,7 +386,6 @@ class FirebaseSyncRepository(
             }
 
             // Sincronizar gastos en lotes resilientes de 50 con fallback unitario
-            val unsyncedExpenses = database.expenseDao().getUnsyncedExpenses()
             for (chunk in unsyncedExpenses.chunked(50)) {
                 val batch = firestore.batch()
                 val syncedExpensesList = mutableListOf<Triple<Long, DocumentReference, Map<String, Any>>>()
@@ -434,8 +438,10 @@ class FirebaseSyncRepository(
                 if (syncedExpensesList.isNotEmpty()) {
                     try {
                         batch.commit().await()
-                        for ((expenseId, docRef, _) in syncedExpensesList) {
-                            database.expenseDao().updateSyncStatus(expenseId, true, docRef.id)
+                        database.withTransaction {
+                            for ((expenseId, docRef, _) in syncedExpensesList) {
+                                database.expenseDao().updateSyncStatus(expenseId, true, docRef.id)
+                            }
                         }
                         confirmedExpenseTickets.addAll(pendingExpenseTickets)
                     } catch (e: Exception) {
@@ -479,9 +485,6 @@ class FirebaseSyncRepository(
             } catch (presenceEx: Exception) {
                 presenceEx.printStackTrace()
             }
-
-            // Reconciliar/Limpiar registros fantasmas en Firestore que fueron eliminados localmente
-            reconcileWithServer()
         } catch (e: Exception) {
             e.printStackTrace()
             allOk = false
@@ -638,69 +641,71 @@ class FirebaseSyncRepository(
                     if (limitCount != null) sorted.take(limitCount) else sorted
                 }
 
-                for (doc in rideDocsToProcess) {
-                    if (!currentFleetId.isNullOrBlank() && doc.getString("fleetId") != currentFleetId) {
-                        continue
-                    }
-                    val firestoreId = doc.id
-                    val exists = database.taxiRideDao().getRideByFirestoreId(firestoreId) != null
-                    val isPendingDelete = database.pendingDeletionDao().isPendingDeletion(firestoreId)
-                    if (!exists && !isPendingDelete) {
-                        val origin = doc.getString("origin") ?: ""
-                        val destination = doc.getString("destination") ?: ""
-                        val price = doc.getDouble("price") ?: 0.0
-                        val tip = doc.getDouble("tip") ?: 0.0
-                        val netPrice = doc.getDouble("netPrice")
-                        val commissionPercentAtTime = doc.getDouble("commissionPercentAtTime")
-                        val commissionVatAtTime = doc.getDouble("commissionVatAtTime")
-                        val paymentMethod = doc.getString("paymentMethod") ?: "Efectivo"
-                        val timestamp = doc.getTimestamp("date")
-                        val date = timestamp?.toDate() ?: Date()
-                        val workingDate = doc.getTimestamp("workingDate")?.toDate()
-                        val rideTime = doc.getString("rideTime") ?: "00:00"
-                        val serviceType = doc.getString("serviceType")
-                        val servicePlatform = doc.getString("servicePlatform") ?: "Directo"
-                        val notes = doc.getString("notes")
-                        val isSplitPayment = doc.getBoolean("isSplitPayment") ?: false
-                        val splitSecondaryMethod = doc.getString("splitSecondaryMethod")
-                        val splitSecondaryPrice = doc.getDouble("splitSecondaryPrice")
+                database.withTransaction {
+                    for (doc in rideDocsToProcess) {
+                        if (!currentFleetId.isNullOrBlank() && doc.getString("fleetId") != currentFleetId) {
+                            continue
+                        }
+                        val firestoreId = doc.id
+                        val exists = database.taxiRideDao().getRideByFirestoreId(firestoreId) != null
+                        val isPendingDelete = database.pendingDeletionDao().isPendingDeletion(firestoreId)
+                        if (!exists && !isPendingDelete) {
+                            val origin = doc.getString("origin") ?: ""
+                            val destination = doc.getString("destination") ?: ""
+                            val price = doc.getDouble("price") ?: 0.0
+                            val tip = doc.getDouble("tip") ?: 0.0
+                            val netPrice = doc.getDouble("netPrice")
+                            val commissionPercentAtTime = doc.getDouble("commissionPercentAtTime")
+                            val commissionVatAtTime = doc.getDouble("commissionVatAtTime")
+                            val paymentMethod = doc.getString("paymentMethod") ?: "Efectivo"
+                            val timestamp = doc.getTimestamp("date")
+                            val date = timestamp?.toDate() ?: Date()
+                            val workingDate = doc.getTimestamp("workingDate")?.toDate()
+                            val rideTime = doc.getString("rideTime") ?: "00:00"
+                            val serviceType = doc.getString("serviceType")
+                            val servicePlatform = doc.getString("servicePlatform") ?: "Directo"
+                            val notes = doc.getString("notes")
+                            val isSplitPayment = doc.getBoolean("isSplitPayment") ?: false
+                            val splitSecondaryMethod = doc.getString("splitSecondaryMethod")
+                            val splitSecondaryPrice = doc.getDouble("splitSecondaryPrice")
 
-                        // Comprobar si ya existe localmente para enlazarlo en vez de duplicarlo
-                        val matchingRide = database.taxiRideDao().findMatchingRide(
-                            minDate = Date(date.time - 2000),
-                            maxDate = Date(date.time + 2000),
-                            price = price,
-                            paymentMethod = paymentMethod,
-                            origin = origin,
-                            destination = destination,
-                            rideTime = rideTime
-                        )
-
-                        if (matchingRide != null) {
-                            database.taxiRideDao().updateSyncStatus(matchingRide.id, true, firestoreId)
-                        } else {
-                            val ride = TaxiRide(
+                            // Comprobar si ya existe localmente para enlazarlo en vez de duplicarlo
+                            val matchingRide = database.taxiRideDao().findMatchingRide(
+                                minDate = Date(date.time - 2000),
+                                maxDate = Date(date.time + 2000),
+                                price = price,
+                                paymentMethod = paymentMethod,
                                 origin = origin,
                                 destination = destination,
-                                price = price,
-                                tip = tip,
-                                netPrice = netPrice,
-                                commissionPercentAtTime = commissionPercentAtTime,
-                                commissionVatAtTime = commissionVatAtTime,
-                                paymentMethod = paymentMethod,
-                                date = date,
-                                workingDate = workingDate,
-                                rideTime = rideTime,
-                                serviceType = serviceType,
-                                servicePlatform = servicePlatform,
-                                notes = notes,
-                                isSplitPayment = isSplitPayment,
-                                splitSecondaryMethod = splitSecondaryMethod,
-                                splitSecondaryPrice = splitSecondaryPrice,
-                                isSynced = true,
-                                firestoreId = firestoreId
+                                rideTime = rideTime
                             )
-                            database.taxiRideDao().insert(ride)
+
+                            if (matchingRide != null) {
+                                database.taxiRideDao().updateSyncStatus(matchingRide.id, true, firestoreId)
+                            } else {
+                                val ride = TaxiRide(
+                                    origin = origin,
+                                    destination = destination,
+                                    price = price,
+                                    tip = tip,
+                                    netPrice = netPrice,
+                                    commissionPercentAtTime = commissionPercentAtTime,
+                                    commissionVatAtTime = commissionVatAtTime,
+                                    paymentMethod = paymentMethod,
+                                    date = date,
+                                    workingDate = workingDate,
+                                    rideTime = rideTime,
+                                    serviceType = serviceType,
+                                    servicePlatform = servicePlatform,
+                                    notes = notes,
+                                    isSplitPayment = isSplitPayment,
+                                    splitSecondaryMethod = splitSecondaryMethod,
+                                    splitSecondaryPrice = splitSecondaryPrice,
+                                    isSynced = true,
+                                    firestoreId = firestoreId
+                                )
+                                database.taxiRideDao().insert(ride)
+                            }
                         }
                     }
                 }
@@ -733,49 +738,51 @@ class FirebaseSyncRepository(
                     if (limitCount != null) sorted.take(limitCount) else sorted
                 }
 
-                for (doc in expenseDocsToProcess) {
-                    if (!currentFleetId.isNullOrBlank() && doc.getString("fleetId") != currentFleetId) {
-                        continue
-                    }
-                    val firestoreId = doc.id
-                    val exists = database.expenseDao().getExpenseByFirestoreId(firestoreId) != null
-                    val isPendingDelete = database.pendingDeletionDao().isPendingDeletion(firestoreId)
-                    if (!exists && !isPendingDelete) {
-                        val typeStr = doc.getString("type") ?: "OTHER"
-                        val type = try {
-                            ExpenseType.valueOf(typeStr)
-                        } catch (e: Exception) {
-                            ExpenseType.OTHER
+                database.withTransaction {
+                    for (doc in expenseDocsToProcess) {
+                        if (!currentFleetId.isNullOrBlank() && doc.getString("fleetId") != currentFleetId) {
+                            continue
                         }
-                        val description = doc.getString("description") ?: ""
-                        val amount = doc.getDouble("amount") ?: 0.0
-                        val maintenanceKm = doc.getLong("maintenanceKilometers")?.toInt()
-                        val maintenanceDetails = doc.getString("maintenanceDetails")
-                        val timestamp = doc.getTimestamp("date")
-                        val date = timestamp?.toDate() ?: Date()
+                        val firestoreId = doc.id
+                        val exists = database.expenseDao().getExpenseByFirestoreId(firestoreId) != null
+                        val isPendingDelete = database.pendingDeletionDao().isPendingDeletion(firestoreId)
+                        if (!exists && !isPendingDelete) {
+                            val typeStr = doc.getString("type") ?: "OTHER"
+                            val type = try {
+                                ExpenseType.valueOf(typeStr)
+                            } catch (e: Exception) {
+                                ExpenseType.OTHER
+                            }
+                            val description = doc.getString("description") ?: ""
+                            val amount = doc.getDouble("amount") ?: 0.0
+                            val maintenanceKm = doc.getLong("maintenanceKilometers")?.toInt()
+                            val maintenanceDetails = doc.getString("maintenanceDetails")
+                            val timestamp = doc.getTimestamp("date")
+                            val date = timestamp?.toDate() ?: Date()
 
-                        // Comprobar si ya existe localmente
-                        val matchingExpense = database.expenseDao().findMatchingExpense(
-                            minDate = Date(date.time - 2000),
-                            maxDate = Date(date.time + 2000),
-                            amount = amount,
-                            type = type
-                        )
-
-                        if (matchingExpense != null) {
-                            database.expenseDao().updateSyncStatus(matchingExpense.id, true, firestoreId)
-                        } else {
-                            val expense = Expense(
-                                type = type,
-                                description = description,
-                                maintenanceKilometers = maintenanceKm,
-                                maintenanceDetails = maintenanceDetails,
+                            // Comprobar si ya existe localmente
+                            val matchingExpense = database.expenseDao().findMatchingExpense(
+                                minDate = Date(date.time - 2000),
+                                maxDate = Date(date.time + 2000),
                                 amount = amount,
-                                date = date,
-                                isSynced = true,
-                                firestoreId = firestoreId
+                                type = type
                             )
-                            database.expenseDao().insert(expense)
+
+                            if (matchingExpense != null) {
+                                database.expenseDao().updateSyncStatus(matchingExpense.id, true, firestoreId)
+                            } else {
+                                val expense = Expense(
+                                    type = type,
+                                    description = description,
+                                    maintenanceKilometers = maintenanceKm,
+                                    maintenanceDetails = maintenanceDetails,
+                                    amount = amount,
+                                    date = date,
+                                    isSynced = true,
+                                    firestoreId = firestoreId
+                                )
+                                database.expenseDao().insert(expense)
+                            }
                         }
                     }
                 }
@@ -1027,6 +1034,7 @@ class FirebaseSyncRepository(
                 }
             }
 
+            app.schedulePeriodicFirebaseSync()
             true
         } catch (e: Exception) {
             e.printStackTrace()
@@ -1065,6 +1073,7 @@ class FirebaseSyncRepository(
             val app = context.applicationContext as GestionTaxiApplication
             app.saveFleetConnection(false, null, null)
             app.saveFleetId(null)
+            app.cancelFirebaseSyncWork()
             true
         } catch (e: Exception) {
             e.printStackTrace()
@@ -1084,6 +1093,7 @@ class FirebaseSyncRepository(
             val app = context.applicationContext as GestionTaxiApplication
             app.saveFleetConnection(false, null, null)
             app.saveFleetId(null)
+            app.cancelFirebaseSyncWork()
 
             true
         } catch (e: Exception) {
