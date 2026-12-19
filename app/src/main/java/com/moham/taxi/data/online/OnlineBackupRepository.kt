@@ -107,32 +107,6 @@ class OnlineBackupRepository(
         getRestorePoints().firstOrNull()?.createdTime
     }
 
-    suspend fun scheduleDeltaSync() {
-        // Scheduling is handled by WorkManager via the worker; repository provides sync operation only
-    }
-
-    suspend fun performDeltaSync(lastSyncMillis: Long): Boolean = withContext(Dispatchers.IO) {
-        val drive = driveService() ?: return@withContext false
-        val lastSyncDate = Date(lastSyncMillis)
-        val newRides = taxiRideRepository.getTaxiRidesByDateRange(lastSyncDate, Date()).first()
-        val newExpenses = expenseRepository.getExpensesByDateRange(lastSyncDate, Date()).first()
-
-        if (newRides.isEmpty() && newExpenses.isEmpty()) return@withContext true
-
-        val payload = buildDeltaPayload(newRides, newExpenses, lastSyncMillis)
-        val compressedPayload = zipPayload(payload, "{}")
-        val fileMetadata = File().apply {
-            name = "${restorePrefix}${dateFormat.format(Date())}.blocal"
-            parents = listOf("appDataFolder")
-        }
-        val content = com.google.api.client.http.ByteArrayContent("application/octet-stream", compressedPayload)
-        val created = drive.files().create(fileMetadata, content)
-            .setFields("id,createdTime")
-            .execute()
-        enforceRestorePointLimit(drive)
-        created?.id != null
-    }
-
     suspend fun createRestorePoint(): Boolean = withContext(Dispatchers.IO) {
         val drive = driveService() ?: return@withContext false
         val payloads = buildCurrentBackupPayloads()
@@ -227,56 +201,6 @@ class OnlineBackupRepository(
             saveLastBackupHash(latest.id, currentHash)
         }
         return changed
-    }
-
-    private fun buildDeltaPayload(rides: List<TaxiRide>, expenses: List<Expense>, lastSyncMillis: Long): String {
-        val root = org.json.JSONObject()
-        root.put("last_sync", lastSyncMillis)
-        root.put("backup_type", "delta")
-        val ridesArray = org.json.JSONArray()
-        rides.forEach { r ->
-            val obj = org.json.JSONObject()
-            obj.put("id", r.id)
-            obj.put("price", r.price)
-            r.tip?.let { obj.put("tip", it) }
-            obj.put("date", r.date.time)
-            obj.put("real_date", r.realDate.time)
-            obj.put("payment_method", r.paymentMethod)
-            obj.put("origin", r.origin)
-            obj.put("destination", r.destination)
-            obj.put("service_platform", r.servicePlatform ?: "Directo")
-            obj.put("service_type", r.serviceType ?: TaxiRide.SERVICE_TYPE_METER)
-            obj.put("ride_time", r.rideTime)
-            r.netPrice?.let { obj.put("net_price", it) }
-            r.commissionPercentAtTime?.let { obj.put("commission_percent_at_time", it) }
-            r.commissionVatAtTime?.let { obj.put("commission_vat_at_time", it) }
-            r.notes?.let { obj.put("notes", it) }
-            obj.put("is_split_payment", r.isSplitPayment)
-            r.splitSecondaryMethod?.let { obj.put("split_secondary_method", it) }
-            r.splitSecondaryPrice?.let { obj.put("split_secondary_price", it) }
-            r.ticketPhotoPath?.let { obj.put("ticket_photo_path", it) }
-            obj.put("is_synced", r.isSynced)
-            r.firestoreId?.let { obj.put("firestore_id", it) }
-            ridesArray.put(obj)
-        }
-        val expensesArray = org.json.JSONArray()
-        expenses.forEach { e ->
-            val obj = org.json.JSONObject()
-            obj.put("id", e.id)
-            obj.put("amount", e.amount)
-            obj.put("date", e.date.time)
-            obj.put("real_date", e.realDate.time)
-            obj.put("type", e.type.name)
-            e.description?.let { obj.put("description", it) }
-            e.maintenanceKilometers?.let { obj.put("maintenance_kilometers", it) }
-            e.maintenanceDetails?.let { obj.put("maintenance_details", it) }
-            obj.put("is_synced", e.isSynced)
-            e.firestoreId?.let { obj.put("firestore_id", it) }
-            expensesArray.put(obj)
-        }
-        root.put("rides", ridesArray)
-        root.put("expenses", expensesArray)
-        return root.toString()
     }
 
     private fun buildBackupPayloads(

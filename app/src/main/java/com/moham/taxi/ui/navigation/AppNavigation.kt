@@ -12,7 +12,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import com.moham.taxi.ui.screens.AcknowledgmentScreen
 import com.moham.taxi.ui.screens.ExpenseFormScreen
-import com.moham.taxi.ui.screens.ExpenseListScreen
 import com.moham.taxi.ui.screens.HomeScreen
 import com.moham.taxi.ui.screens.MaintenanceScreen
 import com.moham.taxi.ui.screens.DonationsScreen
@@ -20,7 +19,6 @@ import com.moham.taxi.ui.screens.TariffsScreen
 import com.moham.taxi.ui.screens.TariffFormScreen
 import com.moham.taxi.ui.screens.SurchargeFormScreen
 import com.moham.taxi.ui.screens.QuoteFormScreen
-import com.moham.taxi.ui.screens.ManualQuoteScreen
 import com.moham.taxi.ui.screens.OtherScreen
 import com.moham.taxi.ui.screens.ExtraModulesScreen
 import com.moham.taxi.ui.screens.PaymentMethodScreen
@@ -164,31 +162,6 @@ fun AppNavigation(navController: NavHostController, preloadData: SplashScreenPre
         ) { backStackEntry ->
             val timestamp = backStackEntry.arguments?.getLong("timestamp") ?: -1L
             TaxiRideListScreen(navController, timestamp)
-        }
-
-        // Pantalla de listado de gastos directa (usa fecha unificada)
-        composable(
-            route = AppScreens.ExpenseList.route,
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) }
-        ) {
-            ExpenseListScreen(navController, -1L)
-        }
-        
-        // Pantalla de listado de gastos con parámetro de fecha opcional
-        composable(
-            route = "${AppScreens.ExpenseList.route}/{timestamp}",
-            arguments = listOf(
-                navArgument("timestamp") {
-                    type = NavType.LongType
-                    defaultValue = -1L
-                }
-            ),
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) }
-        ) { backStackEntry ->
-            val timestamp = backStackEntry.arguments?.getLong("timestamp") ?: -1L
-            ExpenseListScreen(navController, timestamp)
         }
         
         // Detalle de carrera
@@ -392,13 +365,6 @@ fun AppNavigation(navController: NavHostController, preloadData: SplashScreenPre
             exitTransition = { fadeOut(animationSpec = tween(300)) }
         ) {
             QuoteFormScreen(navController)
-        }
-        composable(
-            route = AppScreens.ManualQuote.route,
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) }
-        ) {
-            ManualQuoteScreen(navController)
         }
     }
 }

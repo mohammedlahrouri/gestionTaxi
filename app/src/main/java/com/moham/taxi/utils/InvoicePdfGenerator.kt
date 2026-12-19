@@ -16,7 +16,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
-class PdfGenerator(private val context: Context) {
+class InvoicePdfGenerator(private val context: Context) {
     
     fun generateInvoice(
         billingData: com.moham.taxi.BillingData,

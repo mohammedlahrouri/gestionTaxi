@@ -226,21 +226,16 @@ class GestionTaxiApplication : Application() {
         val BILLING_STREET_KEY = stringPreferencesKey("billing_street")
         val BILLING_CITY_KEY = stringPreferencesKey("billing_city")
         val BILLING_POSTAL_CODE_KEY = stringPreferencesKey("billing_postal_code")
-        val LANGUAGE_KEY = stringPreferencesKey("app_language")
         val ONLINE_BACKUP_ENABLED_KEY = booleanPreferencesKey("online_backup_enabled")
         val ONLINE_BACKUP_LAST_SYNC_KEY = longPreferencesKey("online_backup_last_sync")
         val PENDING_BACKUP_KEY = booleanPreferencesKey("pending_backup")
-        val UPDATE_V3_DIALOG_SHOWN_KEY = booleanPreferencesKey("update_v3_dialog_shown")
         val LAST_INVOICE_NUMBER_KEY = intPreferencesKey("last_invoice_number")
         val APP_THEME_KEY = stringPreferencesKey("app_theme")
         val DAILY_CHALLENGE_ENABLED_KEY = booleanPreferencesKey("daily_challenge_enabled")
-        val SHOW_RIDE_ORIGIN_DESTINATION_KEY = booleanPreferencesKey("show_ride_origin_destination")
-        val TIPS_ENABLED_KEY = booleanPreferencesKey("tips_enabled")
         val IS_FIRST_RUN_KEY = booleanPreferencesKey("is_first_run")
         val HAS_COMPLETED_ONBOARDING_KEY = booleanPreferencesKey("has_completed_onboarding")
         val LAST_SEEN_VERSION_CODE_KEY = longPreferencesKey("last_seen_version_code")
         val STORED_FIRST_INSTALL_TIME_KEY = longPreferencesKey("stored_first_install_time")
-        val TICKET_PHOTOS_ENABLED_KEY = booleanPreferencesKey("ticket_photos_enabled")
         val PRIVACY_POLICY_ACCEPTED_KEY = booleanPreferencesKey("privacy_policy_accepted")
         val OLD_VERSION_ENABLED_KEY = booleanPreferencesKey("old_version_enabled")
         val MODERN_THEME_ENABLED_KEY = booleanPreferencesKey("modern_theme_enabled")
@@ -334,9 +329,6 @@ class GestionTaxiApplication : Application() {
     private val pendingBackupFlow: Flow<Boolean> by lazy {
         dataStore.data.map { it[PENDING_BACKUP_KEY] ?: false }.distinctUntilChanged()
     }
-    private val hasShownUpdateV3DialogFlow: Flow<Boolean> by lazy {
-        dataStore.data.map { it[UPDATE_V3_DIALOG_SHOWN_KEY] ?: false }.distinctUntilChanged()
-    }
     private val currentCityFlow: Flow<String> by lazy {
         dataStore.data.map { it[stringPreferencesKey("current_city")] ?: "Madrid" }.distinctUntilChanged()
     }
@@ -366,19 +358,7 @@ class GestionTaxiApplication : Application() {
     // Método para obtener si el reto diario está habilitado
     fun isDailyChallengeEnabled(): Flow<Boolean> = dailyChallengeEnabledFlow
 
-    suspend fun saveRideOriginDestinationEnabled(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[SHOW_RIDE_ORIGIN_DESTINATION_KEY] = enabled
-        }
-    }
-
     fun isRideOriginDestinationEnabled(): Flow<Boolean> = alwaysTrueFlow
-
-    suspend fun saveTipsEnabled(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[TIPS_ENABLED_KEY] = enabled
-        }
-    }
 
     fun isTipsEnabled(): Flow<Boolean> = alwaysTrueFlow
 
@@ -435,12 +415,6 @@ class GestionTaxiApplication : Application() {
     fun isFleetUnlinkedNoticePending(): Flow<Boolean> = fleetUnlinkedNoticePendingFlow
 
     fun getLastSyncedFleetId(): Flow<String?> = lastSyncedFleetIdFlow
-
-    suspend fun saveTicketPhotosEnabled(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[TICKET_PHOTOS_ENABLED_KEY] = enabled
-        }
-    }
 
     fun isTicketPhotosEnabled(): Flow<Boolean> = alwaysTrueFlow
 
@@ -722,13 +696,6 @@ class GestionTaxiApplication : Application() {
 
     fun getLastInvoiceNumber(): Flow<Int> = lastInvoiceNumberFlow
     
-    // Método para limpiar la caché
-    fun clearCache() {
-        cachedSummaryIncomeType = null
-        _selectedDateState.value = DateUtils.getStartOfDay()
-        cachedBillingData = null
-    }
-    
     // Método para guardar el idioma seleccionado
     suspend fun saveLanguage(languageCode: String) {
         val normalized = languageCode
@@ -778,19 +745,11 @@ class GestionTaxiApplication : Application() {
     
     fun isPendingBackup(): Flow<Boolean> = pendingBackupFlow
 
-    fun hasShownUpdateV3Dialog(): Flow<Boolean> = hasShownUpdateV3DialogFlow
-
     fun getCurrentCity(): Flow<String> = currentCityFlow
 
     suspend fun saveCurrentCity(city: String) {
         dataStore.edit { preferences ->
             preferences[stringPreferencesKey("current_city")] = city
-        }
-    }
-
-    suspend fun saveHasShownUpdateV3Dialog(shown: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[UPDATE_V3_DIALOG_SHOWN_KEY] = shown
         }
     }
 
@@ -846,20 +805,6 @@ class GestionTaxiApplication : Application() {
             request
         )
     }
-    
-    fun scheduleFirebaseSyncImmediate() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-        val request = OneTimeWorkRequestBuilder<FirebaseSyncWorker>()
-            .setConstraints(constraints)
-            .build()
-        WorkManager.getInstance(this).enqueueUniqueWork(
-            "firebase_sync_immediate",
-            ExistingWorkPolicy.REPLACE,
-            request
-        )
-    }
 
     fun schedulePeriodicFirebaseSync() {
         val constraints = Constraints.Builder()
@@ -909,16 +854,6 @@ class GestionTaxiApplication : Application() {
     }
 
     fun getPendingSyncCount(): Flow<Int> = pendingSyncCountFlow
-
-    private suspend fun syncOnlineBackupOnStartup() {
-        val enabled = isOnlineBackupEnabled().first()
-        val signedIn = googleDriveAuthManager.isSignedIn()
-        if (!enabled || !signedIn || !isNetworkAvailable()) return
-        val ok = onlineBackupRepository.createRestorePoint()
-        if (ok) {
-            saveLastOnlineBackupSync(System.currentTimeMillis())
-        }
-    }
     
     private fun detectDeviceLanguage(): String {
         val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

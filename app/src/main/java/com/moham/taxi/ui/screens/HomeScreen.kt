@@ -139,7 +139,6 @@ import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.Expense
 import com.moham.taxi.ui.components.AutoSizeText
-import com.moham.taxi.ui.components.FinancialDetail
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.theme.*
@@ -370,17 +369,6 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
         }
     }
     
-    // Verificar si es la fecha de ayer
-    val isYesterday = remember(selectedDate) {
-        val yesterday = Calendar.getInstance().apply { 
-            add(Calendar.DAY_OF_YEAR, -1)
-        }
-        val selectedCal = Calendar.getInstance().apply { time = selectedDate }
-        yesterday.get(Calendar.YEAR) == selectedCal.get(Calendar.YEAR) &&
-        yesterday.get(Calendar.MONTH) == selectedCal.get(Calendar.MONTH) &&
-        yesterday.get(Calendar.DAY_OF_MONTH) == selectedCal.get(Calendar.DAY_OF_MONTH)
-    }
-    
     val headerDateText = remember(selectedDate, isToday, dayOfWeek) {
         val locale = Locale.getDefault()
         val pattern = when (locale.language) {
@@ -403,16 +391,6 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
             dayOfWeek
         }
         "$prefix, $formattedDetail"
-    }
-    
-    // Función para cambiar de día manualmente
-    fun changeDay(daysToAdd: Int) {
-        val calendar = Calendar.getInstance()
-        calendar.time = selectedDate
-        calendar.add(Calendar.DAY_OF_YEAR, daysToAdd)
-        val newDate = com.moham.taxi.utils.DateUtils.getStartOfDay(calendar.time)
-        refreshKey++
-        application.updateSelectedDate(newDate)
     }
     
     // Efecto para detectar cuando se regresa a la pantalla y forzar actualización
@@ -1495,81 +1473,6 @@ fun DayItem(
             color = Color.White.copy(alpha = 0.9f),
             textAlign = TextAlign.Center
         )
-    }
-}
-
-@Composable
-fun SummaryCard(
-    title: String,
-    icon: ImageVector,
-    iconColor: Color,
-    items: List<Triple<String, String, String>>,
-    modernThemeEnabled: Boolean = false
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = if (modernThemeEnabled) Color.Transparent else DarkCard),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-        border = if (modernThemeEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    title,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White
-                )
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(iconColor.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items.forEachIndexed { index, item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(item.third, fontSize = 20.sp) // Emoji or Icon
-                            Text(
-                                item.first,
-                                fontSize = 14.sp,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                        AutoSizeText(
-                            text = item.second,
-                            maxFontSize = 14.sp,
-                            minFontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            textAlign = TextAlign.End
-                        )
-                    }
-                    if (index < items.size - 1) {
-                        Divider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
-                    }
-                }
-            }
-        }
     }
 }
 
