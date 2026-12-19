@@ -482,8 +482,6 @@
     <!-- Other Screen -->
     <string name="title_other_options">Weitere Optionen</string>
     <string name="category_tools">Arbeitswerkzeuge</string>
-    <string name="category_config">Einstellungen &amp; Daten</string>
-    <string name="category_community">Community &amp; Support</string>
     <string name="label_select_option">Option auswählen</string>
     <string name="option_prices">Budget</string>
     <string name="desc_prices">Fahrtbudget berechnen</string>

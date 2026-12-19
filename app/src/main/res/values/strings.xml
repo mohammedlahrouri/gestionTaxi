@@ -522,8 +522,6 @@
     <!-- Other Screen -->
     <string name="title_other_options">Otras opciones</string>
     <string name="category_tools">Herramientas de trabajo</string>
-    <string name="category_config">Configuración y datos</string>
-    <string name="category_community">Comunidad y soporte</string>
     <string name="label_select_option">Selecciona una opción</string>
     <string name="option_prices">Presupuesto</string>
     <string name="desc_prices">Calcular presupuesto de trayectos</string>
