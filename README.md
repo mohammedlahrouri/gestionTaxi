@@ -2,7 +2,7 @@
 
 Aplicación Android nativa para el control diario de ingresos, gastos, facturación, estadísticas, copias de seguridad y sincronización con flotas.
 
-- **Versión actual**: `12.0.2` (`versionCode 81`)
+- **Versión actual**: `12.0.3` (`versionCode 82`)
 - **Application ID**: `com.moham.taxi`
 - **Compatibilidad**: Android 7.0 (`minSdk 24`) hasta Android 16 (`compileSdk` / `targetSdk 36`)
 
