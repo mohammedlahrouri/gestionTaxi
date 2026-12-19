@@ -20,6 +20,9 @@ interface ExpenseDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(expense: Expense): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(expenses: List<Expense>): List<Long>
+
     @Update(onConflict = OnConflictStrategy.REPLACE)
     suspend fun update(expense: Expense)
 

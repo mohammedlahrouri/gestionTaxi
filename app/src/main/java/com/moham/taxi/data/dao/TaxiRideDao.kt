@@ -22,6 +22,9 @@ interface TaxiRideDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(taxiRide: TaxiRide): Long
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(taxiRides: List<TaxiRide>): List<Long>
+
     @Update(onConflict = OnConflictStrategy.ABORT)
     suspend fun update(taxiRide: TaxiRide)
 
