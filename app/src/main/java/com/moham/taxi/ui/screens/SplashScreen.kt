@@ -24,7 +24,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,10 +46,11 @@ import com.moham.taxi.ui.theme.DarkBackground
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import java.util.Date
 
 private const val DEFAULT_SPLASH_BRAND = "Taxi Management"
@@ -125,23 +129,25 @@ fun SplashScreen(
         }
     }
 
-    // Obtener icono oficial de la aplicación
-    val appIconBitmap = remember(context) {
-        try {
-            val pm = context.packageManager
-            val appInfo = pm.getApplicationInfo(context.packageName, 0)
-            val drawable = pm.getApplicationIcon(appInfo)
-            val bmp = Bitmap.createBitmap(
-                256,
-                256,
-                Bitmap.Config.ARGB_8888
-            )
-            val canvas = Canvas(bmp)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
-            bmp.asImageBitmap()
-        } catch (e: Exception) {
-            null
+    // Obtener icono oficial de la aplicación fuera del hilo principal
+    val appIconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = context) {
+        value = withContext(Dispatchers.Default) {
+            try {
+                val pm = context.packageManager
+                val appInfo = pm.getApplicationInfo(context.packageName, 0)
+                val drawable = pm.getApplicationIcon(appInfo)
+                val bmp = Bitmap.createBitmap(
+                    256,
+                    256,
+                    Bitmap.Config.ARGB_8888
+                )
+                val canvas = Canvas(bmp)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+                bmp.asImageBitmap()
+            } catch (e: Exception) {
+                null
+            }
         }
     }
 
@@ -178,34 +184,24 @@ fun SplashScreen(
             }
         }
 
-        // 2. Animación de la barra de progreso:
-        // Fase 1: Rápida hasta casi el final (~88% en 1.3s)
-        progressAnim.animateTo(
-            targetValue = 0.88f,
-            animationSpec = tween(durationMillis = 1300, easing = FastOutSlowInEasing)
-        )
-
-        // Fase 2: Ahí se queda un poco hasta cargar (~88% a 92% en 2.4s)
-        progressAnim.animateTo(
-            targetValue = 0.92f,
-            animationSpec = tween(durationMillis = 2400, easing = LinearOutSlowInEasing)
-        )
-
-        // Esperar a que los datos estén listos y asegurar tiempo total mínimo de 4 segundos
-        val data = dataDeferred.await()
-        val elapsed = System.currentTimeMillis() - startTime
-        if (elapsed < 4000) {
-            delay(4000 - elapsed)
+        // 2. Avance suave de la barra en paralelo mientras cargan los datos
+        val progressJob = launch {
+            progressAnim.animateTo(
+                targetValue = 0.85f,
+                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+            )
         }
 
-        // Fase 3: Rápido remate al 100% (250ms)
+        // Esperar a que los datos estén listos y completar la transición en ~350 ms totales
+        val data = dataDeferred.await()
+        progressJob.cancel()
+
+        val elapsed = System.currentTimeMillis() - startTime
+        val finishDurationMs = (350L - elapsed).coerceIn(60L, 250L).toInt()
         progressAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = finishDurationMs, easing = FastOutSlowInEasing)
         )
-
-        // Breve pausa para visualizar la barra completada antes de entrar a la app
-        delay(200)
 
         val finalData = data ?: SplashScreenPreloadData(
             selectedDate = Date(),
@@ -274,9 +270,10 @@ fun SplashScreen(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (appIconBitmap != null) {
+                    val iconBmp = appIconBitmap
+                    if (iconBmp != null) {
                         Image(
-                            bitmap = appIconBitmap,
+                            bitmap = iconBmp,
                             contentDescription = "Icono de la app",
                             modifier = Modifier.fillMaxSize()
                         )
@@ -368,8 +365,12 @@ fun SplashScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progressAnim.value.coerceIn(0f, 1f))
+                        .fillMaxWidth()
                         .fillMaxHeight()
+                        .graphicsLayer {
+                            scaleX = progressAnim.value.coerceIn(0f, 1f)
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
                         .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
