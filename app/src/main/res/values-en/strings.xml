@@ -521,9 +521,7 @@
     <string name="category_community">Community &amp; Support</string>
     <string name="label_select_option">Select an option</string>
     <string name="option_prices">Budget</string>
-    <string name="desc_prices">Calculate ride budget</string>
     <string name="option_invoices">Invoices</string>
-    <string name="desc_invoices">Generate client invoices</string>
     <string name="option_whatsapp">WhatsApp Help</string>
     <string name="desc_whatsapp">Open WhatsApp chat</string>
     <string name="option_maintenance">Maintenance</string>

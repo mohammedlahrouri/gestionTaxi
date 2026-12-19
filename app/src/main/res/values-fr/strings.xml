@@ -495,9 +495,7 @@
     <string name="category_community">Communauté et support</string>
     <string name="label_select_option">Sélectionnez une option</string>
     <string name="option_prices">Budget</string>
-    <string name="desc_prices">Calculer le budget des trajets</string>
     <string name="option_invoices">Factures</string>
-    <string name="desc_invoices">Générer factures pour clients</string>
     <string name="option_whatsapp">Aide WhatsApp</string>
     <string name="desc_whatsapp">Ouvrir chat WhatsApp</string>
     <string name="option_maintenance">Maintenance</string>

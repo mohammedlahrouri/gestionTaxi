@@ -486,9 +486,7 @@
     <string name="category_community">Community &amp; Support</string>
     <string name="label_select_option">Option auswählen</string>
     <string name="option_prices">Budget</string>
-    <string name="desc_prices">Fahrtbudget berechnen</string>
     <string name="option_invoices">Rechnungen</string>
-    <string name="desc_invoices">Kundenrechnungen erstellen</string>
     <string name="option_whatsapp">WhatsApp Hilfe</string>
     <string name="desc_whatsapp">WhatsApp-Chat öffnen</string>
     <string name="option_maintenance">Wartung</string>
