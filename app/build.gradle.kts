@@ -127,6 +127,10 @@ dependencies {
     implementation("com.google.apis:google-api-services-drive:v3-rev20220815-2.0.0")
 
     implementation("com.android.billingclient:billing-ktx:8.0.0")
+
+    // Google Play In-App Updates
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
     
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.0.0")

@@ -560,6 +560,7 @@
     <string name="tip_3">To edit or delete income and expenses tap on navigation bar: Edit</string>
     <string name="tip_4">Your data will be on your device and Drive account: safer than ever</string>
     <string name="tip_5">100% free: by taxi drivers for taxi drivers</string>
+    <string name="splash_update_available">New update available</string>
 
     <!-- Acknowledgment Screen -->
     <string name="title_acknowledgment">Acknowledgment</string>
