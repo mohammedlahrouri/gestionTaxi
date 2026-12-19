@@ -526,9 +526,7 @@
     <string name="category_community">Comunidad y soporte</string>
     <string name="label_select_option">Selecciona una opción</string>
     <string name="option_prices">Presupuesto</string>
-    <string name="desc_prices">Calcular presupuesto de trayectos</string>
     <string name="option_invoices">Facturas</string>
-    <string name="desc_invoices">Generar facturas para clientes</string>
     <string name="option_whatsapp">WhatsApp ayuda</string>
     <string name="desc_whatsapp">Abrir chat de WhatsApp</string>
     <string name="option_maintenance">Mantenimiento</string>

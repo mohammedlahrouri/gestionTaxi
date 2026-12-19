@@ -106,7 +106,6 @@ fun OtherScreen(navController: NavController) {
             ) {
                 FeaturedCard(
                     title = stringResource(R.string.option_prices),
-                    subtitle = stringResource(R.string.desc_prices),
                     icon = Icons.Filled.Route,
                     gradientStart = PriceGradientStart,
                     gradientEnd = PriceGradientEnd,
@@ -115,7 +114,6 @@ fun OtherScreen(navController: NavController) {
                 )
                 FeaturedCard(
                     title = stringResource(R.string.option_invoices),
-                    subtitle = stringResource(R.string.desc_invoices),
                     icon = Icons.Filled.ReceiptLong,
                     gradientStart = InvoiceGradientStart,
                     gradientEnd = InvoiceGradientEnd,
@@ -212,7 +210,6 @@ fun OtherScreen(navController: NavController) {
 @Composable
 fun FeaturedCard(
     title: String,
-    subtitle: String,
     icon: ImageVector,
     gradientStart: Color,
     gradientEnd: Color,
@@ -221,7 +218,7 @@ fun FeaturedCard(
 ) {
     Box(
         modifier = modifier
-            .height(130.dp)
+            .height(108.dp)
             .shadow(8.dp, RoundedCornerShape(16.dp), spotColor = gradientStart.copy(alpha = 0.4f))
             .clip(RoundedCornerShape(16.dp))
             .background(
@@ -251,21 +248,12 @@ fun FeaturedCard(
                 )
             }
             
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    fontSize = 16.sp
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 12.sp,
-                    maxLines = 2
-                )
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                fontSize = 16.sp
+            )
         }
     }
 }
