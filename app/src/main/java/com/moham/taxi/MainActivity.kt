@@ -172,18 +172,4 @@ class MainActivity : ComponentActivity() {
             ).show()
         }
     }
-    
-    /**
-     * Abre la configuración de la aplicación para que el usuario pueda habilitar permisos manualmente
-     */
-    private fun openAppSettings() {
-        try {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", packageName, null)
-            }
-            startActivity(intent)
-        } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.toast_open_settings_error), Toast.LENGTH_SHORT).show()
-        }
-    }
 }

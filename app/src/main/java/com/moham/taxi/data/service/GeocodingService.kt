@@ -32,61 +32,6 @@ data class RouteResult(
 object GeocodingService {
     private const val USER_AGENT = "Mitaxi/1.0 (Android Taxi App)"
 
-    private val cachedCityCoords = java.util.concurrent.ConcurrentHashMap<String, Pair<Double, Double>>()
-
-    private suspend fun getCityCoords(cityName: String): Pair<Double, Double>? = withContext(Dispatchers.IO) {
-        val normalized = cityName.trim().lowercase(Locale.ROOT)
-        if (normalized.isEmpty()) return@withContext null
-        
-        cachedCityCoords[normalized]?.let { return@withContext it }
-        
-        try {
-            val encodedCity = URLEncoder.encode(cityName, "UTF-8")
-            val countryCode = Locale.getDefault().country.lowercase(Locale.ROOT)
-            var urlString = "https://photon.komoot.io/api?q=$encodedCity&limit=1"
-            if (countryCode.isNotEmpty()) {
-                urlString += "&countrycode=$countryCode"
-            }
-            val url = URL(urlString)
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("User-Agent", USER_AGENT)
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
-
-            val responseCode = connection.responseCode
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                val reader = BufferedReader(InputStreamReader(connection.inputStream))
-                val response = StringBuilder()
-                var line: String?
-                while (reader.readLine().also { line = it } != null) {
-                    response.append(line)
-                }
-                reader.close()
-
-                val jsonObject = JSONObject(response.toString())
-                val features = jsonObject.optJSONArray("features")
-                if (features != null && features.length() > 0) {
-                    val feature = features.getJSONObject(0)
-                    val geometry = feature.optJSONObject("geometry")
-                    val coordinates = geometry?.optJSONArray("coordinates")
-                    if (coordinates != null && coordinates.length() >= 2) {
-                        val lon = coordinates.optDouble(0, 0.0)
-                        val lat = coordinates.optDouble(1, 0.0)
-                        val coords = Pair(lat, lon)
-                        cachedCityCoords[normalized] = coords
-                        connection.disconnect()
-                        return@withContext coords
-                    }
-                }
-            }
-            connection.disconnect()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        null
-    }
-
     suspend fun getSuggestions(query: String, biasCity: String? = null): List<PlaceSuggestion> {
         return getSuggestions(context = null, query = query, biasCity = biasCity)
     }

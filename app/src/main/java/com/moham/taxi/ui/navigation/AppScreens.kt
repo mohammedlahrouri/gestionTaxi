@@ -2,7 +2,6 @@ package com.moham.taxi.ui.navigation
 
 sealed class AppScreens(val route: String) {
     object Startup : AppScreens("startup")
-    object Login : AppScreens("login") // Pantalla de inicio de sesión
     object Home : AppScreens("home")
     object OnboardingStep1 : AppScreens("onboarding/step1")
     object OnboardingStep2 : AppScreens("onboarding/step2")
@@ -18,7 +17,6 @@ sealed class AppScreens(val route: String) {
             return "$route/$id"
         }
     }
-    object ExpenseList : AppScreens("expenses")
     object ExpenseDetail : AppScreens("expense_detail") {
         fun createRouteWithId(id: Long): String {
             return "$route/$id"
@@ -42,7 +40,6 @@ sealed class AppScreens(val route: String) {
     object Tariffs : AppScreens("tariffs")
     object Export : AppScreens("export")
     object QuoteForm : AppScreens("quote_form")
-    object ManualQuote : AppScreens("manual_quote")
     object TariffForm : AppScreens("tariff_form") {
         fun createRouteWithId(id: Long): String {
             return "$route/$id"
@@ -60,40 +57,5 @@ sealed class AppScreens(val route: String) {
     
     fun createRouteWithDateAndId(timestamp: Long, id: Long = -1L): String {
         return "$route/$timestamp/$id"
-    }
-    
-    companion object {
-        fun fromRoute(route: String?): AppScreens {
-            return when(route?.substringBefore("/")?.substringBefore("?")) {
-                Login.route -> Login
-                Startup.route -> Startup
-                Home.route -> Home
-                OnboardingStep1.route.substringBefore("/") -> OnboardingStep1
-                TaxiRideForm.route -> TaxiRideForm
-                ExpenseForm.route -> ExpenseForm
-                Settings.route -> Settings
-                TaxiRideList.route -> TaxiRideList
-                ExpenseList.route -> ExpenseList
-                Statistics.route -> Statistics
-                PaymentMethod.route -> PaymentMethod
-                ServicePlatform.route -> ServicePlatform
-                Acknowledgment.route -> Acknowledgment
-                Price.route -> Price
-                BillingData.route -> BillingData
-                Invoice.route -> Invoice
-                Other.route -> Other
-                ExtraModules.route -> ExtraModules
-                Maintenance.route -> Maintenance
-                Donations.route -> Donations
-                OnlineBackup.route -> OnlineBackup
-                FleetConnection.route -> FleetConnection
-                Tariffs.route -> Tariffs
-                Export.route -> Export
-                TariffForm.route -> TariffForm
-                ManualQuote.route -> ManualQuote
-                null -> Login
-                else -> throw IllegalArgumentException("Route $route is not recognized")
-            }
-        }
     }
 }

@@ -46,7 +46,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 import android.content.Intent
 import androidx.core.content.FileProvider
-import com.moham.taxi.utils.PdfGenerator
+import com.moham.taxi.utils.InvoicePdfGenerator
 import com.moham.taxi.utils.DateUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -124,7 +124,7 @@ fun InvoiceScreen(navController: NavController) {
             try {
                 isGeneratingPdf = true
                 errorMessage = null
-                val pdfGenerator = PdfGenerator(context)
+                val pdfGenerator = InvoicePdfGenerator(context)
                 val file = withContext(Dispatchers.IO) {
                     pdfGenerator.generateInvoice(
                         billingData = billingData,

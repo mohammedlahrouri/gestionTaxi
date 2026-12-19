@@ -218,14 +218,6 @@ class FirebaseSyncRepository(
     }
 
     /**
-     * Enlaza al conductor con una flota en Firestore mediante la invitación enviada a su correo.
-     */
-    suspend fun linkFleetByEmail(driverName: String): Boolean = withContext(Dispatchers.IO) {
-        val status = checkAndConnectFleet(driverName)
-        status is FleetConnectionStatus.Connected
-    }
-
-    /**
      * Sube todas las carreras y gastos locales no sincronizados a Firestore,
      * y procesa las eliminaciones pendientes en la nube.
      */
@@ -1040,16 +1032,6 @@ class FirebaseSyncRepository(
             e.printStackTrace()
             false
         }
-    }
-
-    /**
-     * Intenta conectar automáticamente al conductor si ya existe un registro de conductor
-     * en Firestore asociado a su UID.
-     * Retorna true si se conectó con éxito, false en caso contrario.
-     */
-    suspend fun tryAutoConnectFleet(): Boolean = withContext(Dispatchers.IO) {
-        val status = checkAndConnectFleet()
-        status is FleetConnectionStatus.Connected
     }
 
     /**

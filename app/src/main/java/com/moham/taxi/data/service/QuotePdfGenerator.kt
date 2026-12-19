@@ -24,7 +24,7 @@ import java.io.FileOutputStream
 import java.text.NumberFormat
 import java.util.Locale
 
-object PdfGenerator {
+object QuotePdfGenerator {
     private fun getCurrencyFormat(): NumberFormat {
         return NumberFormat.getCurrencyInstance(Locale.getDefault()).apply {
             minimumFractionDigits = 2

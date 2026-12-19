@@ -36,7 +36,7 @@ import androidx.navigation.NavController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.moham.taxi.data.model.SavedQuote
-import com.moham.taxi.data.service.PdfGenerator
+import com.moham.taxi.data.service.QuotePdfGenerator
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.QuoteData
@@ -376,7 +376,7 @@ fun PriceScreen(navController: NavController) {
                                             .clickable {
                                                 coroutineScope.launch {
                                                     val billingData = application.getBillingData().first()
-                                                    val pdfUri = PdfGenerator.generateQuote(
+                                                    val pdfUri = QuotePdfGenerator.generateQuote(
                                                         context = context,
                                                         billingData = billingData,
                                                         quoteData = savedQuote.quoteData,
@@ -385,7 +385,7 @@ fun PriceScreen(navController: NavController) {
                                                         dateTime = savedQuote.dateTime
                                                     )
                                                     if (pdfUri != null) {
-                                                        PdfGenerator.sharePdf(context, pdfUri)
+                                                        QuotePdfGenerator.sharePdf(context, pdfUri)
                                                     } else {
                                                         Toast.makeText(context, "Error al abrir el presupuesto", Toast.LENGTH_SHORT).show()
                                                     }
@@ -453,7 +453,7 @@ fun PriceScreen(navController: NavController) {
                                                     onClick = {
                                                         coroutineScope.launch {
                                                             val billingData = application.getBillingData().first()
-                                                            val pdfUri = PdfGenerator.generateQuote(
+                                                            val pdfUri = QuotePdfGenerator.generateQuote(
                                                                 context = context,
                                                                 billingData = billingData,
                                                                 quoteData = savedQuote.quoteData,
@@ -462,7 +462,7 @@ fun PriceScreen(navController: NavController) {
                                                                 dateTime = savedQuote.dateTime
                                                             )
                                                             if (pdfUri != null) {
-                                                                PdfGenerator.sharePdf(context, pdfUri)
+                                                                QuotePdfGenerator.sharePdf(context, pdfUri)
                                                             } else {
                                                                 Toast.makeText(context, "Error al compartir el presupuesto", Toast.LENGTH_SHORT).show()
                                                             }

@@ -35,7 +35,6 @@ import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import androidx.compose.ui.text.font.FontFamily
 import com.moham.taxi.ui.components.AutoSizeText
-import com.moham.taxi.ui.components.FinancialDetail
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.theme.*
 import com.moham.taxi.ui.viewmodel.ExpenseViewModel

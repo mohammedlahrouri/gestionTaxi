@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.*
 import java.text.SimpleDateFormat
-import com.moham.taxi.data.service.PdfGenerator
+import com.moham.taxi.data.service.QuotePdfGenerator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,7 +115,7 @@ fun QuoteFormScreen(navController: NavController) {
                         }
 
                         val dateTime = context.getString(R.string.quote_datetime_format, serviceDate, serviceTime)
-                        val pdfUri = PdfGenerator.generateQuote(
+                        val pdfUri = QuotePdfGenerator.generateQuote(
                             context = context,
                             billingData = billingData,
                             quoteData = quoteData,
@@ -127,7 +127,7 @@ fun QuoteFormScreen(navController: NavController) {
                         if (pdfUri != null) {
                             application.addQuoteToLatest(origin, destination, dateTime, quoteData)
                             Toast.makeText(context, context.getString(R.string.quote_generated_success), Toast.LENGTH_SHORT).show()
-                            PdfGenerator.sharePdf(context, pdfUri)
+                            QuotePdfGenerator.sharePdf(context, pdfUri)
                             navController.popBackStack()
                         } else {
                             Toast.makeText(context, context.getString(R.string.pdf_generation_error_simple), Toast.LENGTH_SHORT).show()
