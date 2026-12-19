@@ -44,6 +44,7 @@ import com.moham.taxi.data.MIGRATION_20_21
 import com.moham.taxi.data.MIGRATION_21_22
 import com.moham.taxi.data.MIGRATION_22_23
 import com.moham.taxi.data.MIGRATION_23_24
+import com.moham.taxi.data.MIGRATION_24_25
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,7 +53,7 @@ import kotlinx.coroutines.sync.withLock
 
 @Database(
     entities = [TaxiRide::class, Expense::class, PaymentMethod::class, ServicePlatform::class, Tariff::class, Surcharge::class, PlatformPaymentMethodCrossRef::class, RideSurchargeCrossRef::class, PendingDeletion::class],
-    version = 24,
+    version = 25,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -100,10 +101,11 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_20_21,
                         MIGRATION_21_22,
                         MIGRATION_22_23,
-                        MIGRATION_23_24
+                        MIGRATION_23_24,
+                        MIGRATION_24_25
                     )
                     .fallbackToDestructiveMigrationOnDowngrade()
-                    .addCallback(AppDatabaseCallback(scope))
+                    .addCallback(AppDatabaseCallback(context.applicationContext, scope))
                     .build()
                 INSTANCE = instance
                 instance
@@ -111,6 +113,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private class AppDatabaseCallback(
+            private val appContext: Context,
             private val scope: CoroutineScope
         ) : RoomDatabase.Callback() {
             private val initMutex = Mutex()
@@ -123,9 +126,16 @@ abstract class AppDatabase : RoomDatabase() {
 
             override fun onOpen(db: SupportSQLiteDatabase) {
                 super.onOpen(db)
+                val prefs = appContext.getSharedPreferences("db_init_prefs", Context.MODE_PRIVATE)
+                if (prefs.getBoolean("db_sanitized_v25", false)) {
+                    return
+                }
                 INSTANCE?.let { database ->
                     scope.launch(Dispatchers.IO) {
                         initMutex.withLock {
+                            if (prefs.getBoolean("db_sanitized_v25", false)) {
+                                return@withLock
+                            }
                             try {
                                 val paymentMethodDao = database.paymentMethodDao()
                                 val platformPaymentMethodDao = database.platformPaymentMethodDao()
@@ -220,6 +230,7 @@ abstract class AppDatabase : RoomDatabase() {
                                     tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Tarifa 2", isFixed = false, baseFare = rates.t2Base, pricePerKm = rates.t2PerKm, surcharge = 0.0))
                                     tariffDao.insert(com.moham.taxi.data.model.Tariff(name = "Aeropuerto", isFixed = true, fixedPrice = rates.t4Fixed))
                                 }
+                                prefs.edit().putBoolean("db_sanitized_v25", true).apply()
                             } catch (e: Exception) {
                                 e.printStackTrace()
                             }

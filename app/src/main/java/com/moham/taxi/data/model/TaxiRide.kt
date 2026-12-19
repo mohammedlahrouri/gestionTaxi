@@ -21,7 +21,8 @@ import java.util.Date
         Index(value = ["paymentMethodId"]),
         Index(value = ["servicePlatformId"]),
         Index(value = ["tariffId"]),
-        Index(value = ["isSynced"])
+        Index(value = ["isSynced"]),
+        Index(value = ["firestoreId"])
     ]
 )
 data class TaxiRide(

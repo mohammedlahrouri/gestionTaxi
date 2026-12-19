@@ -114,7 +114,16 @@ fun TicketPhotoDialog(
         withContext(Dispatchers.IO) {
             val file = ImageUtils.getTicketPhotoFile(context, photoPath)
             if (file != null && file.exists()) {
-                val decoded = BitmapFactory.decodeFile(file.absolutePath)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, bounds)
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                        ImageUtils.calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1600)
+                    } else {
+                        1
+                    }
+                }
+                val decoded = BitmapFactory.decodeFile(file.absolutePath, options)
                 if (decoded != null) {
                     bitmap = decoded.asImageBitmap()
                 }

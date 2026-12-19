@@ -84,10 +84,6 @@ class GestionTaxiApplication : Application() {
                 e.printStackTrace()
             }
         }
-        // Sincronizar datos con Firebase al iniciar la aplicación
-        scheduleFirebaseSyncDebounced()
-        schedulePeriodicFirebaseSync()
-
         // Escucha en tiempo real para desconexión automática si el gestor expulsa al conductor
         FirebaseAuth.getInstance().addAuthStateListener { auth ->
             if (auth.currentUser != null) {
@@ -97,11 +93,19 @@ class GestionTaxiApplication : Application() {
             }
         }
 
-        // Comprobar si el conductor fue desvinculado o expulsado mientras la app estuvo cerrada
+        // Comprobar si el conductor está conectado a una flota antes de agendar workers de Firebase
         applicationScope.launch {
             try {
                 if (firebaseSyncRepository.isFleetConnected()) {
                     firebaseSyncRepository.checkDriverExpulsionOrUnlink()
+                    if (firebaseSyncRepository.isFleetConnected()) {
+                        scheduleFirebaseSyncDebounced()
+                        schedulePeriodicFirebaseSync()
+                    } else {
+                        cancelFirebaseSyncWork()
+                    }
+                } else {
+                    cancelFirebaseSyncWork()
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -871,11 +875,24 @@ class GestionTaxiApplication : Application() {
         )
     }
 
+    fun cancelFirebaseSyncWork() {
+        val wm = WorkManager.getInstance(this)
+        wm.cancelUniqueWork("firebase_sync_periodic")
+        wm.cancelUniqueWork("firebase_sync_debounced")
+        wm.cancelUniqueWork("firebase_sync_immediate")
+    }
+
     fun triggerImmediateFirebaseSync() {
         applicationScope.launch {
             if (firebaseSyncRepository.isFleetConnected()) {
-                firebaseSyncRepository.syncServicePlatforms()
-                firebaseSyncRepository.syncRidesAndExpenses()
+                if (!isNetworkAvailable()) {
+                    scheduleFirebaseSyncDebounced()
+                    return@launch
+                }
+                val synced = firebaseSyncRepository.syncRidesAndExpenses(syncPlatforms = false)
+                if (!synced) {
+                    scheduleFirebaseSyncDebounced()
+                }
             }
         }
     }

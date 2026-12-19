@@ -19,8 +19,9 @@ class FirebaseSyncWorker(
         val repository = app.firebaseSyncRepository
 
         if (!repository.isFleetConnected()) {
-            // Si no está conectado a una flota, no hace falta reintentar
-            return Result.failure()
+            // Si no está conectado a una flota, cancelar workers pendientes y terminar
+            app.cancelFirebaseSyncWork()
+            return Result.success()
         }
 
         // Si el conductor fue expulsado o desvinculado por el gestor, se limpia la vinculación y no se reintenta

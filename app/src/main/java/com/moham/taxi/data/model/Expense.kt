@@ -26,7 +26,8 @@ enum class ExpenseType {
         Index(value = ["date", "type"]), // Compound index for date range + type queries
         Index(value = ["amount"]), // Index for amount-based queries
         Index(value = ["date", "amount"]), // Compound index for date range + amount queries
-        Index(value = ["isSynced"])
+        Index(value = ["isSynced"]),
+        Index(value = ["firestoreId"])
     ]
 )
 data class Expense(

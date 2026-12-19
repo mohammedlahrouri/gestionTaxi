@@ -157,27 +157,39 @@ fun ExpenseFormScreen(
     var existingFirestoreId by remember { mutableStateOf<String?>(null) }
     var tempPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val photoScope = rememberCoroutineScope()
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         val currentPath = tempPhotoPath
         android.util.Log.d("ImageUtils", "cameraLauncher callback in ExpenseForm: success=$success, path=$currentPath")
         if (success && currentPath != null) {
-            val file = File(currentPath)
-            if (file.exists() && file.length() > 0L) {
-                val uri = android.net.Uri.fromFile(file)
-                val relativePath = ImageUtils.compressAndSaveTicketPhoto(context, uri)
+            val previousPhotoPath = ticketPhotoPath
+            photoScope.launch {
+                val relativePath = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val file = File(currentPath)
+                    val saved = if (file.exists() && file.length() > 0L) {
+                        val uri = android.net.Uri.fromFile(file)
+                        ImageUtils.compressAndSaveTicketPhoto(context, uri)
+                    } else {
+                        android.util.Log.e("ImageUtils", "Temp photo file does not exist or has 0 bytes: $currentPath")
+                        null
+                    }
+                    if (saved != null) {
+                        ImageUtils.deleteTicketPhoto(context, previousPhotoPath)
+                    }
+                    file.delete()
+                    saved
+                }
                 android.util.Log.d("ImageUtils", "compressAndSaveTicketPhoto returned: $relativePath")
                 if (relativePath != null) {
-                    ImageUtils.deleteTicketPhoto(context, ticketPhotoPath)
                     ticketPhotoPath = relativePath
                 }
-            } else {
-                android.util.Log.e("ImageUtils", "Temp photo file does not exist or has 0 bytes: $currentPath")
             }
-            file.delete()
         } else if (currentPath != null) {
-            File(currentPath).delete()
+            photoScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                File(currentPath).delete()
+            }
         }
         tempPhotoPath = null
     }
