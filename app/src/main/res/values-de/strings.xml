@@ -509,8 +509,8 @@
     <string name="donation_499_title">Spende 4,99 €</string>
     <string name="donation_199_title">Spende 1,99 €</string>
     <string name="donation_099_title">Spende 0,99 €</string>
-    <string name="donation_banner_message">Dies ist ein unabhängiges Projekt, völlig kostenlos und werbefrei, das Ihre Privatsphäre schützt, indem es Daten nur auf Ihrem Gerät speichert. Wenn die App Ihnen bei Ihrer täglichen Arbeit hilft, ziehen Sie bitte eine kleine Unterstützung in Betracht, um die Pflege und Weiterentwicklung zu fördern.</string>
-    <string name="donation_banner_button">Projekt unterstützen</string>
+    <string name="donation_banner_message">Hilft dir die App während deiner Schicht? Sie bleibt dank Kolleginnen und Kollegen wie dir kostenlos und werbefrei.</string>
+    <string name="donation_banner_button">Ab 0,99 € unterstützen</string>
     <string name="card_tip_title">Tipp des Tages</string>
     <string name="card_tip_content">Führen Sie ein tägliches Protokoll Ihrer Fahrten, um Routen zu optimieren und Einnahmen zu maximieren.</string>
 

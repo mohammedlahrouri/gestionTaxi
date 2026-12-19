@@ -518,8 +518,8 @@
     <string name="donation_499_title">Don 4,99 €</string>
     <string name="donation_199_title">Don 1,99 €</string>
     <string name="donation_099_title">Don 0,99 €</string>
-    <string name="donation_banner_message">Ceci est un projet indépendant, entièrement gratuit et sans publicité, qui protège votre vie privée en stockant les données uniquement sur votre appareil. Si l\'application vous aide dans votre travail quotidien, pensez à faire une petite contribution pour soutenir sa maintenance et son développement.</string>
-    <string name="donation_banner_button">Soutenir le projet</string>
+    <string name="donation_banner_message">L\'application vous aide pendant votre service ? Elle reste gratuite et sans publicité grâce à des collègues comme vous.</string>
+    <string name="donation_banner_button">Soutenir dès 0,99 €</string>
     <string name="card_tip_title">Conseil du jour</string>
     <string name="card_tip_content">Tenez un registre quotidien de vos courses pour optimiser vos itinéraires et maximiser vos gains.</string>
 
