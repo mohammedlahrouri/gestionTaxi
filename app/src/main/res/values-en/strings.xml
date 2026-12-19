@@ -517,8 +517,6 @@
     <!-- Other Screen -->
     <string name="title_other_options">Other Options</string>
     <string name="category_tools">Work Tools</string>
-    <string name="category_config">Settings &amp; Data</string>
-    <string name="category_community">Community &amp; Support</string>
     <string name="label_select_option">Select an option</string>
     <string name="option_prices">Budget</string>
     <string name="option_invoices">Invoices</string>

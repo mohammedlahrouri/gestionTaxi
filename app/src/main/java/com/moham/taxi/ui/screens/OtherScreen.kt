@@ -88,17 +88,16 @@ fun OtherScreen(navController: NavController) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(paddingValues)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // 1. SECCIÓN DESTACADA (Herramientas principales)
+            // 1. CABECERA PRINCIPAL
             Text(
                 text = stringResource(R.string.category_tools),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.6f)
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -122,13 +121,7 @@ fun OtherScreen(navController: NavController) {
                 )
             }
 
-            // 3. SECCIÓN UTILIDADES (Configuración y datos)
-            Text(
-                text = stringResource(R.string.category_config),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.6f)
-            )
-            
+            // 2. Utilidades
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     GridOptionCard(
@@ -169,13 +162,7 @@ fun OtherScreen(navController: NavController) {
                 }
             }
 
-            // 4. SECCIÓN COMUNIDAD Y SOPORTE
-            Text(
-                text = stringResource(R.string.category_community),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.6f)
-            )
-            
+            // 3. Comunidad y soporte
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
                 shape = RoundedCornerShape(16.dp),
