@@ -563,6 +563,7 @@
     <string name="tip_3">Para editar o eliminar ingresos y gastos pulsa en la barra de navegación: Editar</string>
     <string name="tip_4">Tus datos no solo estarán en tu dispositivo, también en tu cuenta Drive: más seguro imposible</string>
     <string name="tip_5">Al 100% gratis: de taxistas para taxistas</string>
+    <string name="splash_update_available">Nueva actualización disponible</string>
 
     <!-- Acknowledgment Screen -->
     <string name="title_acknowledgment">Agradecimiento</string>

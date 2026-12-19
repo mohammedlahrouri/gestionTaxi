@@ -532,6 +532,7 @@
     <string name="tip_3">Pour éditer ou supprimer revenus et dépenses appuyez sur la barre de navigation : Éditer</string>
     <string name="tip_4">Vos données ne seront pas seulement sur votre appareil, mais aussi sur votre compte Drive : sécurité maximale</string>
     <string name="tip_5">100%% gratuit : par des taxistes pour des taxistes</string>
+    <string name="splash_update_available">Nouvelle mise à jour disponible</string>
 
     <!-- Acknowledgment Screen -->
     <string name="title_acknowledgment">Remerciements</string>

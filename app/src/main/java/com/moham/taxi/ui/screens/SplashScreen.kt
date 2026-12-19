@@ -2,10 +2,13 @@ package com.moham.taxi.ui.screens
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -31,14 +35,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.ui.theme.DarkBackground
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import java.util.Date
 
 private const val DEFAULT_SPLASH_BRAND = "Taxi Management"
@@ -88,6 +96,20 @@ fun SplashScreen(
     var connectedFleetName by remember { mutableStateOf<String?>(null) }
     var appTheme by remember { mutableStateOf("blue") }
     var useRedDot by remember { mutableStateOf(false) }
+    var isUpdateAvailable by remember { mutableStateOf(false) }
+
+    LaunchedEffect(application) {
+        try {
+            val appUpdateManager = AppUpdateManagerFactory.create(application)
+            val appUpdateInfo = appUpdateManager.appUpdateInfo.await()
+            isUpdateAvailable =
+                appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Sin conexión, sin Play Store o compilación local: no mostrar aviso ni bloquear el arranque
+        }
+    }
 
     LaunchedEffect(application) {
         var dotConsumed = false
@@ -406,6 +428,46 @@ fun SplashScreen(
                                 )
                             )
                         )
+                )
+            }
+        }
+
+        // Elemento superior: aviso informativo discreto si hay nueva actualización en Google Play
+        AnimatedVisibility(
+            visible = isUpdateAvailable,
+            enter = fadeIn(tween(durationMillis = 300)) +
+                slideInVertically(tween(durationMillis = 300)) { -it / 2 },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 16.dp, start = 24.dp, end = 24.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color(0xFFFFC107).copy(alpha = 0.12f))
+                    .border(
+                        width = 0.75.dp,
+                        color = Color(0xFFFFC107).copy(alpha = 0.35f),
+                        shape = CircleShape
+                    )
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFFD54F))
+                )
+                Text(
+                    text = stringResource(R.string.splash_update_available),
+                    color = Color(0xFFFFE082),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

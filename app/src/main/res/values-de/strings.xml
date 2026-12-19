@@ -523,6 +523,7 @@
     <string name="tip_3">Zum Bearbeiten oder Löschen von Einnahmen und Ausgaben tippen Sie in der Navigationsleiste auf: Bearbeiten</string>
     <string name="tip_4">Ihre Daten sind nicht nur auf Ihrem Gerät, sondern auch in Ihrem Drive-Konto: Sicherer geht es nicht</string>
     <string name="tip_5">100%% kostenlos: von Taxifahrern für Taxifahrer</string>
+    <string name="splash_update_available">Neues Update verfügbar</string>
 
     <!-- Acknowledgment Screen -->
     <string name="title_acknowledgment">Danksagung</string>
