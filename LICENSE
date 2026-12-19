@@ -1,0 +1,24 @@
+Licencia Source-Available de Evaluación y Contribución (Uso No Comercial)
+Copyright (c) 2024-2026 Mohammed Lahrouri Laasiri. Todos los derechos reservados.
+
+1. Permisos concedidos
+Se concede permiso limitado, no exclusivo, no transferible y revocable para:
+- Ver, descargar, clonar e inspeccionar el código fuente de este repositorio con fines de revisión, auditoría técnica o estudio personal.
+- Compilar y ejecutar el software en un entorno local exclusivamente para revisar su funcionamiento o desarrollar y probar mejoras.
+- Realizar modificaciones en un fork de GitHub únicamente con el propósito de proponer cambios mediante Pull Requests al repositorio oficial (https://github.com/mohammedlahrouri/gestionTaxi).
+
+2. Prohibiciones estrictas
+Salvo autorización previa y por escrito del titular del copyright, queda estrictamente prohibido:
+- Cualquier uso comercial, directo o indirecto, total o parcial, del código fuente o de binarios compilados. Esto incluye, entre otros: vender el software, ofrecerlo como servicio (SaaS), monetizarlo mediante publicidad o suscripciones, o integrarlo en productos, apps o sistemas de empresas o terceros.
+- Publicar, distribuir o redistribuir copias originales o modificadas del código fuente o binarios (APK, AAB u otros) en tiendas de aplicaciones (como Google Play Store) o por cualquier otro medio, salvo el fork en GitHub destinado exclusivamente a enviar Pull Requests al repositorio oficial.
+- Sublicenciar, alquilar, ceder o transferir derechos sobre el código a terceros.
+- Eliminar o alterar este aviso de copyright y licencia.
+
+3. Contribuciones (Pull Requests)
+Al enviar un Pull Request, parche o cualquier otra contribución al repositorio oficial, declaras tener derecho a hacerlo y otorgas al titular del copyright una licencia mundial, perpetua, irrevocable, transferible y libre de regalías para usar, copiar, modificar, distribuir y comercializar dicha contribución como parte del proyecto y de sus versiones futuras.
+
+4. Derechos del titular
+Todos los derechos no concedidos expresamente en esta licencia quedan reservados al titular del copyright, quien conserva el derecho exclusivo de utilizar, licenciar, distribuir y comercializar este software bajo cualquier término.
+
+5. Ausencia de garantía y limitación de responsabilidad
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA. EN NINGÚN CASO EL TITULAR DEL COPYRIGHT SERÁ RESPONSABLE DE NINGÚN DAÑO, RECLAMACIÓN O RESPONSABILIDAD DERIVADA DEL USO O REVISIÓN DEL SOFTWARE.

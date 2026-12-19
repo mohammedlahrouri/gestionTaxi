@@ -104,4 +104,7 @@ app/src/main/java/com/moham/taxi/
 
 ## Licencia
 
-Software propietario — todos los derechos reservados.
+Este proyecto utiliza una **Licencia Source-Available de Evaluación y Contribución (Uso No Comercial)** — consulta el archivo [`LICENSE`](LICENSE) para ver los términos completos.
+
+- **Permitido**: revisar el código, compilarlo localmente para inspección/pruebas y enviar Pull Requests al repositorio oficial.
+- **Prohibido**: cualquier uso comercial (directo o indirecto) y la redistribución o publicación de copias o binarios sin autorización escrita del titular.
