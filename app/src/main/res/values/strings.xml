@@ -547,8 +547,8 @@
     <string name="donation_499_title">Donación 4,99 €</string>
     <string name="donation_199_title">Donación 1,99 €</string>
     <string name="donation_099_title">Donación 0,99 €</string>
-    <string name="donation_banner_message">Este es un proyecto independiente, completamente gratuito y libre de publicidad que protege tu privacidad guardando los datos solo en tu dispositivo. Si la app te ayuda en tu día a día, considera realizar una pequeña contribución para apoyar su mantenimiento y desarrollo.</string>
-    <string name="donation_banner_button">Hacer una aportación</string>
+    <string name="donation_banner_message">¿Te sirve la app en tu jornada? Sigue siendo gratis y sin anuncios gracias a compañeros como tú.</string>
+    <string name="donation_banner_button">Apoyar desde 0,99 €</string>
     <string name="card_tip_title">Consejo del día</string>
     <string name="card_tip_content">Mantén un registro diario de tus carreras para optimizar tus rutas y maximizar tus ganancias.</string>
 

@@ -542,8 +542,8 @@
     <string name="donation_499_title">Donation €4.99</string>
     <string name="donation_199_title">Donation €1.99</string>
     <string name="donation_099_title">Donation €0.99</string>
-    <string name="donation_banner_message">This is an independent project, completely free and ad-free, that protects your privacy by storing data only on your device. If the app helps you in your daily work, please consider making a small contribution to support its maintenance and development.</string>
-    <string name="donation_banner_button">Support the project</string>
+    <string name="donation_banner_message">Does the app help during your shift? It stays free and ad-free thanks to fellow drivers like you.</string>
+    <string name="donation_banner_button">Support from €0.99</string>
     <string name="card_tip_title">Tip of the Day</string>
     <string name="card_tip_content">Keep a daily log of your rides to optimize routes and maximize earnings.</string>
 
