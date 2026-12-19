@@ -26,10 +26,6 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = false
-        disable += "FlowOperatorInvokedInComposition"
-        disable += "CoroutineCreationDuringComposition"
-        disable += "UnrememberedMutableState"
-        disable += "StateFlowValueCalledInComposition"
     }
 
     buildTypes {
@@ -52,9 +48,6 @@ android {
     }
     buildFeatures {
         compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.6.0"
     }
     packaging {
         resources {
@@ -98,7 +91,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.compose.material:material")
     
     // Navigation Compose
     implementation("androidx.navigation:navigation-compose:2.7.7")
@@ -129,19 +121,15 @@ dependencies {
     implementation("com.android.billingclient:billing-ktx:8.0.0")
 
     // Google Play In-App Updates
-    implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.google.android.play:app-update-ktx:2.1.0")
     
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.0.0")
-    implementation("androidx.datastore:datastore-preferences-core:1.0.0")
     
-    // iText PDF
-    implementation("com.itextpdf:itext7-core:7.2.5")
+    // iText PDF (solo módulos necesarios: kernel, io, layout)
     implementation("com.itextpdf:kernel:7.2.5")
     implementation("com.itextpdf:io:7.2.5")
     implementation("com.itextpdf:layout:7.2.5")
-    implementation("com.itextpdf:forms:7.2.5")
     
     // Testing
     testImplementation("junit:junit:4.13.2")
