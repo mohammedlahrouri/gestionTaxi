@@ -7,6 +7,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -20,69 +21,58 @@ fun GestionTaxiTheme(
     dynamicColor: Boolean = false, // Desactivar colores dinámicos
     content: @Composable () -> Unit
 ) {
-    // Reassign color tokens based on theme
-    when (appTheme) {
-        "green" -> {
-            PrimaryBlue = Color(0xFF2E7D32)
-            BlueAccent = Color(0xFF2E7D32)
-            PurpleAccent = Color(0xFF2E7D32)
-            YellowAccent = Color(0xFF2E7D32)
-            OrangeAccent = Color(0xFF2E7D32)
-            RidesButtonColor = Color(0xFF2E7D32)
-            StatsButtonColor = Color(0xFF2E7D32)
-            InvoiceButtonColor = Color(0xFF2E7D32)
-            PriceButtonColor = Color(0xFF2E7D32)
-            CalendarAccent = Color(0xFF2E7D32)
-        }
-
-        else -> { // "blue"
-            PrimaryBlue = Color(0xFF1565C0)
-            BlueAccent = Color(0xFF1565C0)
-            PurpleAccent = Color(0xFF1565C0)
-            YellowAccent = Color(0xFF1565C0)
-            OrangeAccent = Color(0xFF1565C0)
-            RidesButtonColor = Color(0xFF1565C0)
-            StatsButtonColor = Color(0xFF1565C0)
-            InvoiceButtonColor = Color(0xFF1565C0)
-            PriceButtonColor = Color(0xFF1565C0)
-            CalendarAccent = Color(0xFF1565C0)
+    val accentColor = if (appTheme == "green") Color(0xFF2E7D32) else Color(0xFF1565C0)
+    SideEffect {
+        if (PrimaryBlue != accentColor) {
+            PrimaryBlue = accentColor
+            BlueAccent = accentColor
+            PurpleAccent = accentColor
+            YellowAccent = accentColor
+            OrangeAccent = accentColor
+            RidesButtonColor = accentColor
+            StatsButtonColor = accentColor
+            InvoiceButtonColor = accentColor
+            PriceButtonColor = accentColor
+            CalendarAccent = accentColor
         }
     }
 
-    val DarkColorScheme = when (appTheme) {
-        "green" -> darkColorScheme(
-            primary = Color(0xFF2E7D32),
-            secondary = Color(0xFF4CAF50),
-            tertiary = Color(0xFF81C784),
-            background = DarkBackground,
-            surface = DarkSurface,
-            onPrimary = Color.White,
-            onSecondary = Color.White,
-            onTertiary = Color.White,
-            onBackground = Color.White,
-            onSurface = Color.White,
-            surfaceVariant = DarkCard,
-            onSurfaceVariant = Color.White,
-            error = Error,
-            onError = Color.White
-        )
+    val darkColorScheme = remember(appTheme) {
+        when (appTheme) {
+            "green" -> darkColorScheme(
+                primary = Color(0xFF2E7D32),
+                secondary = Color(0xFF4CAF50),
+                tertiary = Color(0xFF81C784),
+                background = DarkBackground,
+                surface = DarkSurface,
+                onPrimary = Color.White,
+                onSecondary = Color.White,
+                onTertiary = Color.White,
+                onBackground = Color.White,
+                onSurface = Color.White,
+                surfaceVariant = DarkCard,
+                onSurfaceVariant = Color.White,
+                error = Error,
+                onError = Color.White
+            )
 
-        else -> darkColorScheme( // "blue"
-            primary = PrimaryBlue,
-            secondary = SecondaryPurple,
-            tertiary = AccentGreen,
-            background = DarkBackground,
-            surface = DarkSurface,
-            onPrimary = TextPrimary,
-            onSecondary = TextPrimary,
-            onTertiary = TextPrimary,
-            onBackground = TextPrimary,
-            onSurface = TextPrimary,
-            surfaceVariant = DarkCard,
-            onSurfaceVariant = TextPrimary,
-            error = Error,
-            onError = TextPrimary
-        )
+            else -> darkColorScheme( // "blue"
+                primary = Color(0xFF1565C0),
+                secondary = SecondaryPurple,
+                tertiary = AccentGreen,
+                background = DarkBackground,
+                surface = DarkSurface,
+                onPrimary = TextPrimary,
+                onSecondary = TextPrimary,
+                onTertiary = TextPrimary,
+                onBackground = TextPrimary,
+                onSurface = TextPrimary,
+                surfaceVariant = DarkCard,
+                onSurfaceVariant = TextPrimary,
+                error = Error,
+                onError = TextPrimary
+            )
+        }
     }
 
     val colorScheme = when {
@@ -90,7 +80,7 @@ fun GestionTaxiTheme(
             val context = LocalContext.current
             dynamicDarkColorScheme(context)
         }
-        else -> DarkColorScheme
+        else -> darkColorScheme
     }
     
     val view = LocalView.current

@@ -43,19 +43,13 @@ import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.theme.*
 import android.content.Intent
 import android.net.Uri
-import java.util.Locale
 import com.moham.taxi.GestionTaxiApplication
-import androidx.compose.material.icons.filled.LocalGasStation
-import com.moham.taxi.data.service.GasStationService
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OtherScreen(navController: NavController) {
     val context = LocalContext.current
     val application = context.applicationContext as GestionTaxiApplication
-    val currentCity by application.getCurrentCity().collectAsState(initial = "Madrid")
-    val isSpain = Locale.getDefault().country.equals("ES", ignoreCase = true) || 
-                  GasStationService.getProvinceIdByCity(currentCity) != null
 
     // Configurar el manejo del botón Atrás para volver a Home
     BackHandler {
@@ -147,18 +141,8 @@ fun OtherScreen(navController: NavController) {
                         modifier = Modifier.weight(1f),
                         onClick = { navController.navigate(AppScreens.Maintenance.route) }
                     )
-                    if (isSpain) {
-                        GridOptionCard(
-                            title = stringResource(R.string.option_fuel_prices),
-                            icon = Icons.Filled.LocalGasStation,
-                            iconColor = NewStatsFuelIcon,
-                            modifier = Modifier.weight(1f),
-                            onClick = { navController.navigate(AppScreens.FuelPrices.route) }
-                        )
-                    } else {
-                        // Hueco reservado para futuras utilidades
-                        Box(modifier = Modifier.weight(1f))
-                    }
+                    // Hueco reservado para futuras utilidades
+                    Box(modifier = Modifier.weight(1f))
                 }
             }
 
