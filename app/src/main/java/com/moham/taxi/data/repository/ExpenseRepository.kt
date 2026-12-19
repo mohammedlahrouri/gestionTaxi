@@ -54,6 +54,14 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
         dateRangeCache.clear()
         totalCache.clear()
     }
+
+    fun clearMemoryCaches() {
+        expenseCache.clear()
+        dateRangeCache.clear()
+        totalCache.clear()
+        paginationCache.clear()
+        summaryCache.clear()
+    }
     
     // Clase para manejar rangos de fechas
     private data class DateRange(

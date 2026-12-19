@@ -36,6 +36,61 @@ class OnlineBackupRepository(
 ) {
     private val dateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault())
     private val restorePrefix = "restore_"
+    private val hashPrefs by lazy {
+        context.getSharedPreferences("online_backup_hash_prefs", Context.MODE_PRIVATE)
+    }
+
+    private fun stripBackupDate(dataJson: String): String {
+        return try {
+            val obj = org.json.JSONObject(dataJson)
+            obj.remove("backup_date")
+            obj.toString()
+        } catch (_: Exception) {
+            dataJson
+        }
+    }
+
+    private fun computePayloadHash(dataPayload: String, settingsPayload: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        digest.update(stripBackupDate(dataPayload).toByteArray(Charsets.UTF_8))
+        digest.update(0.toByte())
+        digest.update(settingsPayload.toByteArray(Charsets.UTF_8))
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun saveLastBackupHash(fileId: String, hash: String) {
+        hashPrefs.edit()
+            .putString("last_drive_file_id", fileId)
+            .putString("last_payload_hash", hash)
+            .apply()
+    }
+
+    private suspend fun buildCurrentBackupPayloads(): Pair<String, String> {
+        val rides = taxiRideRepository.allTaxiRides.first()
+        val expenses = expenseRepository.allExpenses.first()
+        val paymentMethods = database.paymentMethodDao().getAllPaymentMethods().first()
+        val servicePlatforms = database.servicePlatformDao().getAllServicePlatforms().first()
+        val app = context.applicationContext as GestionTaxiApplication
+        val language = app.getLanguage().first()
+        val dailyTarget = taxiRideRepository.getDailyTarget().first()
+        val billingData = app.getBillingData().first()
+        val onlineBackupEnabled = app.isOnlineBackupEnabled().first()
+        val summaryIncomeType = app.getSummaryIncomeType().first()
+        val selectedDate = app.getSelectedDate().first()
+
+        return buildBackupPayloads(
+            rides,
+            expenses,
+            paymentMethods,
+            servicePlatforms,
+            language,
+            dailyTarget,
+            billingData,
+            onlineBackupEnabled,
+            summaryIncomeType,
+            selectedDate.time
+        )
+    }
 
     private fun driveService(): Drive? {
         val credential = authManager.getCredential() ?: return null
@@ -80,34 +135,12 @@ class OnlineBackupRepository(
 
     suspend fun createRestorePoint(): Boolean = withContext(Dispatchers.IO) {
         val drive = driveService() ?: return@withContext false
-        val hasChanges = hasChangesSinceLastRestore()
+        val payloads = buildCurrentBackupPayloads()
+        val hasChanges = hasChangesSinceLastRestoreInternal(drive, payloads)
         if (!hasChanges) {
             return@withContext true
         }
-        val rides = taxiRideRepository.allTaxiRides.first()
-        val expenses = expenseRepository.allExpenses.first()
-        val paymentMethods = database.paymentMethodDao().getAllPaymentMethods().first()
-        val servicePlatforms = database.servicePlatformDao().getAllServicePlatforms().first()
-        val app = context.applicationContext as GestionTaxiApplication
-        val language = app.getLanguage().first()
-        val dailyTarget = taxiRideRepository.getDailyTarget().first()
-        val billingData = app.getBillingData().first()
-        val onlineBackupEnabled = app.isOnlineBackupEnabled().first()
-        val summaryIncomeType = app.getSummaryIncomeType().first()
-        val selectedDate = app.getSelectedDate().first()
-
-        val (dataPayload, settingsPayload) = buildBackupPayloads(
-            rides,
-            expenses,
-            paymentMethods,
-            servicePlatforms,
-            language,
-            dailyTarget,
-            billingData,
-            onlineBackupEnabled,
-            summaryIncomeType,
-            selectedDate.time
-        )
+        val (dataPayload, settingsPayload) = payloads
         val compressedPayload = zipPayload(dataPayload, settingsPayload)
         val fileMetadata = File().apply {
             name = "${restorePrefix}${dateFormat.format(Date())}.blocal"
@@ -117,6 +150,9 @@ class OnlineBackupRepository(
         val created = drive.files().create(fileMetadata, content)
             .setFields("id,createdTime")
             .execute()
+        if (created?.id != null) {
+            saveLastBackupHash(created.id, computePayloadHash(dataPayload, settingsPayload))
+        }
         enforceRestorePointLimit(drive)
         created?.id != null
     }
@@ -164,35 +200,33 @@ class OnlineBackupRepository(
 
     suspend fun hasChangesSinceLastRestore(): Boolean = withContext(Dispatchers.IO) {
         val drive = driveService() ?: return@withContext true
-        val latest = getRestorePoints().firstOrNull() ?: return@withContext true
-        val rides = taxiRideRepository.allTaxiRides.first()
-        val expenses = expenseRepository.allExpenses.first()
-        val paymentMethods = database.paymentMethodDao().getAllPaymentMethods().first()
-        val servicePlatforms = database.servicePlatformDao().getAllServicePlatforms().first()
-        val app = context.applicationContext as GestionTaxiApplication
-        val language = app.getLanguage().first()
-        val dailyTarget = taxiRideRepository.getDailyTarget().first()
-        val billingData = app.getBillingData().first()
-        val onlineBackupEnabled = app.isOnlineBackupEnabled().first()
-        val summaryIncomeType = app.getSummaryIncomeType().first()
-        val selectedDate = app.getSelectedDate().first()
-        val (dataPayload, settingsPayload) = buildBackupPayloads(
-            rides,
-            expenses,
-            paymentMethods,
-            servicePlatforms,
-            language,
-            dailyTarget,
-            billingData,
-            onlineBackupEnabled,
-            summaryIncomeType,
-            selectedDate.time
-        )
+        hasChangesSinceLastRestoreInternal(drive, null)
+    }
+
+    private suspend fun hasChangesSinceLastRestoreInternal(
+        drive: Drive,
+        precomputedPayloads: Pair<String, String>?
+    ): Boolean {
+        val latest = getRestorePoints().firstOrNull() ?: return true
+        val (dataPayload, settingsPayload) = precomputedPayloads ?: buildCurrentBackupPayloads()
+        val currentHash = computePayloadHash(dataPayload, settingsPayload)
+
+        val cachedFileId = hashPrefs.getString("last_drive_file_id", null)
+        val cachedHash = hashPrefs.getString("last_payload_hash", null)
+        if (cachedFileId == latest.id && cachedHash == currentHash) {
+            return false
+        }
+
         val latestContent = readBackupContent(drive, latest.id, latest.name)
         if (latestContent.isLegacy) {
-            return@withContext true // Force a new backup to convert from legacy format
+            return true // Force a new backup to convert from legacy format
         }
-        dataPayload != latestContent.dataJson || settingsPayload != latestContent.settingsJson
+        val changed = stripBackupDate(dataPayload) != stripBackupDate(latestContent.dataJson) ||
+            settingsPayload != latestContent.settingsJson
+        if (!changed) {
+            saveLastBackupHash(latest.id, currentHash)
+        }
+        return changed
     }
 
     private fun buildDeltaPayload(rides: List<TaxiRide>, expenses: List<Expense>, lastSyncMillis: Long): String {

@@ -63,6 +63,14 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
         dateRangeCache.clear()
         incomeCache.clear()
     }
+
+    fun clearMemoryCaches() {
+        rideCache.clear()
+        dateRangeCache.clear()
+        incomeCache.clear()
+        paginationCache.clear()
+        summaryCache.clear()
+    }
     
     /**
      * Genera una clave de caché para rangos de fechas
