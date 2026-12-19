@@ -157,8 +157,8 @@ class TaxiRideViewModel(private val repository: TaxiRideRepository) : ViewModel(
 
     suspend fun getServiceTypeTotalsForDate(date: Date): ServiceTypeTotals {
         val dayRange = com.moham.taxi.utils.DateUtils.getDayRange(date)
-        val rides = repository.getTaxiRidesByDateRange(dayRange.first, dayRange.second).first()
-        return calculateServiceTypeTotals(rides)
+        val totals = repository.getServiceTypeTotalsForDateRange(dayRange.first, dayRange.second)
+        return ServiceTypeTotals(totals.meterTotal, totals.fixedTotal, totals.meterCancelledTotal)
     }
 
     suspend fun getWeekServiceTypeTotalsForDate(date: Date): ServiceTypeTotals {
@@ -166,14 +166,14 @@ class TaxiRideViewModel(private val repository: TaxiRideRepository) : ViewModel(
         val application = context.applicationContext as GestionTaxiApplication
         val firstDayOfWeekValue = application.getFirstDayOfWeek().first()
         val (startOfWeek, endOfWeek) = com.moham.taxi.utils.DateUtils.getWeekRange(date, firstDayOfWeekValue)
-        val rides = repository.getTaxiRidesByDateRange(startOfWeek, endOfWeek).first()
-        return calculateServiceTypeTotals(rides)
+        val totals = repository.getServiceTypeTotalsForDateRange(startOfWeek, endOfWeek)
+        return ServiceTypeTotals(totals.meterTotal, totals.fixedTotal, totals.meterCancelledTotal)
     }
 
     suspend fun getMonthServiceTypeTotalsForDate(date: Date): ServiceTypeTotals {
         val monthRange = com.moham.taxi.utils.DateUtils.getMonthRange(date)
-        val rides = repository.getTaxiRidesByDateRange(monthRange.first, monthRange.second).first()
-        return calculateServiceTypeTotals(rides)
+        val totals = repository.getServiceTypeTotalsForDateRange(monthRange.first, monthRange.second)
+        return ServiceTypeTotals(totals.meterTotal, totals.fixedTotal, totals.meterCancelledTotal)
     }
 
     private fun calculateServiceTypeTotals(rides: List<TaxiRide>): ServiceTypeTotals {
@@ -364,8 +364,8 @@ class TaxiRideViewModel(private val repository: TaxiRideRepository) : ViewModel(
 
     suspend fun getYearServiceTypeTotalsForDate(date: Date): ServiceTypeTotals {
         val yearRange = com.moham.taxi.utils.DateUtils.getYearRange(date)
-        val rides = repository.getTaxiRidesByDateRange(yearRange.first, yearRange.second).first()
-        return calculateServiceTypeTotals(rides)
+        val totals = repository.getServiceTypeTotalsForDateRange(yearRange.first, yearRange.second)
+        return ServiceTypeTotals(totals.meterTotal, totals.fixedTotal, totals.meterCancelledTotal)
     }
     
     // Obtener comparativa de ingresos respecto a la semana anterior

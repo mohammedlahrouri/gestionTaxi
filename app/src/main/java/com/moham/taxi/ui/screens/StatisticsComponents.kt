@@ -140,56 +140,58 @@ fun buildPaymentMethods(
     val cashLabel = androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.payment_cash)
     val cardLabel = androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.payment_card)
     val appLabel = androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.payment_via_app)
-    fun kindOfPaymentMethod(value: String): String {
-        val lower = value.trim().lowercase()
-        return when {
-            lower == "efectivo" || lower == "cash" -> "cash"
-            lower == "tarjeta" || lower == "card" -> "card"
-            lower.replace(" ", "") == "viaapp" || lower == "via app" -> "app"
-            else -> "other"
-        }
-    }
-    fun displayPaymentMethodName(storedName: String): String {
-        return when (kindOfPaymentMethod(storedName)) {
-            "cash" -> cashLabel
-            "card" -> cardLabel
-            "app" -> appLabel
-            else -> storedName
-        }
-    }
-    return paymentMethodBreakdown.entries
-        .sortedByDescending { it.value }
-        .map { (method, amount) ->
-            val kind = kindOfPaymentMethod(method)
-            val color = when {
-                kind == "cash" -> StatsIncome
-                kind == "card" -> StatsBlue
-                else -> StatsPurple
+    return androidx.compose.runtime.remember(paymentMethodBreakdown, appPlatformBreakdown, cashLabel, cardLabel, appLabel) {
+        fun kindOfPaymentMethod(value: String): String {
+            val lower = value.trim().lowercase()
+            return when {
+                lower == "efectivo" || lower == "cash" -> "cash"
+                lower == "tarjeta" || lower == "card" -> "card"
+                lower.replace(" ", "") == "viaapp" || lower == "via app" -> "app"
+                else -> "other"
             }
-            val icon = when {
-                kind == "cash" -> Icons.Filled.Money
-                kind == "card" -> Icons.Filled.CreditCard
-                else -> Icons.Filled.Smartphone
+        }
+        fun displayPaymentMethodName(storedName: String): String {
+            return when (kindOfPaymentMethod(storedName)) {
+                "cash" -> cashLabel
+                "card" -> cardLabel
+                "app" -> appLabel
+                else -> storedName
             }
-            val subItems = if (kind == "app" && appPlatformBreakdown.isNotEmpty()) {
-                appPlatformBreakdown.entries.sortedByDescending { it.value }.map { (platform, platformAmount) ->
-                    PaymentSubItem(
-                        name = platform,
-                        amount = platformAmount,
-                        color = platformColor(platform)
-                    )
+        }
+        paymentMethodBreakdown.entries
+            .sortedByDescending { it.value }
+            .map { (method, amount) ->
+                val kind = kindOfPaymentMethod(method)
+                val color = when {
+                    kind == "cash" -> StatsIncome
+                    kind == "card" -> StatsBlue
+                    else -> StatsPurple
                 }
-            } else {
-                emptyList()
+                val icon = when {
+                    kind == "cash" -> Icons.Filled.Money
+                    kind == "card" -> Icons.Filled.CreditCard
+                    else -> Icons.Filled.Smartphone
+                }
+                val subItems = if (kind == "app" && appPlatformBreakdown.isNotEmpty()) {
+                    appPlatformBreakdown.entries.sortedByDescending { it.value }.map { (platform, platformAmount) ->
+                        PaymentSubItem(
+                            name = platform,
+                            amount = platformAmount,
+                            color = platformColor(platform)
+                        )
+                    }
+                } else {
+                    emptyList()
+                }
+                PaymentMethodItem(
+                    name = displayPaymentMethodName(method),
+                    amount = amount,
+                    color = color,
+                    icon = icon,
+                    subItems = subItems
+                )
             }
-            PaymentMethodItem(
-                name = displayPaymentMethodName(method),
-                amount = amount,
-                color = color,
-                icon = icon,
-                subItems = subItems
-            )
-        }
+    }
 }
 
 fun buildPlatformItems(

@@ -278,55 +278,17 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
     }
 
     suspend fun getIncomeByPaymentMethodForDateRange(startDate: Date, endDate: Date): Map<String, Double> {
-        val rides = taxiRideDao.getTaxiRidesByDateRangeSuspend(startDate, endDate)
-        val result = mutableMapOf<String, Double>()
-        for (ride in rides) {
-            val lower = ride.paymentMethod.trim().lowercase()
-            if (lower in listOf("cancelado", "rechazado", "cancelada")) continue
-            if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank() && (ride.splitSecondaryPrice ?: 0.0) > 0.0) {
-                val secPrice = (ride.splitSecondaryPrice ?: 0.0).coerceAtMost(ride.price)
-                val primPrice = (ride.price - secPrice).coerceAtLeast(0.0)
-                val primMethod = ride.paymentMethod.trim()
-                val secMethod = ride.splitSecondaryMethod.trim()
-                result[primMethod] = (result[primMethod] ?: 0.0) + primPrice
-                result[secMethod] = (result[secMethod] ?: 0.0) + secPrice
-            } else {
-                val primMethod = ride.paymentMethod.trim()
-                result[primMethod] = (result[primMethod] ?: 0.0) + ride.price
-            }
-        }
-        return result
-    }
-
-    private fun isViaAppMethod(method: String?): Boolean {
-        val normalized = method?.trim()?.lowercase()?.replace(" ", "") ?: return false
-        return normalized == "viaapp"
+        return taxiRideDao.getIncomeByPaymentMethodSplitAware(startDate, endDate)
+            .associate { it.paymentMethod to it.total }
     }
 
     suspend fun getAppIncomeByPlatform(startDate: Date, endDate: Date): Map<String, Pair<Double, Int>> {
-        val rides = taxiRideDao.getTaxiRidesByDateRangeSuspend(startDate, endDate)
-        val result = mutableMapOf<String, Pair<Double, Int>>()
-        for (ride in rides) {
-            val platform = ride.servicePlatform?.takeIf { it.isNotBlank() } ?: continue
-            val lower = ride.paymentMethod.trim().lowercase()
-            if (lower in listOf("cancelado", "rechazado", "cancelada")) continue
-            if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank() && (ride.splitSecondaryPrice ?: 0.0) > 0.0) {
-                val secPrice = (ride.splitSecondaryPrice ?: 0.0).coerceAtMost(ride.price)
-                val primPrice = (ride.price - secPrice).coerceAtLeast(0.0)
-                if (isViaAppMethod(ride.paymentMethod) && primPrice > 0.0) {
-                    val prev = result[platform] ?: (0.0 to 0)
-                    result[platform] = (prev.first + primPrice) to (prev.second + 1)
-                }
-                if (isViaAppMethod(ride.splitSecondaryMethod) && secPrice > 0.0) {
-                    val prev = result[platform] ?: (0.0 to 0)
-                    result[platform] = (prev.first + secPrice) to (prev.second + 1)
-                }
-            } else if (isViaAppMethod(ride.paymentMethod)) {
-                val prev = result[platform] ?: (0.0 to 0)
-                result[platform] = (prev.first + ride.price) to (prev.second + 1)
-            }
-        }
-        return result
+        return taxiRideDao.getAppIncomeByPlatformSplitAware(startDate, endDate)
+            .associate { it.servicePlatform to (it.total to it.count) }
+    }
+
+    suspend fun getServiceTypeTotalsForDateRange(startDate: Date, endDate: Date): com.moham.taxi.data.dao.ServiceTypeTotalsRow {
+        return taxiRideDao.getServiceTypeTotals(startDate, endDate)
     }
 
     suspend fun getIncomeByPlatform(startDate: Date, endDate: Date): Map<String, Pair<Double, Int>> {

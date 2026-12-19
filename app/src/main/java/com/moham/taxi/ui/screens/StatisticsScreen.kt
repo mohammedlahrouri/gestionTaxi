@@ -50,6 +50,23 @@ import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.screens.BottomNavBar
 import androidx.compose.ui.draw.clip
 
+private data class PeriodRawStats(
+    val income: Double = 0.0,
+    val expenses: Double = 0.0,
+    val fuelExpenses: Double = 0.0,
+    val paymentMethodBreakdown: Map<String, Double> = emptyMap(),
+    val appPlatformBreakdown: Map<String, Double> = emptyMap(),
+    val totalPlatformBreakdown: Map<String, Double> = emptyMap(),
+    val netPlatformBreakdown: Map<String, Double> = emptyMap(),
+    val meterIncome: Double = 0.0,
+    val fixedIncome: Double = 0.0,
+    val meterCancelled: Double = 0.0,
+    val tips: Double = 0.0,
+    val tipsByMethod: Map<String, Double> = emptyMap(),
+    val trendIncome: List<Pair<Date, Double>> = emptyList(),
+    val trendExpenses: List<Pair<Date, Double>> = emptyList()
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(navController: NavHostController) {
@@ -67,7 +84,6 @@ fun StatisticsScreen(navController: NavHostController) {
     // Obtener el contexto y la aplicación
     val context = LocalContext.current
     val application = context.applicationContext as GestionTaxiApplication
-    val tipsEnabled by application.isTipsEnabled().collectAsState(initial = false)
     
     // Scope para operaciones de coroutine
     val scope = rememberCoroutineScope()
@@ -85,169 +101,189 @@ fun StatisticsScreen(navController: NavHostController) {
         )
     )
     
-    // Estado para almacenar los datos financieros
+    // Estado unificado e inmutable por pestaña (carga bajo demanda solo para el periodo visible)
     val selectedDate by application.selectedDateState.collectAsStateWithLifecycle()
-    var dateIncome by remember { mutableStateOf(0.0) }
-    var weekIncome by remember { mutableStateOf(0.0) }
-    var monthIncome by remember { mutableStateOf(0.0) }
-    var dateExpenses by remember { mutableStateOf(0.0) }
-    var weekExpenses by remember { mutableStateOf(0.0) }
-    var monthExpenses by remember { mutableStateOf(0.0) }
-    var dateNet by remember { mutableStateOf(0.0) }
-    var weekNet by remember { mutableStateOf(0.0) }
-    var monthNet by remember { mutableStateOf(0.0) }
-    var rideCount by remember { mutableStateOf(0) }
-    var weekRideCount by remember { mutableStateOf(0) }
-    var monthRideCount by remember { mutableStateOf(0) }
-    var expenseCount by remember { mutableStateOf(0) }
-    var weekExpenseCount by remember { mutableStateOf(0) }
-    var monthExpenseCount by remember { mutableStateOf(0) }
-    var fuelExpenses by remember { mutableStateOf(0.0) }
-    var weekFuelExpenses by remember { mutableStateOf(0.0) }
-    var monthFuelExpenses by remember { mutableStateOf(0.0) }
-    var paymentMethodBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var weekPaymentMethodBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var monthPaymentMethodBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var appPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var totalPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var netPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var weekAppPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var weekTotalPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var weekNetPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var monthAppPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var monthTotalPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var monthNetPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var dateMeterIncome by remember { mutableStateOf(0.0) }
-    var dateFixedIncome by remember { mutableStateOf(0.0) }
-    var dateMeterCancelled by remember { mutableStateOf(0.0) }
-    var weekMeterIncome by remember { mutableStateOf(0.0) }
-    var weekFixedIncome by remember { mutableStateOf(0.0) }
-    var weekMeterCancelled by remember { mutableStateOf(0.0) }
-    var monthMeterIncome by remember { mutableStateOf(0.0) }
-    var monthFixedIncome by remember { mutableStateOf(0.0) }
-    var monthMeterCancelled by remember { mutableStateOf(0.0) }
-    var dateTips by remember { mutableStateOf(0.0) }
-    var weekTips by remember { mutableStateOf(0.0) }
-    var monthTips by remember { mutableStateOf(0.0) }
-    var tipsByMethod by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var weekTipsByMethod by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var monthTipsByMethod by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var yearIncome by remember { mutableStateOf(0.0) }
-    var yearExpenses by remember { mutableStateOf(0.0) }
-    var yearNet by remember { mutableStateOf(0.0) }
-    var yearRideCount by remember { mutableStateOf(0) }
-    var yearExpenseCount by remember { mutableStateOf(0) }
-    var yearFuelExpenses by remember { mutableStateOf(0.0) }
-    var yearPaymentMethodBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var yearAppPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var yearTotalPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var yearNetPlatformBreakdown by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-    var yearMeterIncome by remember { mutableStateOf(0.0) }
-    var yearFixedIncome by remember { mutableStateOf(0.0) }
-    var yearMeterCancelled by remember { mutableStateOf(0.0) }
-    var yearTips by remember { mutableStateOf(0.0) }
-    var yearTipsByMethod by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
-
+    var selectedTab by remember { mutableIntStateOf(0) }
     var showDatePicker by remember { mutableStateOf(false) }
-    
-    // Cargar datos financieros
-    LaunchedEffect(selectedDate, tipsEnabled) {
-        withContext(Dispatchers.IO) {
-            // Datos diarios
-            dateIncome = taxiRideViewModel.getIncomeForDate(selectedDate)
-            dateExpenses = expenseViewModel.getExpensesTotalForDate(selectedDate)
-            dateNet = dateIncome
-            rideCount = taxiRideViewModel.getRideCountForDate(selectedDate)
-            expenseCount = expenseViewModel.getExpenseCountForDate(selectedDate)
-            fuelExpenses = expenseViewModel.getFuelExpensesForDate(selectedDate)
-            paymentMethodBreakdown = taxiRideViewModel.getIncomeByPaymentMethodForDate(selectedDate)
-            appPlatformBreakdown = taxiRideViewModel.getAppIncomeByPlatformForDate(selectedDate)
-            totalPlatformBreakdown = taxiRideViewModel.getIncomeByPlatformForDate(selectedDate)
-            netPlatformBreakdown = taxiRideViewModel.getNetIncomeByPlatformForDate(selectedDate)
-            if (tipsEnabled) {
-                dateTips = taxiRideViewModel.getTipsForDate(selectedDate)
-                tipsByMethod = taxiRideViewModel.getTipsByMethodForDate(selectedDate)
-            } else {
-                dateTips = 0.0
-                tipsByMethod = emptyMap()
+
+    var loadedDateMillis by remember { mutableStateOf(selectedDate.time) }
+    var periodStatsByTab by remember { mutableStateOf<Map<Int, PeriodRawStats>>(emptyMap()) }
+
+    LaunchedEffect(selectedDate, selectedTab) {
+        val currentDateMillis = selectedDate.time
+        val currentCache = if (loadedDateMillis != currentDateMillis) {
+            loadedDateMillis = currentDateMillis
+            periodStatsByTab = emptyMap()
+            emptyMap()
+        } else {
+            periodStatsByTab
+        }
+
+        if (currentCache.containsKey(selectedTab)) return@LaunchedEffect
+
+        val tabToLoad = selectedTab
+        val loaded = withContext(Dispatchers.IO) {
+            when (tabToLoad) {
+                0 -> {
+                    val income = taxiRideViewModel.getIncomeForDate(selectedDate)
+                    val expenses = expenseViewModel.getExpensesTotalForDate(selectedDate)
+                    val fuel = expenseViewModel.getFuelExpensesForDate(selectedDate)
+                    val paymentBreakdown = taxiRideViewModel.getIncomeByPaymentMethodForDate(selectedDate)
+                    val appPlatform = taxiRideViewModel.getAppIncomeByPlatformForDate(selectedDate)
+                    val totalPlatform = taxiRideViewModel.getIncomeByPlatformForDate(selectedDate)
+                    val netPlatform = taxiRideViewModel.getNetIncomeByPlatformForDate(selectedDate)
+                    val tips = taxiRideViewModel.getTipsForDate(selectedDate)
+                    val tipsByMethod = taxiRideViewModel.getTipsByMethodForDate(selectedDate)
+                    val totals = taxiRideViewModel.getServiceTypeTotalsForDate(selectedDate)
+
+                    val incData = ArrayList<Pair<Date, Double>>(7)
+                    val expData = ArrayList<Pair<Date, Double>>(7)
+                    val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.DAY_OF_MONTH, -6) }
+                    repeat(7) {
+                        val d = cal.time
+                        incData.add(d to taxiRideViewModel.getIncomeForDate(d))
+                        expData.add(d to expenseViewModel.getExpensesTotalForDate(d))
+                        cal.add(Calendar.DAY_OF_MONTH, 1)
+                    }
+
+                    PeriodRawStats(
+                        income = income,
+                        expenses = expenses,
+                        fuelExpenses = fuel,
+                        paymentMethodBreakdown = paymentBreakdown,
+                        appPlatformBreakdown = appPlatform,
+                        totalPlatformBreakdown = totalPlatform,
+                        netPlatformBreakdown = netPlatform,
+                        meterIncome = totals.meterTotal,
+                        fixedIncome = totals.fixedTotal,
+                        meterCancelled = totals.meterCancelledTotal,
+                        tips = tips,
+                        tipsByMethod = tipsByMethod,
+                        trendIncome = incData,
+                        trendExpenses = expData
+                    )
+                }
+                1 -> {
+                    val income = taxiRideViewModel.getWeekIncomeForDate(selectedDate)
+                    val expenses = expenseViewModel.getWeekExpensesForDate(selectedDate)
+                    val fuel = expenseViewModel.getWeekFuelExpensesForDate(selectedDate)
+                    val paymentBreakdown = taxiRideViewModel.getWeekIncomeByPaymentMethodForDate(selectedDate)
+                    val appPlatform = taxiRideViewModel.getWeekAppIncomeByPlatformForDate(selectedDate)
+                    val totalPlatform = taxiRideViewModel.getWeekIncomeByPlatformForDate(selectedDate)
+                    val netPlatform = taxiRideViewModel.getWeekNetIncomeByPlatformForDate(selectedDate)
+                    val tips = taxiRideViewModel.getWeekTipsForDate(selectedDate)
+                    val tipsByMethod = taxiRideViewModel.getWeekTipsByMethodForDate(selectedDate)
+                    val totals = taxiRideViewModel.getWeekServiceTypeTotalsForDate(selectedDate)
+
+                    val incData = ArrayList<Pair<Date, Double>>(7)
+                    val expData = ArrayList<Pair<Date, Double>>(7)
+                    val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.WEEK_OF_YEAR, -6) }
+                    repeat(7) {
+                        val d = cal.time
+                        incData.add(d to taxiRideViewModel.getWeekIncomeForDate(d))
+                        expData.add(d to expenseViewModel.getWeekExpensesForDate(d))
+                        cal.add(Calendar.WEEK_OF_YEAR, 1)
+                    }
+
+                    PeriodRawStats(
+                        income = income,
+                        expenses = expenses,
+                        fuelExpenses = fuel,
+                        paymentMethodBreakdown = paymentBreakdown,
+                        appPlatformBreakdown = appPlatform,
+                        totalPlatformBreakdown = totalPlatform,
+                        netPlatformBreakdown = netPlatform,
+                        meterIncome = totals.meterTotal,
+                        fixedIncome = totals.fixedTotal,
+                        meterCancelled = totals.meterCancelledTotal,
+                        tips = tips,
+                        tipsByMethod = tipsByMethod,
+                        trendIncome = incData,
+                        trendExpenses = expData
+                    )
+                }
+                2 -> {
+                    val income = taxiRideViewModel.getMonthIncomeForDate(selectedDate)
+                    val expenses = expenseViewModel.getMonthExpensesForDate(selectedDate)
+                    val fuel = expenseViewModel.getMonthFuelExpensesForDate(selectedDate)
+                    val paymentBreakdown = taxiRideViewModel.getMonthIncomeByPaymentMethodForDate(selectedDate)
+                    val appPlatform = taxiRideViewModel.getMonthAppIncomeByPlatformForDate(selectedDate)
+                    val totalPlatform = taxiRideViewModel.getMonthIncomeByPlatformForDate(selectedDate)
+                    val netPlatform = taxiRideViewModel.getMonthNetIncomeByPlatformForDate(selectedDate)
+                    val tips = taxiRideViewModel.getMonthTipsForDate(selectedDate)
+                    val tipsByMethod = taxiRideViewModel.getMonthTipsByMethodForDate(selectedDate)
+                    val totals = taxiRideViewModel.getMonthServiceTypeTotalsForDate(selectedDate)
+
+                    val incData = ArrayList<Pair<Date, Double>>(7)
+                    val expData = ArrayList<Pair<Date, Double>>(7)
+                    val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.MONTH, -6) }
+                    repeat(7) {
+                        val d = cal.time
+                        incData.add(d to taxiRideViewModel.getMonthIncomeForDate(d))
+                        expData.add(d to expenseViewModel.getMonthExpensesForDate(d))
+                        cal.add(Calendar.MONTH, 1)
+                    }
+
+                    PeriodRawStats(
+                        income = income,
+                        expenses = expenses,
+                        fuelExpenses = fuel,
+                        paymentMethodBreakdown = paymentBreakdown,
+                        appPlatformBreakdown = appPlatform,
+                        totalPlatformBreakdown = totalPlatform,
+                        netPlatformBreakdown = netPlatform,
+                        meterIncome = totals.meterTotal,
+                        fixedIncome = totals.fixedTotal,
+                        meterCancelled = totals.meterCancelledTotal,
+                        tips = tips,
+                        tipsByMethod = tipsByMethod,
+                        trendIncome = incData,
+                        trendExpenses = expData
+                    )
+                }
+                else -> {
+                    val income = taxiRideViewModel.getYearIncomeForDate(selectedDate)
+                    val expenses = expenseViewModel.getYearExpensesForDate(selectedDate)
+                    val fuel = expenseViewModel.getYearFuelExpensesForDate(selectedDate)
+                    val paymentBreakdown = taxiRideViewModel.getYearIncomeByPaymentMethodForDate(selectedDate)
+                    val appPlatform = taxiRideViewModel.getYearAppIncomeByPlatformForDate(selectedDate)
+                    val totalPlatform = taxiRideViewModel.getYearIncomeByPlatformForDate(selectedDate)
+                    val netPlatform = taxiRideViewModel.getYearNetIncomeByPlatformForDate(selectedDate)
+                    val tips = taxiRideViewModel.getYearTipsForDate(selectedDate)
+                    val tipsByMethod = taxiRideViewModel.getYearTipsByMethodForDate(selectedDate)
+                    val totals = taxiRideViewModel.getYearServiceTypeTotalsForDate(selectedDate)
+
+                    val incData = ArrayList<Pair<Date, Double>>(7)
+                    val expData = ArrayList<Pair<Date, Double>>(7)
+                    val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.YEAR, -6) }
+                    repeat(7) {
+                        val d = cal.time
+                        incData.add(d to taxiRideViewModel.getYearIncomeForDate(d))
+                        expData.add(d to expenseViewModel.getYearExpensesForDate(d))
+                        cal.add(Calendar.YEAR, 1)
+                    }
+
+                    PeriodRawStats(
+                        income = income,
+                        expenses = expenses,
+                        fuelExpenses = fuel,
+                        paymentMethodBreakdown = paymentBreakdown,
+                        appPlatformBreakdown = appPlatform,
+                        totalPlatformBreakdown = totalPlatform,
+                        netPlatformBreakdown = netPlatform,
+                        meterIncome = totals.meterTotal,
+                        fixedIncome = totals.fixedTotal,
+                        meterCancelled = totals.meterCancelledTotal,
+                        tips = tips,
+                        tipsByMethod = tipsByMethod,
+                        trendIncome = incData,
+                        trendExpenses = expData
+                    )
+                }
             }
-            taxiRideViewModel.getServiceTypeTotalsForDate(selectedDate).let { totals ->
-                dateMeterIncome = totals.meterTotal
-                dateFixedIncome = totals.fixedTotal
-                dateMeterCancelled = totals.meterCancelledTotal
-            }
-            
-            // Datos semanales basados en la fecha seleccionada
-            weekIncome = taxiRideViewModel.getWeekIncomeForDate(selectedDate)
-            weekExpenses = expenseViewModel.getWeekExpensesForDate(selectedDate)
-            weekNet = weekIncome
-            weekRideCount = taxiRideViewModel.getWeekRideCountForDate(selectedDate)
-            weekExpenseCount = expenseViewModel.getWeekExpenseCountForDate(selectedDate)
-            weekFuelExpenses = expenseViewModel.getWeekFuelExpensesForDate(selectedDate)
-            weekPaymentMethodBreakdown = taxiRideViewModel.getWeekIncomeByPaymentMethodForDate(selectedDate)
-            weekAppPlatformBreakdown = taxiRideViewModel.getWeekAppIncomeByPlatformForDate(selectedDate)
-            weekTotalPlatformBreakdown = taxiRideViewModel.getWeekIncomeByPlatformForDate(selectedDate)
-            weekNetPlatformBreakdown = taxiRideViewModel.getWeekNetIncomeByPlatformForDate(selectedDate)
-            if (tipsEnabled) {
-                weekTips = taxiRideViewModel.getWeekTipsForDate(selectedDate)
-                weekTipsByMethod = taxiRideViewModel.getWeekTipsByMethodForDate(selectedDate)
-            } else {
-                weekTips = 0.0
-                weekTipsByMethod = emptyMap()
-            }
-            taxiRideViewModel.getWeekServiceTypeTotalsForDate(selectedDate).let { totals ->
-                weekMeterIncome = totals.meterTotal
-                weekFixedIncome = totals.fixedTotal
-                weekMeterCancelled = totals.meterCancelledTotal
-            }
-            
-            // Datos mensuales basados en la fecha seleccionada
-            monthIncome = taxiRideViewModel.getMonthIncomeForDate(selectedDate)
-            monthExpenses = expenseViewModel.getMonthExpensesForDate(selectedDate)
-            monthNet = monthIncome
-            monthRideCount = taxiRideViewModel.getMonthRideCountForDate(selectedDate)
-            monthExpenseCount = expenseViewModel.getMonthExpenseCountForDate(selectedDate)
-            monthFuelExpenses = expenseViewModel.getMonthFuelExpensesForDate(selectedDate)
-            monthPaymentMethodBreakdown = taxiRideViewModel.getMonthIncomeByPaymentMethodForDate(selectedDate)
-            monthAppPlatformBreakdown = taxiRideViewModel.getMonthAppIncomeByPlatformForDate(selectedDate)
-            monthTotalPlatformBreakdown = taxiRideViewModel.getMonthIncomeByPlatformForDate(selectedDate)
-            monthNetPlatformBreakdown = taxiRideViewModel.getMonthNetIncomeByPlatformForDate(selectedDate)
-            if (tipsEnabled) {
-                monthTips = taxiRideViewModel.getMonthTipsForDate(selectedDate)
-                monthTipsByMethod = taxiRideViewModel.getMonthTipsByMethodForDate(selectedDate)
-            } else {
-                monthTips = 0.0
-                monthTipsByMethod = emptyMap()
-            }
-            taxiRideViewModel.getMonthServiceTypeTotalsForDate(selectedDate).let { totals ->
-                monthMeterIncome = totals.meterTotal
-                monthFixedIncome = totals.fixedTotal
-                monthMeterCancelled = totals.meterCancelledTotal
-            }
-            
-            // Datos anuales basados en la fecha seleccionada
-            yearIncome = taxiRideViewModel.getYearIncomeForDate(selectedDate)
-            yearExpenses = expenseViewModel.getYearExpensesForDate(selectedDate)
-            yearNet = yearIncome
-            yearRideCount = taxiRideViewModel.getYearRideCountForDate(selectedDate)
-            yearExpenseCount = expenseViewModel.getYearExpenseCountForDate(selectedDate)
-            yearFuelExpenses = expenseViewModel.getYearFuelExpensesForDate(selectedDate)
-            yearPaymentMethodBreakdown = taxiRideViewModel.getYearIncomeByPaymentMethodForDate(selectedDate)
-            yearAppPlatformBreakdown = taxiRideViewModel.getYearAppIncomeByPlatformForDate(selectedDate)
-            yearTotalPlatformBreakdown = taxiRideViewModel.getYearIncomeByPlatformForDate(selectedDate)
-            yearNetPlatformBreakdown = taxiRideViewModel.getYearNetIncomeByPlatformForDate(selectedDate)
-            if (tipsEnabled) {
-                yearTips = taxiRideViewModel.getYearTipsForDate(selectedDate)
-                yearTipsByMethod = taxiRideViewModel.getYearTipsByMethodForDate(selectedDate)
-            } else {
-                yearTips = 0.0
-                yearTipsByMethod = emptyMap()
-            }
-            taxiRideViewModel.getYearServiceTypeTotalsForDate(selectedDate).let { totals ->
-                yearMeterIncome = totals.meterTotal
-                yearFixedIncome = totals.fixedTotal
-                yearMeterCancelled = totals.meterCancelledTotal
-            }
+        }
+        if (loadedDateMillis == currentDateMillis) {
+            periodStatsByTab = periodStatsByTab + (tabToLoad to loaded)
         }
     }
     
@@ -258,188 +294,88 @@ fun StatisticsScreen(navController: NavHostController) {
     val monthFormat = remember { SimpleDateFormat("MMM", Locale.getDefault()) }
     val yearFormat = remember { SimpleDateFormat("yyyy", Locale.getDefault()) }
 
-    val firstDayOfWeek = application.getFirstDayOfWeek().collectAsState(initial = Calendar.MONDAY).value
-    val (startOfWeek, endOfWeek) = com.moham.taxi.utils.DateUtils.getWeekRange(selectedDate, firstDayOfWeek)
-    val weekRangeText = "${dateFormat.format(startOfWeek)} - ${dateFormat.format(endOfWeek)}"
+    val firstDayOfWeekFlow = remember(application) { application.getFirstDayOfWeek() }
+    val firstDayOfWeek by firstDayOfWeekFlow.collectAsState(initial = Calendar.MONDAY)
 
-    val calMonth = Calendar.getInstance().apply { time = selectedDate }
-    calMonth.set(Calendar.DAY_OF_MONTH, 1)
-    val startOfMonth = calMonth.time
-    calMonth.set(Calendar.DAY_OF_MONTH, calMonth.getActualMaximum(Calendar.DAY_OF_MONTH))
-    val endOfMonth = calMonth.time
-    val monthRangeText = "${dateFormat.format(startOfMonth)} - ${dateFormat.format(endOfMonth)}"
-
-    val (startOfYear, endOfYear) = com.moham.taxi.utils.DateUtils.getYearRange(selectedDate)
-    val yearRangeText = "${dateFormat.format(startOfYear)} - ${dateFormat.format(endOfYear)}"
-
-    var lastSevenDaysIncome by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-    var lastSevenDaysExpenses by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-    var lastSevenWeeksIncome by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-    var lastSevenWeeksExpenses by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-    var lastSevenMonthsIncome by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-    var lastSevenMonthsExpenses by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-    var lastSevenYearsIncome by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-    var lastSevenYearsExpenses by remember { mutableStateOf(listOf<Pair<Date, Double>>()) }
-
-    LaunchedEffect(selectedDate) {
-        withContext(Dispatchers.IO) {
-            val incData = mutableListOf<Pair<Date, Double>>()
-            val expData = mutableListOf<Pair<Date, Double>>()
-            val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.DAY_OF_MONTH, -6) }
-            repeat(7) {
-                val d = cal.time
-                incData.add(d to taxiRideViewModel.getIncomeForDate(d))
-                expData.add(d to expenseViewModel.getExpensesTotalForDate(d))
-                cal.add(Calendar.DAY_OF_MONTH, 1)
-            }
-            lastSevenDaysIncome = incData
-            lastSevenDaysExpenses = expData
-        }
+    val weekRangeText = remember(selectedDate, firstDayOfWeek) {
+        val (startOfWeek, endOfWeek) = com.moham.taxi.utils.DateUtils.getWeekRange(selectedDate, firstDayOfWeek)
+        "${dateFormat.format(startOfWeek)} - ${dateFormat.format(endOfWeek)}"
     }
 
-    LaunchedEffect(selectedDate) {
-        withContext(Dispatchers.IO) {
-            val incData = mutableListOf<Pair<Date, Double>>()
-            val expData = mutableListOf<Pair<Date, Double>>()
-            val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.WEEK_OF_YEAR, -6) }
-            repeat(7) {
-                val d = cal.time
-                incData.add(d to taxiRideViewModel.getWeekIncomeForDate(d))
-                expData.add(d to expenseViewModel.getWeekExpensesForDate(d))
-                cal.add(Calendar.WEEK_OF_YEAR, 1)
-            }
-            lastSevenWeeksIncome = incData
-            lastSevenWeeksExpenses = expData
-        }
+    val monthRangeText = remember(selectedDate) {
+        val calMonth = Calendar.getInstance().apply { time = selectedDate }
+        calMonth.set(Calendar.DAY_OF_MONTH, 1)
+        val startOfMonth = calMonth.time
+        calMonth.set(Calendar.DAY_OF_MONTH, calMonth.getActualMaximum(Calendar.DAY_OF_MONTH))
+        val endOfMonth = calMonth.time
+        "${dateFormat.format(startOfMonth)} - ${dateFormat.format(endOfMonth)}"
     }
 
-    LaunchedEffect(selectedDate) {
-        withContext(Dispatchers.IO) {
-            val incData = mutableListOf<Pair<Date, Double>>()
-            val expData = mutableListOf<Pair<Date, Double>>()
-            val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.MONTH, -6) }
-            repeat(7) {
-                val d = cal.time
-                incData.add(d to taxiRideViewModel.getMonthIncomeForDate(d))
-                expData.add(d to expenseViewModel.getMonthExpensesForDate(d))
-                cal.add(Calendar.MONTH, 1)
-            }
-            lastSevenMonthsIncome = incData
-            lastSevenMonthsExpenses = expData
-        }
+    val yearRangeText = remember(selectedDate) {
+        val (startOfYear, endOfYear) = com.moham.taxi.utils.DateUtils.getYearRange(selectedDate)
+        "${dateFormat.format(startOfYear)} - ${dateFormat.format(endOfYear)}"
     }
 
-    LaunchedEffect(selectedDate) {
-        withContext(Dispatchers.IO) {
-            val incData = mutableListOf<Pair<Date, Double>>()
-            val expData = mutableListOf<Pair<Date, Double>>()
-            val cal = Calendar.getInstance().apply { time = selectedDate; add(Calendar.YEAR, -6) }
-            repeat(7) {
-                val d = cal.time
-                incData.add(d to taxiRideViewModel.getYearIncomeForDate(d))
-                expData.add(d to expenseViewModel.getYearExpensesForDate(d))
-                cal.add(Calendar.YEAR, 1)
-            }
-            lastSevenYearsIncome = incData
-            lastSevenYearsExpenses = expData
-        }
+    val activeStats = periodStatsByTab[selectedTab] ?: PeriodRawStats()
+    val activeTrendFormat = when (selectedTab) {
+        0 -> dayFormat
+        1 -> weekFormat
+        2 -> monthFormat
+        else -> yearFormat
+    }
+    val activeTrend = remember(activeStats.trendIncome, activeStats.trendExpenses, activeTrendFormat) {
+        buildTrendPoints(activeStats.trendIncome, activeStats.trendExpenses, activeTrendFormat)
+    }
+    val activePaymentMethods = buildPaymentMethods(
+        activeStats.paymentMethodBreakdown,
+        activeStats.appPlatformBreakdown
+    )
+    val activePlatforms = remember(activeStats.totalPlatformBreakdown, activeStats.netPlatformBreakdown) {
+        buildPlatformItems(activeStats.totalPlatformBreakdown, activeStats.netPlatformBreakdown)
+    }
+    val activeGross = remember(activeStats.totalPlatformBreakdown) {
+        activeStats.totalPlatformBreakdown.values.sum()
+    }
+    val activeCommission = (activeGross - activeStats.income).coerceAtLeast(0.0)
+
+    val periodTitle = when (selectedTab) {
+        0 -> stringResource(R.string.chart_title_day)
+        1 -> stringResource(R.string.chart_title_week)
+        2 -> stringResource(R.string.chart_title_month)
+        else -> stringResource(R.string.chart_title_year)
+    }
+    val periodRange = when (selectedTab) {
+        0 -> formattedDate
+        1 -> weekRangeText
+        2 -> monthRangeText
+        else -> yearRangeText
+    }
+    val trendTitle = when (selectedTab) {
+        0 -> stringResource(R.string.trend_daily)
+        1 -> stringResource(R.string.trend_weekly)
+        2 -> stringResource(R.string.trend_monthly)
+        else -> stringResource(R.string.trend_yearly)
     }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-
-    val dayTrend = buildTrendPoints(lastSevenDaysIncome, lastSevenDaysExpenses, dayFormat)
-    val weekTrend = buildTrendPoints(lastSevenWeeksIncome, lastSevenWeeksExpenses, weekFormat)
-    val monthTrend = buildTrendPoints(lastSevenMonthsIncome, lastSevenMonthsExpenses, monthFormat)
-    val yearTrend = buildTrendPoints(lastSevenYearsIncome, lastSevenYearsExpenses, yearFormat)
-
-    val dayGross = totalPlatformBreakdown.values.sum()
-    val weekGross = weekTotalPlatformBreakdown.values.sum()
-    val monthGross = monthTotalPlatformBreakdown.values.sum()
-    val yearGross = yearTotalPlatformBreakdown.values.sum()
-
-    val dayCommission = (dayGross - dateIncome).coerceAtLeast(0.0)
-    val weekCommission = (weekGross - weekIncome).coerceAtLeast(0.0)
-    val monthCommission = (monthGross - monthIncome).coerceAtLeast(0.0)
-    val yearCommission = (yearGross - yearIncome).coerceAtLeast(0.0)
-
-    val periodData = when (selectedTab) {
-        0 -> StatsPeriodData(
-            period = stringResource(R.string.chart_title_day),
-            range = formattedDate,
-            gross = dayGross,
-            commissions = dayCommission,
-            net = dateNet,
-            expenses = dateExpenses,
-            fuel = fuelExpenses,
-            otherExpenses = dateExpenses - fuelExpenses,
-            paymentMethods = buildPaymentMethods(paymentMethodBreakdown, appPlatformBreakdown),
-            platforms = buildPlatformItems(totalPlatformBreakdown, netPlatformBreakdown),
-            meterTotal = dateMeterIncome,
-            meterCancelledTotal = dateMeterCancelled,
-            fixedTotal = dateFixedIncome,
-            tipsTotal = dateTips,
-            tipsByMethod = tipsByMethod,
-            trend = dayTrend,
-            trendTitle = stringResource(R.string.trend_daily)
-        )
-        1 -> StatsPeriodData(
-            period = stringResource(R.string.chart_title_week),
-            range = weekRangeText,
-            gross = weekGross,
-            commissions = weekCommission,
-            net = weekNet,
-            expenses = weekExpenses,
-            fuel = weekFuelExpenses,
-            otherExpenses = weekExpenses - weekFuelExpenses,
-            paymentMethods = buildPaymentMethods(weekPaymentMethodBreakdown, weekAppPlatformBreakdown),
-            platforms = buildPlatformItems(weekTotalPlatformBreakdown, weekNetPlatformBreakdown),
-            meterTotal = weekMeterIncome,
-            meterCancelledTotal = weekMeterCancelled,
-            fixedTotal = weekFixedIncome,
-            tipsTotal = weekTips,
-            tipsByMethod = weekTipsByMethod,
-            trend = weekTrend,
-            trendTitle = stringResource(R.string.trend_weekly)
-        )
-        2 -> StatsPeriodData(
-            period = stringResource(R.string.chart_title_month),
-            range = monthRangeText,
-            gross = monthGross,
-            commissions = monthCommission,
-            net = monthNet,
-            expenses = monthExpenses,
-            fuel = monthFuelExpenses,
-            otherExpenses = monthExpenses - monthFuelExpenses,
-            paymentMethods = buildPaymentMethods(monthPaymentMethodBreakdown, monthAppPlatformBreakdown),
-            platforms = buildPlatformItems(monthTotalPlatformBreakdown, monthNetPlatformBreakdown),
-            meterTotal = monthMeterIncome,
-            meterCancelledTotal = monthMeterCancelled,
-            fixedTotal = monthFixedIncome,
-            tipsTotal = monthTips,
-            tipsByMethod = monthTipsByMethod,
-            trend = monthTrend,
-            trendTitle = stringResource(R.string.trend_monthly)
-        )
-        else -> StatsPeriodData(
-            period = stringResource(R.string.chart_title_year),
-            range = yearRangeText,
-            gross = yearGross,
-            commissions = yearCommission,
-            net = yearNet,
-            expenses = yearExpenses,
-            fuel = yearFuelExpenses,
-            otherExpenses = yearExpenses - yearFuelExpenses,
-            paymentMethods = buildPaymentMethods(yearPaymentMethodBreakdown, yearAppPlatformBreakdown),
-            platforms = buildPlatformItems(yearTotalPlatformBreakdown, yearNetPlatformBreakdown),
-            meterTotal = yearMeterIncome,
-            meterCancelledTotal = yearMeterCancelled,
-            fixedTotal = yearFixedIncome,
-            tipsTotal = yearTips,
-            tipsByMethod = yearTipsByMethod,
-            trend = yearTrend,
-            trendTitle = stringResource(R.string.trend_yearly)
-        )
-    }
+    val periodData = StatsPeriodData(
+        period = periodTitle,
+        range = periodRange,
+        gross = activeGross,
+        commissions = activeCommission,
+        net = activeStats.income,
+        expenses = activeStats.expenses,
+        fuel = activeStats.fuelExpenses,
+        otherExpenses = activeStats.expenses - activeStats.fuelExpenses,
+        paymentMethods = activePaymentMethods,
+        platforms = activePlatforms,
+        meterTotal = activeStats.meterIncome,
+        meterCancelledTotal = activeStats.meterCancelled,
+        fixedTotal = activeStats.fixedIncome,
+        tipsTotal = activeStats.tips,
+        tipsByMethod = activeStats.tipsByMethod,
+        trend = activeTrend,
+        trendTitle = trendTitle
+    )
 
     val isToday = remember(selectedDate) {
         val today = Calendar.getInstance()
@@ -626,10 +562,8 @@ fun StatisticsScreen(navController: NavHostController) {
             )
             HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
             StatsTrendChart(points = periodData.trend, title = periodData.trendTitle)
-            if (tipsEnabled) {
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                StatsTipsDetails(total = periodData.tipsTotal, byMethod = periodData.tipsByMethod)
-            }
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            StatsTipsDetails(total = periodData.tipsTotal, byMethod = periodData.tipsByMethod)
             Spacer(modifier = Modifier.height(16.dp))
         }
     }

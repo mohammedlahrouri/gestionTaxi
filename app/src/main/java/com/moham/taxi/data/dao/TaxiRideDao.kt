@@ -17,6 +17,12 @@ import com.moham.taxi.data.model.YearlySummary
 import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
+data class ServiceTypeTotalsRow(
+    val meterTotal: Double,
+    val fixedTotal: Double,
+    val meterCancelledTotal: Double
+)
+
 @Dao
 interface TaxiRideDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -75,6 +81,90 @@ interface TaxiRideDao {
 
     @Query("SELECT paymentMethod, SUM(price) as total FROM taxi_rides WHERE date BETWEEN :startDate AND :endDate AND LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada') GROUP BY paymentMethod")
     suspend fun getTotalByPaymentMethod(startDate: Date, endDate: Date): List<PaymentSummary>
+
+    @Query("""
+        SELECT method AS paymentMethod, SUM(amount) AS total
+        FROM (
+            SELECT
+                TRIM(paymentMethod) AS method,
+                CASE
+                    WHEN isSplitPayment = 1 AND splitSecondaryMethod IS NOT NULL AND TRIM(splitSecondaryMethod) != '' AND COALESCE(splitSecondaryPrice, 0.0) > 0.0
+                    THEN MAX(price - MIN(splitSecondaryPrice, price), 0.0)
+                    ELSE price
+                END AS amount
+            FROM taxi_rides
+            WHERE date BETWEEN :startDate AND :endDate
+              AND LOWER(TRIM(paymentMethod)) NOT IN ('cancelado', 'rechazado', 'cancelada')
+            UNION ALL
+            SELECT
+                TRIM(splitSecondaryMethod) AS method,
+                MIN(splitSecondaryPrice, price) AS amount
+            FROM taxi_rides
+            WHERE date BETWEEN :startDate AND :endDate
+              AND LOWER(TRIM(paymentMethod)) NOT IN ('cancelado', 'rechazado', 'cancelada')
+              AND isSplitPayment = 1
+              AND splitSecondaryMethod IS NOT NULL
+              AND TRIM(splitSecondaryMethod) != ''
+              AND COALESCE(splitSecondaryPrice, 0.0) > 0.0
+        )
+        GROUP BY method
+    """)
+    suspend fun getIncomeByPaymentMethodSplitAware(startDate: Date, endDate: Date): List<PaymentSummary>
+
+    @Query("""
+        SELECT servicePlatform, SUM(amount) AS total, COUNT(*) AS count
+        FROM (
+            SELECT
+                servicePlatform AS servicePlatform,
+                CASE
+                    WHEN isSplitPayment = 1 AND splitSecondaryMethod IS NOT NULL AND TRIM(splitSecondaryMethod) != '' AND COALESCE(splitSecondaryPrice, 0.0) > 0.0
+                    THEN MAX(price - MIN(splitSecondaryPrice, price), 0.0)
+                    ELSE price
+                END AS amount
+            FROM taxi_rides
+            WHERE date BETWEEN :startDate AND :endDate
+              AND servicePlatform IS NOT NULL AND TRIM(servicePlatform) != ''
+              AND LOWER(TRIM(paymentMethod)) NOT IN ('cancelado', 'rechazado', 'cancelada')
+              AND REPLACE(LOWER(TRIM(paymentMethod)), ' ', '') = 'viaapp'
+              AND (
+                  NOT (isSplitPayment = 1 AND splitSecondaryMethod IS NOT NULL AND TRIM(splitSecondaryMethod) != '' AND COALESCE(splitSecondaryPrice, 0.0) > 0.0)
+                  OR (price - MIN(splitSecondaryPrice, price)) > 0.0
+              )
+            UNION ALL
+            SELECT
+                servicePlatform AS servicePlatform,
+                MIN(splitSecondaryPrice, price) AS amount
+            FROM taxi_rides
+            WHERE date BETWEEN :startDate AND :endDate
+              AND servicePlatform IS NOT NULL AND TRIM(servicePlatform) != ''
+              AND LOWER(TRIM(paymentMethod)) NOT IN ('cancelado', 'rechazado', 'cancelada')
+              AND isSplitPayment = 1
+              AND splitSecondaryMethod IS NOT NULL AND TRIM(splitSecondaryMethod) != ''
+              AND COALESCE(splitSecondaryPrice, 0.0) > 0.0
+              AND REPLACE(LOWER(TRIM(splitSecondaryMethod)), ' ', '') = 'viaapp'
+              AND MIN(splitSecondaryPrice, price) > 0.0
+        )
+        GROUP BY servicePlatform
+    """)
+    suspend fun getAppIncomeByPlatformSplitAware(startDate: Date, endDate: Date): List<ServicePlatformCountSummary>
+
+    @Query("""
+        SELECT
+            COALESCE(SUM(CASE
+                WHEN serviceType = 'METER' OR (serviceType IS NULL AND tariffId IS NOT NULL)
+                THEN price ELSE 0.0 END), 0.0) AS meterTotal,
+            COALESCE(SUM(CASE
+                WHEN serviceType = 'FIXED'
+                     AND LOWER(TRIM(paymentMethod)) NOT IN ('cancelado', 'rechazado', 'cancelada')
+                THEN price ELSE 0.0 END), 0.0) AS fixedTotal,
+            COALESCE(SUM(CASE
+                WHEN (serviceType = 'METER' OR (serviceType IS NULL AND tariffId IS NOT NULL))
+                     AND LOWER(TRIM(paymentMethod)) IN ('cancelado', 'rechazado', 'cancelada')
+                THEN price ELSE 0.0 END), 0.0) AS meterCancelledTotal
+        FROM taxi_rides
+        WHERE date BETWEEN :startDate AND :endDate
+    """)
+    suspend fun getServiceTypeTotals(startDate: Date, endDate: Date): ServiceTypeTotalsRow
 
     @Query("""
         SELECT servicePlatform as servicePlatform, SUM(price) as total
