@@ -25,6 +25,7 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.GestionTaxi"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

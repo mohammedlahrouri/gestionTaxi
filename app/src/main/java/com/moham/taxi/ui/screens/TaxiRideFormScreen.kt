@@ -564,9 +564,6 @@ fun TaxiRideFormScreen(
         }
     }
 
-    val isKeyboardVisible = WindowInsets.isImeVisible
-    val bottomPadding = if (isKeyboardVisible) 24.dp else 96.dp
-
     val saveAndCameraButtons = @Composable {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -658,7 +655,18 @@ fun TaxiRideFormScreen(
 
     Scaffold(
         containerColor = CarreraColors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(CarreraColors.Background)
+                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+            ) {
+                saveAndCameraButtons()
+            }
+        }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -675,7 +683,6 @@ fun TaxiRideFormScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = bottomPadding) // Deja espacio para los botones anclados abajo
                     .verticalScroll(rememberScrollState())
                     .widthIn(max = 480.dp)
                     .pointerInput(Unit) {
@@ -1337,25 +1344,7 @@ fun TaxiRideFormScreen(
                     }
                 }
 
-                if (isKeyboardVisible) {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    saveAndCameraButtons()
-                }
-
                 Spacer(modifier = Modifier.height(24.dp))
-            }
-
-            // 9. BOTÓN GUARDAR (Anclado en la parte inferior)
-            if (!isKeyboardVisible) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(CarreraColors.Background)
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    saveAndCameraButtons()
-                }
             }
         }
     }

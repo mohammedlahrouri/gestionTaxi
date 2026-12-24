@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -340,7 +345,95 @@ fun ExpenseFormScreen(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(DarkBackground)
+                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Botón Guardar
+                    TaxiButton(
+                        text = if (isSubmitting) {
+                            stringResource(R.string.saving)
+                        } else if (expenseId > 0) {
+                            stringResource(R.string.update_expense_button)
+                        } else {
+                            stringResource(R.string.save_expense_button)
+                        },
+                        onClick = {
+                            focusManager.clearFocus()
+                            if (!isSubmitting) {
+                                saveExpense()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = !isSubmitting,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Save,
+                                contentDescription = stringResource(R.string.save),
+                                tint = Color.White
+                            )
+                        }
+                    )
+
+                    if (ticketPhotosEnabled) {
+                        Button(
+                            onClick = {
+                                focusManager.clearFocus()
+                                val file = ImageUtils.createTempImageFile(context)
+                                tempPhotoPath = file.absolutePath
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${application.packageName}.provider",
+                                    file
+                                )
+                                cameraLauncher.launch(uri)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (ticketPhotoPath != null) BlueAccent else DarkBackground.copy(alpha = 0.6f)
+                            ),
+                            modifier = Modifier.height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (ticketPhotoPath != null) Icons.Filled.CheckCircle else Icons.Filled.PhotoCamera,
+                                contentDescription = "Camera",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            focusManager.clearFocus()
+                            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+                                navController.popBackStack()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = DarkBackground.copy(alpha = 0.6f)),
+                        modifier = Modifier.height(52.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = Color.White.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -704,87 +797,7 @@ fun ExpenseFormScreen(
                 )
             }
             
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Botón Guardar
-                TaxiButton(
-                    text = if (isSubmitting) {
-                        stringResource(R.string.saving)
-                    } else if (expenseId > 0) {
-                        stringResource(R.string.update_expense_button)
-                    } else {
-                        stringResource(R.string.save_expense_button)
-                    },
-                    onClick = {
-                        focusManager.clearFocus()
-                        if (!isSubmitting) {
-                            saveExpense()
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = !isSubmitting,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Save,
-                            contentDescription = stringResource(R.string.save),
-                            tint = Color.White
-                        )
-                    }
-                )
-
-                if (ticketPhotosEnabled) {
-                    Button(
-                        onClick = {
-                            focusManager.clearFocus()
-                            val file = ImageUtils.createTempImageFile(context)
-                            tempPhotoPath = file.absolutePath
-                            val uri = FileProvider.getUriForFile(
-                                context,
-                                "${application.packageName}.provider",
-                                file
-                            )
-                            cameraLauncher.launch(uri)
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (ticketPhotoPath != null) BlueAccent else DarkBackground.copy(alpha = 0.6f)
-                        ),
-                        modifier = Modifier.height(52.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (ticketPhotoPath != null) Icons.Filled.CheckCircle else Icons.Filled.PhotoCamera,
-                            contentDescription = "Camera",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Button(
-                    onClick = { 
-                        focusManager.clearFocus()
-                        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
-                            navController.popBackStack() 
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkBackground.copy(alpha = 0.6f)),
-                    modifier = Modifier.height(52.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.close),
-                        tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
