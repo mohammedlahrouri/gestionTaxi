@@ -690,8 +690,9 @@ fun ExpenseFormScreen(
                 TaxiTextField(
                     value = amount,
                     onValueChange = { newValue ->
-                        if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                            amount = newValue
+                        val normalized = newValue.replace(',', '.')
+                        if (normalized.isEmpty() || normalized.matches(Regex("^\\d*\\.?\\d*$"))) {
+                            amount = normalized
                             amountError = false
                         }
                     },

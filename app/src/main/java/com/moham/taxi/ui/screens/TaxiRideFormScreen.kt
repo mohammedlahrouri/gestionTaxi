@@ -757,8 +757,9 @@ fun TaxiRideFormScreen(
                     label = "Precio de la carrera",
                     value = price,
                     onValueChange = { newValue ->
-                        if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                            price = newValue
+                        val normalized = newValue.replace(',', '.')
+                        if (normalized.isEmpty() || normalized.matches(Regex("^\\d*\\.?\\d*$"))) {
+                            price = normalized
                             priceError = false
                         }
                     },
@@ -1048,8 +1049,9 @@ fun TaxiRideFormScreen(
                             label = "",
                             value = splitPrimaryPriceText,
                             onValueChange = { newValue ->
-                                if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                                    splitPrimaryPriceText = newValue
+                                val normalized = newValue.replace(',', '.')
+                                if (normalized.isEmpty() || normalized.matches(Regex("^\\d*\\.?\\d*$"))) {
+                                    splitPrimaryPriceText = normalized
                                     splitError = false
                                 }
                             },
@@ -1258,8 +1260,9 @@ fun TaxiRideFormScreen(
                                 label = "",
                                 value = tip,
                                 onValueChange = { newValue ->
-                                    if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                                        tip = newValue
+                                    val normalized = newValue.replace(',', '.')
+                                    if (normalized.isEmpty() || normalized.matches(Regex("^\\d*\\.?\\d*$"))) {
+                                        tip = normalized
                                     }
                                 },
                                 placeholder = "0.00",
