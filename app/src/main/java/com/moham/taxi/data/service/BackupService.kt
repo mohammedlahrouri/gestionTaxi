@@ -47,12 +47,73 @@ class BackupService(
     private val monthYearFormat = SimpleDateFormat("MMMM_yyyy", Locale.getDefault())
     private val fileNameDateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault())
     
+    internal data class ExtractedZipBackup(
+        val isZip: Boolean,
+        val dataContent: String?,
+        val settingsContent: String?
+    )
+
     companion object {
         private const val BUFFER_SIZE = 8192 // 8KB buffer
         private const val MAX_RETRY_ATTEMPTS = 3
         private const val INITIAL_RETRY_DELAY = 100L
         private const val MAX_RETRY_DELAY = 1000L
         private const val RETRY_DELAY_FACTOR = 2.0
+
+        internal fun resolveSafeTicketFile(filesDir: File, entryName: String): File {
+            val ticketsDirCanonical = File(filesDir, "tickets").canonicalPath + File.separator
+            val outFile = File(filesDir, entryName).canonicalFile
+            if (!outFile.path.startsWith(ticketsDirCanonical)) {
+                throw SecurityException("Ruta de backup no permitida (Zip Slip): $entryName")
+            }
+            return outFile
+        }
+
+        internal fun extractBackupZip(inputStream: java.io.InputStream, filesDir: File): ExtractedZipBackup {
+            var isZip = false
+            var dataContent: String? = null
+            var settingsContent: String? = null
+
+            java.util.zip.ZipInputStream(inputStream).use { zipStream ->
+                var entry = zipStream.nextEntry
+                if (entry != null) {
+                    isZip = true
+                    while (entry != null) {
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        var count: Int
+                        if (entry.name == "data.json" || entry.name == "settings.json") {
+                            val baos = java.io.ByteArrayOutputStream()
+                            while (zipStream.read(buffer).also { count = it } != -1) {
+                                baos.write(buffer, 0, count)
+                            }
+                            val text = baos.toString(Charsets.UTF_8.name())
+                            if (entry.name == "data.json") {
+                                dataContent = text
+                            } else {
+                                settingsContent = text
+                            }
+                        } else if (entry.name.startsWith("tickets/") && !entry.isDirectory) {
+                            // Validar ruta canónica contra Zip Slip antes de escribir
+                            val outFile = resolveSafeTicketFile(filesDir, entry.name)
+                            outFile.parentFile?.mkdirs()
+                            FileOutputStream(outFile).use { fos ->
+                                while (zipStream.read(buffer).also { count = it } != -1) {
+                                    fos.write(buffer, 0, count)
+                                }
+                            }
+                        }
+                        zipStream.closeEntry()
+                        entry = zipStream.nextEntry
+                    }
+                }
+            }
+
+            return ExtractedZipBackup(
+                isZip = isZip,
+                dataContent = dataContent,
+                settingsContent = settingsContent
+            )
+        }
     }
 
     // Mecanismo de retry para operaciones críticas
@@ -151,8 +212,8 @@ class BackupService(
             
             val settingsJson = buildSettingsJson()
             
-            // Guardar el archivo de backup en formato blocal
-            val fileName = "Taxi_Backup_Mes_${monthYearFormat.format(selectedDate)}_${fileNameDateFormat.format(Date())}.blocal"
+            // Guardar el archivo de backup en formato .bl
+            val fileName = "Taxi_Backup_Mes_${monthYearFormat.format(selectedDate)}_${fileNameDateFormat.format(Date())}.bl"
             return@withContext saveZipBackupToFile(fileName, backupJson.toString(4), settingsJson.toString(4))
             
         } catch (e: Exception) {
@@ -251,8 +312,8 @@ class BackupService(
             
             val settingsJson = buildSettingsJson()
 
-            // Guardar el archivo de backup en formato blocal
-            val fileName = "Taxi_Backup_Completo_${fileNameDateFormat.format(Date())}.blocal"
+            // Guardar el archivo de backup en formato .bl
+            val fileName = "Taxi_Backup_Completo_${fileNameDateFormat.format(Date())}.bl"
             return@withContext saveZipBackupToFile(fileName, backupJson.toString(4), settingsJson.toString(4))
             
         } catch (e: Exception) {
@@ -274,40 +335,14 @@ class BackupService(
 
             try {
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    java.util.zip.ZipInputStream(inputStream).use { zipStream ->
-                        var entry = zipStream.nextEntry
-                        if (entry != null) {
-                            isZip = true
-                            while (entry != null) {
-                                val buffer = ByteArray(BUFFER_SIZE)
-                                var count: Int
-                                if (entry.name == "data.json" || entry.name == "settings.json") {
-                                    val baos = java.io.ByteArrayOutputStream()
-                                    while (zipStream.read(buffer).also { count = it } != -1) {
-                                        baos.write(buffer, 0, count)
-                                    }
-                                    val text = baos.toString(Charsets.UTF_8.name())
-                                    if (entry.name == "data.json") {
-                                        dataContent = text
-                                    } else {
-                                        settingsContent = text
-                                    }
-                                } else if (entry.name.startsWith("tickets/")) {
-                                    // Restaurar foto de ticket escribiendo bytes directamente sin pasar por String
-                                    val outFile = File(context.filesDir, entry.name)
-                                    outFile.parentFile?.mkdirs()
-                                    FileOutputStream(outFile).use { fos ->
-                                        while (zipStream.read(buffer).also { count = it } != -1) {
-                                            fos.write(buffer, 0, count)
-                                        }
-                                    }
-                                }
-                                zipStream.closeEntry()
-                                entry = zipStream.nextEntry
-                            }
-                        }
-                    }
+                    val extracted = extractBackupZip(inputStream, context.filesDir)
+                    isZip = extracted.isZip
+                    dataContent = extracted.dataContent
+                    settingsContent = extracted.settingsContent
                 }
+            } catch (e: SecurityException) {
+                android.util.Log.e("BackupService", "Backup rechazado por seguridad: ${e.message}", e)
+                return@withContext false
             } catch (e: Exception) {
                 isZip = false
             }

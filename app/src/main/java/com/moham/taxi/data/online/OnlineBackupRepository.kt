@@ -117,7 +117,7 @@ class OnlineBackupRepository(
         val (dataPayload, settingsPayload) = payloads
         val compressedPayload = zipPayload(dataPayload, settingsPayload)
         val fileMetadata = File().apply {
-            name = "${restorePrefix}${dateFormat.format(Date())}.blocal"
+            name = "${restorePrefix}${dateFormat.format(Date())}.bl"
             parents = listOf("appDataFolder")
         }
         val content = com.google.api.client.http.ByteArrayContent("application/octet-stream", compressedPayload)
@@ -552,7 +552,7 @@ class OnlineBackupRepository(
             val content = GZIPInputStream(stream).bufferedReader().use { it.readText() }
             return BackupContent(content, null, true)
         } else {
-            // Manejar como ZIP (.blocal)
+            // Manejar como ZIP (.bl / .blocal)
             var dataContent = ""
             var settingsContent = ""
             ZipInputStream(stream).use { zis ->

@@ -762,7 +762,7 @@ fun SettingsScreen(navController: NavController) {
                                         snackbarHostState.showSnackbar(context.getString(R.string.snackbar_backup_monthly_success))
                                         // Compartir el archivo de backup
                                         val monthYearFormat = SimpleDateFormat("MMMM_yyyy", Locale.getDefault())
-                                        val fileName = "Taxi_Backup_Mes_${monthYearFormat.format(selectedDate)}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.json"
+                                        val fileName = "Taxi_Backup_Mes_${monthYearFormat.format(selectedDate)}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.bl"
                                         application.backupService.shareFile(uri, fileName)
                                     } else {
                                         snackbarHostState.showSnackbar(context.getString(R.string.snackbar_backup_monthly_error))
@@ -834,7 +834,7 @@ fun SettingsScreen(navController: NavController) {
                                     if (uri != null) {
                                         snackbarHostState.showSnackbar(context.getString(R.string.snackbar_backup_full_success))
                                         // Compartir el archivo de backup
-                                        val fileName = "Taxi_Backup_Completo_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.json"
+                                        val fileName = "Taxi_Backup_Completo_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.bl"
                                         application.backupService.shareFile(uri, fileName)
                                     } else {
                                         snackbarHostState.showSnackbar(context.getString(R.string.snackbar_backup_full_error))
