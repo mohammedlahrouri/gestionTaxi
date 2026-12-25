@@ -87,6 +87,14 @@ class FirebaseSyncRepository(
                 firestoreId = uploaded.firestoreId
             ) == uploaded
         }
+
+        /**
+         * Determina si debe reintentarse la subida de una foto de ticket:
+         * solo cuando el archivo físico existe en disco pero la subida falló o hizo timeout.
+         */
+        internal fun shouldRetryTicketUpload(localFileExists: Boolean, uploadedUrl: String?): Boolean {
+            return localFileExists && uploadedUrl.isNullOrBlank()
+        }
     }
 
     /**
@@ -213,6 +221,7 @@ class FirebaseSyncRepository(
     }
 
     private data class PendingTicketUpload(
+        val localId: Long,
         val docRef: DocumentReference,
         val photoPath: String,
         val collectionName: String
@@ -222,17 +231,28 @@ class FirebaseSyncRepository(
      * Sube una lista de fotos de tickets pendientes de manera concurrente (hasta 3 conexiones simultáneas)
      * utilizando un Semaphore y coroutineScope sin bloquear la confirmación previa de los datos numéricos
      * de los viajes/gastos en Firestore. Actualiza el documento correspondiente con 'ticketUrl' al completarse.
+     *
+     * Si el archivo físico existe en disco pero falla la subida o el guardado de 'ticketUrl',
+     * revierte el registro en Room a `isSynced = false` (conservando su `firestoreId`) para reintentarlo
+     * en el siguiente ciclo de sincronización.
+     *
+     * @return true si todas las fotos existentes se subieron correctamente, false si alguna requiere reintento.
      */
     private suspend fun uploadTicketPhotosConcurrently(
         fleetId: String,
         driverId: String,
         pendingList: List<PendingTicketUpload>
-    ) = coroutineScope {
-        if (pendingList.isEmpty()) return@coroutineScope
+    ): Boolean = coroutineScope {
+        if (pendingList.isEmpty()) return@coroutineScope true
         val semaphore = Semaphore(3)
-        pendingList.map { item ->
+        val results = pendingList.map { item ->
             async {
                 semaphore.withPermit {
+                    val localFile = ImageUtils.getTicketPhotoFile(context, item.photoPath)
+                    if (localFile == null) {
+                        // Archivo ausente en disco: no reintentar para evitar bucles infinitos
+                        return@withPermit true
+                    }
                     try {
                         val ticketUrl = uploadTicketPhoto(
                             fleetId = fleetId,
@@ -241,21 +261,35 @@ class FirebaseSyncRepository(
                             docId = item.docRef.id,
                             relativePath = item.photoPath
                         )
-                        if (ticketUrl != null) {
+                        if (!shouldRetryTicketUpload(localFileExists = true, uploadedUrl = ticketUrl)) {
                             item.docRef.set(
                                 mapOf(
-                                    "ticketUrl" to ticketUrl,
+                                    "ticketUrl" to ticketUrl!!,
                                     "fleetId" to fleetId
                                 ),
                                 SetOptions.merge()
                             ).await()
+                            true
+                        } else {
+                            markRecordForPhotoRetry(item)
+                            false
                         }
                     } catch (e: Exception) {
                         e.printStackTrace()
+                        markRecordForPhotoRetry(item)
+                        false
                     }
                 }
             }
         }.awaitAll()
+        results.all { it }
+    }
+
+    private suspend fun markRecordForPhotoRetry(item: PendingTicketUpload) {
+        when (item.collectionName) {
+            "rides" -> database.taxiRideDao().updateSyncStatus(item.localId, false, item.docRef.id)
+            "expenses" -> database.expenseDao().updateSyncStatus(item.localId, false, item.docRef.id)
+        }
     }
 
     /**
@@ -347,7 +381,7 @@ class FirebaseSyncRepository(
 
                         // Las fotos se encolan para subida concurrente y no bloqueante tras el commit numérico
                         if (!ride.ticketPhotoPath.isNullOrBlank()) {
-                            pendingTickets.add(PendingTicketUpload(docRef, ride.ticketPhotoPath, "rides"))
+                            pendingTickets.add(PendingTicketUpload(ride.id, docRef, ride.ticketPhotoPath, "rides"))
                         }
 
                         val data = mutableMapOf<String, Any>(
@@ -431,7 +465,9 @@ class FirebaseSyncRepository(
 
                 // Subir fotos concurrentemente (máx. 3 conexiones simultáneas) de los documentos confirmados
                 if (confirmedTickets.isNotEmpty()) {
-                    uploadTicketPhotosConcurrently(fleetId, uid, confirmedTickets)
+                    if (!uploadTicketPhotosConcurrently(fleetId, uid, confirmedTickets)) {
+                        allOk = false
+                    }
                 }
             }
 
@@ -459,7 +495,7 @@ class FirebaseSyncRepository(
 
                         // Las fotos se encolan para subida concurrente y no bloqueante tras el commit numérico
                         if (!expense.ticketPhotoPath.isNullOrBlank()) {
-                            pendingExpenseTickets.add(PendingTicketUpload(docRef, expense.ticketPhotoPath, "expenses"))
+                            pendingExpenseTickets.add(PendingTicketUpload(expense.id, docRef, expense.ticketPhotoPath, "expenses"))
                         }
 
                         val data = mutableMapOf<String, Any>(
@@ -525,7 +561,9 @@ class FirebaseSyncRepository(
 
                 // Subir fotos concurrentemente (máx. 3 conexiones simultáneas) de los gastos confirmados
                 if (confirmedExpenseTickets.isNotEmpty()) {
-                    uploadTicketPhotosConcurrently(fleetId, uid, confirmedExpenseTickets)
+                    if (!uploadTicketPhotosConcurrently(fleetId, uid, confirmedExpenseTickets)) {
+                        allOk = false
+                    }
                 }
             }
 

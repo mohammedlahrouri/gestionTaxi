@@ -87,4 +87,12 @@ class FirebaseSyncConflictTest {
         assertFalse(FirebaseSyncRepository.isExpenseUnchangedSinceUpload(uploaded, editedDescription))
         assertFalse(FirebaseSyncRepository.isExpenseUnchangedSinceUpload(uploaded, null))
     }
+
+    @Test
+    fun shouldRetryTicketUpload_retriesOnlyWhenLocalFileExistsAndUploadFailed() {
+        assertTrue(FirebaseSyncRepository.shouldRetryTicketUpload(localFileExists = true, uploadedUrl = null))
+        assertTrue(FirebaseSyncRepository.shouldRetryTicketUpload(localFileExists = true, uploadedUrl = ""))
+        assertFalse(FirebaseSyncRepository.shouldRetryTicketUpload(localFileExists = true, uploadedUrl = "https://storage.googleapis.com/ticket.webp"))
+        assertFalse(FirebaseSyncRepository.shouldRetryTicketUpload(localFileExists = false, uploadedUrl = null))
+    }
 }
