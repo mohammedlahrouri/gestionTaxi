@@ -34,4 +34,7 @@ interface ServicePlatformDao {
 
     @Query("SELECT * FROM service_platforms")
     suspend fun getAllServicePlatformsList(): List<ServicePlatform>
+
+    @Query("DELETE FROM service_platforms")
+    suspend fun deleteAll()
 }

@@ -50,7 +50,14 @@ class BackupService(
     internal data class ExtractedZipBackup(
         val isZip: Boolean,
         val dataContent: String?,
-        val settingsContent: String?
+        val settingsContent: String?,
+        val stagedTicketsDir: File? = null
+    )
+
+    internal data class ParsedBackupData(
+        val rides: List<TaxiRide>,
+        val expenses: List<Expense>,
+        val paymentMethods: List<PaymentMethod>
     )
 
     companion object {
@@ -73,45 +80,162 @@ class BackupService(
             var isZip = false
             var dataContent: String? = null
             var settingsContent: String? = null
+            var stagingRoot: File? = null
 
-            java.util.zip.ZipInputStream(inputStream).use { zipStream ->
-                var entry = zipStream.nextEntry
-                if (entry != null) {
-                    isZip = true
-                    while (entry != null) {
-                        val buffer = ByteArray(BUFFER_SIZE)
-                        var count: Int
-                        if (entry.name == "data.json" || entry.name == "settings.json") {
-                            val baos = java.io.ByteArrayOutputStream()
-                            while (zipStream.read(buffer).also { count = it } != -1) {
-                                baos.write(buffer, 0, count)
-                            }
-                            val text = baos.toString(Charsets.UTF_8.name())
-                            if (entry.name == "data.json") {
-                                dataContent = text
-                            } else {
-                                settingsContent = text
-                            }
-                        } else if (entry.name.startsWith("tickets/") && !entry.isDirectory) {
-                            // Validar ruta canónica contra Zip Slip antes de escribir
-                            val outFile = resolveSafeTicketFile(filesDir, entry.name)
-                            outFile.parentFile?.mkdirs()
-                            FileOutputStream(outFile).use { fos ->
+            try {
+                java.util.zip.ZipInputStream(inputStream).use { zipStream ->
+                    var entry = zipStream.nextEntry
+                    if (entry != null) {
+                        isZip = true
+                        while (entry != null) {
+                            val buffer = ByteArray(BUFFER_SIZE)
+                            var count: Int
+                            if (entry.name == "data.json" || entry.name == "settings.json") {
+                                val baos = java.io.ByteArrayOutputStream()
                                 while (zipStream.read(buffer).also { count = it } != -1) {
-                                    fos.write(buffer, 0, count)
+                                    baos.write(buffer, 0, count)
+                                }
+                                val text = baos.toString(Charsets.UTF_8.name())
+                                if (entry.name == "data.json") {
+                                    dataContent = text
+                                } else {
+                                    settingsContent = text
+                                }
+                            } else if (entry.name.startsWith("tickets/") && !entry.isDirectory) {
+                                // Validar ruta canónica contra Zip Slip antes de escribir en staging
+                                resolveSafeTicketFile(filesDir, entry.name)
+                                val currentStaging = stagingRoot
+                                    ?: File(filesDir, ".tickets_staging_${java.util.UUID.randomUUID()}").also {
+                                        it.mkdirs()
+                                        stagingRoot = it
+                                    }
+                                val stagedFile = resolveSafeTicketFile(currentStaging, entry.name)
+                                stagedFile.parentFile?.mkdirs()
+                                FileOutputStream(stagedFile).use { fos ->
+                                    while (zipStream.read(buffer).also { count = it } != -1) {
+                                        fos.write(buffer, 0, count)
+                                    }
                                 }
                             }
+                            zipStream.closeEntry()
+                            entry = zipStream.nextEntry
                         }
-                        zipStream.closeEntry()
-                        entry = zipStream.nextEntry
                     }
                 }
+            } catch (e: Exception) {
+                cleanupStagingDir(stagingRoot)
+                throw e
             }
 
             return ExtractedZipBackup(
                 isZip = isZip,
                 dataContent = dataContent,
-                settingsContent = settingsContent
+                settingsContent = settingsContent,
+                stagedTicketsDir = stagingRoot
+            )
+        }
+
+        internal fun commitStagedTickets(stagedTicketsDir: File?, filesDir: File) {
+            if (stagedTicketsDir == null || !stagedTicketsDir.exists()) return
+            val stagedTickets = File(stagedTicketsDir, "tickets")
+            if (!stagedTickets.exists() || !stagedTickets.isDirectory) return
+            File(filesDir, "tickets").mkdirs()
+            stagedTickets.walkTopDown().forEach { src ->
+                if (src.isFile) {
+                    val relativePath = src.relativeTo(stagedTickets).path
+                    val dest = resolveSafeTicketFile(filesDir, "tickets/$relativePath")
+                    dest.parentFile?.mkdirs()
+                    src.copyTo(dest, overwrite = true)
+                }
+            }
+        }
+
+        internal fun cleanupStagingDir(stagedTicketsDir: File?) {
+            if (stagedTicketsDir != null && stagedTicketsDir.exists()) {
+                stagedTicketsDir.deleteRecursively()
+            }
+        }
+
+        internal fun parseBackupData(backupJson: JSONObject): ParsedBackupData {
+            val ridesArray = backupJson.getJSONArray("rides")
+            val ridesToInsert = ArrayList<TaxiRide>(ridesArray.length())
+            for (i in 0 until ridesArray.length()) {
+                val rideJson = ridesArray.getJSONObject(i)
+                val origin = if (rideJson.has("origin")) rideJson.getString("origin") else ""
+                val destination = if (rideJson.has("destination")) rideJson.getString("destination") else ""
+                val existingFirestoreId = rideJson.optString("firestore_id").takeIf { it.isNotBlank() }
+
+                ridesToInsert.add(
+                    TaxiRide(
+                        id = 0, // Siempre usar 0 para que Room asigne un nuevo ID
+                        origin = origin,
+                        destination = destination,
+                        price = rideJson.getDouble("price"),
+                        tip = rideJson.optDouble("tip", Double.NaN).takeIf { !it.isNaN() },
+                        netPrice = rideJson.optDouble("net_price", Double.NaN).takeIf { !it.isNaN() },
+                        commissionPercentAtTime = rideJson.optDouble("commission_percent_at_time", Double.NaN).takeIf { !it.isNaN() },
+                        commissionVatAtTime = rideJson.optDouble("commission_vat_at_time", Double.NaN).takeIf { !it.isNaN() },
+                        date = Date(rideJson.getLong("date")),
+                        paymentMethod = rideJson.getString("payment_method"),
+                        servicePlatform = rideJson.optString("service_platform").takeIf { it.isNotBlank() },
+                        serviceType = rideJson.optString("service_type").takeIf { it.isNotBlank() },
+                        rideTime = rideJson.optString("ride_time", "00:00"),
+                        ticketPhotoPath = rideJson.optString("ticket_photo_path").takeIf { it.isNotBlank() },
+                        realDate = if (rideJson.has("real_date")) Date(rideJson.getLong("real_date")) else Date(rideJson.getLong("date")),
+                        notes = rideJson.optString("notes").takeIf { it.isNotBlank() },
+                        isSplitPayment = rideJson.optBoolean("is_split_payment", false),
+                        splitSecondaryMethod = rideJson.optString("split_secondary_method").takeIf { it.isNotBlank() },
+                        splitSecondaryPrice = rideJson.optDouble("split_secondary_price", Double.NaN).takeIf { !it.isNaN() },
+                        isSynced = rideJson.optBoolean("is_synced", false),
+                        firestoreId = existingFirestoreId ?: java.util.UUID.randomUUID().toString()
+                    )
+                )
+            }
+
+            val expensesArray = backupJson.getJSONArray("expenses")
+            val expensesToInsert = ArrayList<Expense>(expensesArray.length())
+            for (i in 0 until expensesArray.length()) {
+                val expenseJson = expensesArray.getJSONObject(i)
+                val existingFirestoreId = expenseJson.optString("firestore_id").takeIf { it.isNotBlank() }
+
+                expensesToInsert.add(
+                    Expense(
+                        id = 0, // Siempre usar 0 para que Room asigne un nuevo ID
+                        amount = expenseJson.getDouble("amount"),
+                        date = Date(expenseJson.getLong("date")),
+                        type = ExpenseType.valueOf(expenseJson.getString("type")),
+                        description = expenseJson.optString("description"),
+                        maintenanceKilometers = if (expenseJson.has("maintenance_kilometers")) expenseJson.getInt("maintenance_kilometers") else null,
+                        maintenanceDetails = expenseJson.optString("maintenance_details").takeIf { it.isNotBlank() },
+                        ticketPhotoPath = expenseJson.optString("ticket_photo_path").takeIf { it.isNotBlank() },
+                        realDate = if (expenseJson.has("real_date")) Date(expenseJson.getLong("real_date")) else Date(expenseJson.getLong("date")),
+                        isSynced = expenseJson.optBoolean("is_synced", false),
+                        firestoreId = existingFirestoreId ?: java.util.UUID.randomUUID().toString()
+                    )
+                )
+            }
+
+            val paymentMethodsToInsert = ArrayList<PaymentMethod>()
+            val paymentMethodsArray = backupJson.optJSONArray("payment_methods")
+            if (paymentMethodsArray != null) {
+                for (i in 0 until paymentMethodsArray.length()) {
+                    val methodJson = paymentMethodsArray.getJSONObject(i)
+                    val methodName = methodJson.getString("name")
+                    val policy = methodJson.optString("ticketPhotoPolicy", PaymentMethod.POLICY_OPTIONAL)
+                    paymentMethodsToInsert.add(
+                        PaymentMethod(
+                            id = 0,
+                            name = methodName,
+                            ticketPhotoPolicy = policy
+                        )
+                    )
+                }
+            }
+
+            return ParsedBackupData(
+                rides = ridesToInsert,
+                expenses = expensesToInsert,
+                paymentMethods = paymentMethodsToInsert
             )
         }
     }
@@ -328,6 +452,7 @@ class BackupService(
      * @return true si la restauración fue exitosa, false en caso contrario
      */
     suspend fun restoreBackup(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        var stagedTicketsDir: File? = null
         try {
             var isZip = false
             var dataContent: String? = null
@@ -339,6 +464,7 @@ class BackupService(
                     isZip = extracted.isZip
                     dataContent = extracted.dataContent
                     settingsContent = extracted.settingsContent
+                    stagedTicketsDir = extracted.stagedTicketsDir
                 }
             } catch (e: SecurityException) {
                 android.util.Log.e("BackupService", "Backup rechazado por seguridad: ${e.message}", e)
@@ -359,11 +485,11 @@ class BackupService(
                     else -> false
                 }
                 
-                if (restoredData && settingsJson != null) {
-                    restoreSettingsFromBackup(settingsJson)
-                }
-                
                 if (restoredData) {
+                    commitStagedTickets(stagedTicketsDir, context.filesDir)
+                    if (settingsJson != null) {
+                        restoreSettingsFromBackup(settingsJson)
+                    }
                     val app = context.applicationContext as com.moham.taxi.GestionTaxiApplication
                     app.setHasCompletedOnboarding(true)
                     app.setFirstRunCompleted()
@@ -402,25 +528,28 @@ class BackupService(
         } catch (e: Exception) {
             android.util.Log.e("BackupService", "Error al restaurar backup: ${e.message}", e)
             false
+        } finally {
+            cleanupStagingDir(stagedTicketsDir)
         }
     }
     
     /**
-     * Restaura un backup mensual
+     * Restaura un backup mensual de forma atómica (parsea en memoria antes de tocar Room)
      */
     private suspend fun restoreMonthlyBackup(backupJson: JSONObject): Boolean {
         return try {
             val startOfMonth = Date(backupJson.getLong("month_start"))
             val endOfMonth = Date(backupJson.getLong("month_end"))
+            val parsed = parseBackupData(backupJson)
             
             withContext(Dispatchers.IO) {
                 retryIO {
-                    // Eliminar registros existentes en el rango de fechas
-                    taxiRideRepository.deleteTaxiRidesByDateRange(startOfMonth, endOfMonth)
-                    expenseRepository.deleteExpensesByDateRange(startOfMonth, endOfMonth)
-                    
-                    // Restaurar los datos desde el backup
-                    restoreDataFromBackup(backupJson)
+                    database.withTransaction {
+                        database.taxiRideDao().deleteByDateRange(startOfMonth, endOfMonth)
+                        database.expenseDao().deleteByDateRange(startOfMonth, endOfMonth)
+                        insertParsedBackupDataInTransaction(parsed)
+                    }
+                    onRestoreTransactionCommitted()
                 }
             }
             true
@@ -431,19 +560,26 @@ class BackupService(
     }
     
     /**
-     * Restaura un backup completo de la aplicación
+     * Restaura un backup completo de forma atómica sin borrar tablas no respaldadas
+     * (preserva tariffs, surcharges y pending_deletions)
      */
     private suspend fun restoreFullBackup(backupJson: JSONObject): Boolean {
         return try {
+            val parsed = parseBackupData(backupJson)
+            val hasPaymentMethods = backupJson.optJSONArray("payment_methods") != null
+            
             withContext(Dispatchers.IO) {
                 retryIO {
-                    // Eliminar todos los registros
-                    database.runInTransaction {
-                        database.clearAllTables()
+                    database.withTransaction {
+                        database.taxiRideDao().deleteAll()
+                        database.expenseDao().deleteAll()
+                        if (hasPaymentMethods) {
+                            database.platformPaymentMethodDao().deleteAll()
+                            database.paymentMethodDao().deleteAll()
+                        }
+                        insertParsedBackupDataInTransaction(parsed)
                     }
-                    
-                    // Restaurar los datos desde el backup
-                    restoreDataFromBackup(backupJson)
+                    onRestoreTransactionCommitted()
                 }
             }
             true
@@ -452,106 +588,29 @@ class BackupService(
             false
         }
     }
-    
-    /**
-     * Restaura los datos desde un objeto JSON de backup
-     */
-    private suspend fun restoreDataFromBackup(backupJson: JSONObject) {
-        // Parsear carreras en lote
-        val ridesArray = backupJson.getJSONArray("rides")
-        val ridesToInsert = ArrayList<TaxiRide>(ridesArray.length())
-        for (i in 0 until ridesArray.length()) {
-            val rideJson = ridesArray.getJSONObject(i)
-            val origin = if (rideJson.has("origin")) rideJson.getString("origin") else ""
-            val destination = if (rideJson.has("destination")) rideJson.getString("destination") else ""
-            val existingFirestoreId = rideJson.optString("firestore_id").takeIf { it.isNotBlank() }
 
-            ridesToInsert.add(
-                TaxiRide(
-                    id = 0, // Siempre usar 0 para que Room asigne un nuevo ID
-                    origin = origin,
-                    destination = destination,
-                    price = rideJson.getDouble("price"),
-                    tip = rideJson.optDouble("tip", Double.NaN).takeIf { !it.isNaN() },
-                    netPrice = rideJson.optDouble("net_price", Double.NaN).takeIf { !it.isNaN() },
-                    commissionPercentAtTime = rideJson.optDouble("commission_percent_at_time", Double.NaN).takeIf { !it.isNaN() },
-                    commissionVatAtTime = rideJson.optDouble("commission_vat_at_time", Double.NaN).takeIf { !it.isNaN() },
-                    date = Date(rideJson.getLong("date")),
-                    paymentMethod = rideJson.getString("payment_method"),
-                    servicePlatform = rideJson.optString("service_platform").takeIf { it.isNotBlank() },
-                    serviceType = rideJson.optString("service_type").takeIf { it.isNotBlank() },
-                    rideTime = rideJson.optString("ride_time", "00:00"),
-                    ticketPhotoPath = rideJson.optString("ticket_photo_path").takeIf { it.isNotBlank() },
-                    realDate = if (rideJson.has("real_date")) Date(rideJson.getLong("real_date")) else Date(rideJson.getLong("date")),
-                    notes = rideJson.optString("notes").takeIf { it.isNotBlank() },
-                    isSplitPayment = rideJson.optBoolean("is_split_payment", false),
-                    splitSecondaryMethod = rideJson.optString("split_secondary_method").takeIf { it.isNotBlank() },
-                    splitSecondaryPrice = rideJson.optDouble("split_secondary_price", Double.NaN).takeIf { !it.isNaN() },
-                    isSynced = rideJson.optBoolean("is_synced", false),
-                    firestoreId = existingFirestoreId ?: java.util.UUID.randomUUID().toString()
-                )
-            )
+    private suspend fun insertParsedBackupDataInTransaction(parsed: ParsedBackupData) {
+        if (parsed.rides.isNotEmpty()) {
+            database.taxiRideDao().insertAll(parsed.rides)
+        }
+        if (parsed.expenses.isNotEmpty()) {
+            database.expenseDao().insertAll(parsed.expenses)
         }
 
-        // Parsear gastos en lote
-        val expensesArray = backupJson.getJSONArray("expenses")
-        val expensesToInsert = ArrayList<Expense>(expensesArray.length())
-        for (i in 0 until expensesArray.length()) {
-            val expenseJson = expensesArray.getJSONObject(i)
-            val existingFirestoreId = expenseJson.optString("firestore_id").takeIf { it.isNotBlank() }
+        if (parsed.paymentMethods.isNotEmpty()) {
+            val existingMethodNames = database.paymentMethodDao().getAllPaymentMethodsList()
+                .map { it.name }
+                .toMutableSet()
 
-            expensesToInsert.add(
-                Expense(
-                    id = 0, // Siempre usar 0 para que Room asigne un nuevo ID
-                    amount = expenseJson.getDouble("amount"),
-                    date = Date(expenseJson.getLong("date")),
-                    type = ExpenseType.valueOf(expenseJson.getString("type")),
-                    description = expenseJson.optString("description"),
-                    maintenanceKilometers = if (expenseJson.has("maintenance_kilometers")) expenseJson.getInt("maintenance_kilometers") else null,
-                    maintenanceDetails = expenseJson.optString("maintenance_details").takeIf { it.isNotBlank() },
-                    ticketPhotoPath = expenseJson.optString("ticket_photo_path").takeIf { it.isNotBlank() },
-                    realDate = if (expenseJson.has("real_date")) Date(expenseJson.getLong("real_date")) else Date(expenseJson.getLong("date")),
-                    isSynced = expenseJson.optBoolean("is_synced", false),
-                    firestoreId = existingFirestoreId ?: java.util.UUID.randomUUID().toString()
-                )
-            )
-        }
-
-        // Insertar todo en una única transacción de Room sin disparar syncs individuales por fila
-        database.withTransaction {
-            if (ridesToInsert.isNotEmpty()) {
-                database.taxiRideDao().insertAll(ridesToInsert)
-            }
-            if (expensesToInsert.isNotEmpty()) {
-                database.expenseDao().insertAll(expensesToInsert)
-            }
-
-            // Restaurar métodos de pago si no existen
-            val paymentMethodsArray = backupJson.optJSONArray("payment_methods")
-            if (paymentMethodsArray != null) {
-                val existingMethodNames = database.paymentMethodDao().getAllPaymentMethods().first()
-                    .map { it.name }
-                    .toMutableSet()
-
-                for (i in 0 until paymentMethodsArray.length()) {
-                    val methodJson = paymentMethodsArray.getJSONObject(i)
-                    val methodName = methodJson.getString("name")
-                    val policy = methodJson.optString("ticketPhotoPolicy", PaymentMethod.POLICY_OPTIONAL)
-
-                    if (existingMethodNames.add(methodName)) {
-                        database.paymentMethodDao().insert(
-                            PaymentMethod(
-                                id = 0,
-                                name = methodName,
-                                ticketPhotoPolicy = policy
-                            )
-                        )
-                    }
+            for (method in parsed.paymentMethods) {
+                if (existingMethodNames.add(method.name)) {
+                    database.paymentMethodDao().insert(method)
                 }
             }
         }
+    }
 
-        // Invalidar cachés en memoria y disparar un único ciclo de sincronización al finalizar
+    private suspend fun onRestoreTransactionCommitted() {
         taxiRideRepository.clearMemoryCaches()
         expenseRepository.clearMemoryCaches()
         val app = context.applicationContext as com.moham.taxi.GestionTaxiApplication

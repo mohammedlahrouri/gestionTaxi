@@ -47,4 +47,7 @@ interface PaymentMethodDao {
 
     @Query("SELECT * FROM payment_methods")
     suspend fun getAllPaymentMethodsList(): List<PaymentMethod>
+
+    @Query("DELETE FROM payment_methods")
+    suspend fun deleteAll()
 }

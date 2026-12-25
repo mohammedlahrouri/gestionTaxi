@@ -328,6 +328,9 @@ interface TaxiRideDao {
     @Query("DELETE FROM taxi_rides WHERE id IN (:ids)")
     suspend fun deleteTaxiRidesByIds(ids: List<Long>): Int
 
+    @Query("DELETE FROM taxi_rides")
+    suspend fun deleteAll()
+
     @Query("""
         SELECT * FROM taxi_rides
         WHERE date BETWEEN :minDate AND :maxDate

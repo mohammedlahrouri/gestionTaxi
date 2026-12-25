@@ -132,6 +132,9 @@ interface ExpenseDao {
     @Query("DELETE FROM expenses WHERE id IN (:ids)")
     suspend fun deleteExpensesByIds(ids: List<Long>): Int
 
+    @Query("DELETE FROM expenses")
+    suspend fun deleteAll()
+
     @Query("""
         SELECT * FROM expenses
         WHERE date BETWEEN :minDate AND :maxDate

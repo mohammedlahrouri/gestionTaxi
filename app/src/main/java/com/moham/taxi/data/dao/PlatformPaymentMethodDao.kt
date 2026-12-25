@@ -32,6 +32,9 @@ interface PlatformPaymentMethodDao {
     @Query("DELETE FROM platform_payment_methods WHERE platformId = :platformId")
     suspend fun deleteForPlatform(platformId: Long)
 
+    @Query("DELETE FROM platform_payment_methods")
+    suspend fun deleteAll()
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(refs: List<PlatformPaymentMethodCrossRef>)
 

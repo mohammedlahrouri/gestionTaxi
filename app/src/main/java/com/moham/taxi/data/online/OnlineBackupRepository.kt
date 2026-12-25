@@ -340,57 +340,149 @@ class OnlineBackupRepository(
     }
 
     private suspend fun applyRestorePayload(dataJsonString: String, settingsJsonString: String?) {
+        // Parsear y validar todo en memoria antes de abrir la transacción en Room
         val dataObj = org.json.JSONObject(dataJsonString)
         val settingsObjWrapper = settingsJsonString?.let { org.json.JSONObject(it) }
-        
-        val rides = dataObj.optJSONArray("rides") ?: org.json.JSONArray()
-        val expenses = dataObj.optJSONArray("expenses") ?: org.json.JSONArray()
-        
+
+        val paymentMethodsJson = settingsObjWrapper?.optJSONArray("payment_methods")
+            ?: dataObj.optJSONArray("payment_methods")
+        val parsedPaymentMethods = mutableListOf<PaymentMethod>()
+        if (paymentMethodsJson != null) {
+            for (i in 0 until paymentMethodsJson.length()) {
+                val m = paymentMethodsJson.getJSONObject(i)
+                parsedPaymentMethods.add(
+                    PaymentMethod(
+                        name = m.getString("name"),
+                        ticketPhotoPolicy = m.optString("ticketPhotoPolicy", PaymentMethod.POLICY_OPTIONAL)
+                    )
+                )
+            }
+        }
+
+        val servicePlatformsJson = settingsObjWrapper?.optJSONArray("service_platforms")
+            ?: dataObj.optJSONArray("service_platforms")
+        val parsedPlatforms = mutableListOf<ServicePlatform>()
+        if (servicePlatformsJson != null) {
+            for (i in 0 until servicePlatformsJson.length()) {
+                val p = servicePlatformsJson.getJSONObject(i)
+                val commissionPercentage = if (p.has("commission_percentage")) {
+                    p.optDouble("commission_percentage", Double.NaN).takeIf { !it.isNaN() }
+                } else null
+                val commissionVat = if (p.has("commission_vat")) {
+                    p.optDouble("commission_vat", Double.NaN).takeIf { !it.isNaN() }
+                } else null
+                parsedPlatforms.add(
+                    ServicePlatform(
+                        name = p.getString("name"),
+                        commissionPercentage = commissionPercentage,
+                        commissionVat = commissionVat
+                    )
+                )
+            }
+        }
+
+        val ridesJson = dataObj.optJSONArray("rides") ?: org.json.JSONArray()
+        val parsedRides = ArrayList<TaxiRide>(ridesJson.length())
+        for (i in 0 until ridesJson.length()) {
+            val r = ridesJson.getJSONObject(i)
+            val date = Date(r.getLong("date"))
+            val realDate = if (r.has("real_date")) Date(r.getLong("real_date")) else date
+            parsedRides.add(
+                TaxiRide(
+                    id = 0,
+                    origin = r.optString("origin"),
+                    destination = r.optString("destination"),
+                    price = r.getDouble("price"),
+                    tip = r.optDouble("tip", Double.NaN).takeIf { !it.isNaN() },
+                    paymentMethod = r.getString("payment_method"),
+                    date = date,
+                    serviceType = r.optString("service_type", TaxiRide.SERVICE_TYPE_METER),
+                    servicePlatform = r.optString("service_platform", "Directo"),
+                    rideTime = r.optString("ride_time", "00:00"),
+                    netPrice = r.optDouble("net_price", Double.NaN).takeIf { !it.isNaN() },
+                    commissionPercentAtTime = r.optDouble("commission_percent_at_time", Double.NaN).takeIf { !it.isNaN() },
+                    commissionVatAtTime = r.optDouble("commission_vat_at_time", Double.NaN).takeIf { !it.isNaN() },
+                    realDate = realDate,
+                    notes = r.optString("notes").takeIf { it.isNotBlank() },
+                    isSplitPayment = r.optBoolean("is_split_payment", false),
+                    splitSecondaryMethod = r.optString("split_secondary_method").takeIf { it.isNotBlank() },
+                    splitSecondaryPrice = r.optDouble("split_secondary_price", Double.NaN).takeIf { !it.isNaN() },
+                    ticketPhotoPath = r.optString("ticket_photo_path").takeIf { it.isNotBlank() },
+                    isSynced = r.optBoolean("is_synced", false),
+                    firestoreId = r.optString("firestore_id").takeIf { it.isNotBlank() }
+                )
+            )
+        }
+
+        val expensesJson = dataObj.optJSONArray("expenses") ?: org.json.JSONArray()
+        val parsedExpenses = ArrayList<Expense>(expensesJson.length())
+        for (i in 0 until expensesJson.length()) {
+            val e = expensesJson.getJSONObject(i)
+            val date = Date(e.getLong("date"))
+            val realDate = if (e.has("real_date")) Date(e.getLong("real_date")) else date
+            val maintenanceKilometers = if (e.has("maintenance_kilometers") && !e.isNull("maintenance_kilometers")) {
+                e.getInt("maintenance_kilometers")
+            } else {
+                null
+            }
+            parsedExpenses.add(
+                Expense(
+                    id = 0,
+                    type = com.moham.taxi.data.model.ExpenseType.valueOf(e.getString("type")),
+                    description = e.optString("description", "").ifBlank { null },
+                    maintenanceKilometers = maintenanceKilometers,
+                    maintenanceDetails = e.optString("maintenance_details", "").ifBlank { null },
+                    amount = e.getDouble("amount"),
+                    date = date,
+                    realDate = realDate,
+                    ticketPhotoPath = e.optString("ticket_photo_path").takeIf { it.isNotBlank() },
+                    isSynced = e.optBoolean("is_synced", false),
+                    firestoreId = e.optString("firestore_id").takeIf { it.isNotBlank() }
+                )
+            )
+        }
+
         val app = context.applicationContext as GestionTaxiApplication
         withContext(Dispatchers.IO) {
             database.withTransaction {
-                database.clearAllTables()
-                
-                // Los metodos de pago y plataformas pueden venir en dataObj (legacy) o settingsObj (nuevo formato)
-                val paymentMethods = settingsObjWrapper?.optJSONArray("payment_methods") ?: dataObj.optJSONArray("payment_methods")
-                if (paymentMethods != null) {
-                    for (i in 0 until paymentMethods.length()) {
-                        val m = paymentMethods.getJSONObject(i)
-                        val name = m.getString("name")
-                        val policy = m.optString("ticketPhotoPolicy", PaymentMethod.POLICY_OPTIONAL)
-                        val existing = database.paymentMethodDao().getPaymentMethodByName(name)
-                        if (existing == null) {
-                            database.paymentMethodDao().insert(PaymentMethod(name = name, ticketPhotoPolicy = policy))
-                        } else {
-                            database.paymentMethodDao().update(existing.copy(ticketPhotoPolicy = policy))
-                        }
+                // Borrar únicamente las tablas presentes en el payload, preservando
+                // tariffs, surcharges, ride_surcharge_cross_ref y pending_deletions
+                database.taxiRideDao().deleteAll()
+                database.expenseDao().deleteAll()
+                if (paymentMethodsJson != null || servicePlatformsJson != null) {
+                    database.platformPaymentMethodDao().deleteAll()
+                }
+                if (paymentMethodsJson != null) {
+                    database.paymentMethodDao().deleteAll()
+                }
+                if (servicePlatformsJson != null) {
+                    database.servicePlatformDao().deleteAll()
+                }
+
+                for (method in parsedPaymentMethods) {
+                    val existing = database.paymentMethodDao().getPaymentMethodByName(method.name)
+                    if (existing == null) {
+                        database.paymentMethodDao().insert(method)
+                    } else {
+                        database.paymentMethodDao().update(existing.copy(ticketPhotoPolicy = method.ticketPhotoPolicy))
                     }
                 }
-                val servicePlatforms = settingsObjWrapper?.optJSONArray("service_platforms") ?: dataObj.optJSONArray("service_platforms")
-                if (servicePlatforms != null) {
-                    for (i in 0 until servicePlatforms.length()) {
-                        val p = servicePlatforms.getJSONObject(i)
-                        val name = p.getString("name")
-                        val commissionPercentage = if (p.has("commission_percentage")) p.optDouble("commission_percentage", Double.NaN).takeIf { !it.isNaN() } else null
-                        val commissionVat = if (p.has("commission_vat")) p.optDouble("commission_vat", Double.NaN).takeIf { !it.isNaN() } else null
-                        val exists = database.servicePlatformDao().servicePlatformExists(name)
-                        if (!exists) {
-                            database.servicePlatformDao().insert(ServicePlatform(name = name, commissionPercentage = commissionPercentage, commissionVat = commissionVat))
-                        } else if (commissionPercentage != null || commissionVat != null) {
-                            val existing = database.servicePlatformDao().getServicePlatformByName(name)
-                            if (existing != null) {
-                                val updated = existing.copy(
-                                    commissionPercentage = commissionPercentage ?: existing.commissionPercentage,
-                                    commissionVat = commissionVat ?: existing.commissionVat
-                                )
-                                database.servicePlatformDao().update(updated)
-                            }
-                        }
+                for (platform in parsedPlatforms) {
+                    val existing = database.servicePlatformDao().getServicePlatformByName(platform.name)
+                    if (existing == null) {
+                        database.servicePlatformDao().insert(platform)
+                    } else if (platform.commissionPercentage != null || platform.commissionVat != null) {
+                        database.servicePlatformDao().update(
+                            existing.copy(
+                                commissionPercentage = platform.commissionPercentage ?: existing.commissionPercentage,
+                                commissionVat = platform.commissionVat ?: existing.commissionVat
+                            )
+                        )
                     }
                 }
 
-                val methods = database.paymentMethodDao().getAllPaymentMethods().first()
-                val platforms = database.servicePlatformDao().getAllServicePlatforms().first()
+                val methods = database.paymentMethodDao().getAllPaymentMethodsList()
+                val platforms = database.servicePlatformDao().getAllServicePlatformsList()
                 database.platformPaymentMethodDao().insertAll(
                     platforms.flatMap { platform ->
                         methods.map { method ->
@@ -398,90 +490,11 @@ class OnlineBackupRepository(
                         }
                     }
                 )
-                for (i in 0 until rides.length()) {
-                    val r = rides.getJSONObject(i)
-                    val origin = r.optString("origin")
-                    val destination = r.optString("destination")
-                    val price = r.getDouble("price")
-                    val tip = r.optDouble("tip", Double.NaN).takeIf { !it.isNaN() }
-                    val paymentMethod = r.getString("payment_method")
-                    val date = Date(r.getLong("date"))
-                    val realDate = if (r.has("real_date")) Date(r.getLong("real_date")) else date
-                    val serviceType = r.optString("service_type", TaxiRide.SERVICE_TYPE_METER)
-                    val servicePlatform = r.optString("service_platform", "Directo")
-                    val rideTime = r.optString("ride_time", "00:00")
-                    val exists = database.taxiRideDao().taxiRideExists(
-                        date = date,
-                        price = price,
-                        tip = tip,
-                        paymentMethod = paymentMethod,
-                        origin = origin,
-                        destination = destination,
-                        serviceType = serviceType,
-                        servicePlatform = servicePlatform,
-                        rideTime = rideTime
-                    )
-                    if (!exists) {
-                        val ride = TaxiRide(
-                            id = 0,
-                            origin = origin,
-                            destination = destination,
-                            price = price,
-                            tip = tip,
-                            paymentMethod = paymentMethod,
-                            date = date,
-                            serviceType = serviceType,
-                            servicePlatform = servicePlatform,
-                            rideTime = rideTime,
-                            netPrice = r.optDouble("net_price", Double.NaN).takeIf { !it.isNaN() },
-                            commissionPercentAtTime = r.optDouble("commission_percent_at_time", Double.NaN).takeIf { !it.isNaN() },
-                            commissionVatAtTime = r.optDouble("commission_vat_at_time", Double.NaN).takeIf { !it.isNaN() },
-                            realDate = realDate,
-                            notes = r.optString("notes").takeIf { it.isNotBlank() },
-                            isSplitPayment = r.optBoolean("is_split_payment", false),
-                            splitSecondaryMethod = r.optString("split_secondary_method").takeIf { it.isNotBlank() },
-                            splitSecondaryPrice = r.optDouble("split_secondary_price", Double.NaN).takeIf { !it.isNaN() },
-                            ticketPhotoPath = r.optString("ticket_photo_path").takeIf { it.isNotBlank() },
-                            isSynced = r.optBoolean("is_synced", false),
-                            firestoreId = r.optString("firestore_id").takeIf { it.isNotBlank() }
-                        )
-                        database.taxiRideDao().insert(ride)
-                    }
+                if (parsedRides.isNotEmpty()) {
+                    database.taxiRideDao().insertAll(parsedRides)
                 }
-                for (i in 0 until expenses.length()) {
-                    val e = expenses.getJSONObject(i)
-                    val amount = e.getDouble("amount")
-                    val date = Date(e.getLong("date"))
-                    val realDate = if (e.has("real_date")) Date(e.getLong("real_date")) else date
-                    val type = com.moham.taxi.data.model.ExpenseType.valueOf(e.getString("type"))
-                    val description = e.optString("description", "").ifBlank { null }
-                    val maintenanceKilometers = if (e.has("maintenance_kilometers") && !e.isNull("maintenance_kilometers")) {
-                        e.getInt("maintenance_kilometers")
-                    } else {
-                        null
-                    }
-                    val maintenanceDetails = e.optString("maintenance_details", "").ifBlank { null }
-                    val exists = database.expenseDao().expenseExists(
-                        date = date,
-                        amount = amount,
-                        type = type,
-                        description = description
-                    )
-                    if (!exists) {
-                        val expense = Expense(
-                            id = 0,
-                            type = type,
-                            description = description,
-                            maintenanceKilometers = maintenanceKilometers,
-                            maintenanceDetails = maintenanceDetails,
-                            amount = amount,
-                            date = date,
-                            realDate = realDate,
-                            isSynced = e.optBoolean("is_synced", false),
-                            firestoreId = e.optString("firestore_id").takeIf { it.isNotBlank() }
-                        )
-                        database.expenseDao().insert(expense)
-                    }
+                if (parsedExpenses.isNotEmpty()) {
+                    database.expenseDao().insertAll(parsedExpenses)
                 }
             }
             val settings = settingsObjWrapper?.optJSONObject("app_settings") ?: dataObj.optJSONObject("settings")
