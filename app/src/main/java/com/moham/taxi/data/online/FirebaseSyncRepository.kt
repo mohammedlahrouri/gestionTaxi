@@ -63,6 +63,56 @@ class FirebaseSyncRepository(
     private val syncMutex = Mutex()
     private var driverProfileListenerRegistration: ListenerRegistration? = null
 
+    companion object {
+        /**
+         * Comprueba si una carrera en Room sigue idéntica al snapshot subido a Firestore,
+         * ignorando los metadatos de sincronización (`isSynced`, `firestoreId`).
+         */
+        internal fun isRideUnchangedSinceUpload(uploaded: TaxiRide, current: TaxiRide?): Boolean {
+            if (current == null) return false
+            return current.copy(
+                isSynced = uploaded.isSynced,
+                firestoreId = uploaded.firestoreId
+            ) == uploaded
+        }
+
+        /**
+         * Comprueba si un gasto en Room sigue idéntico al snapshot subido a Firestore,
+         * ignorando los metadatos de sincronización (`isSynced`, `firestoreId`).
+         */
+        internal fun isExpenseUnchangedSinceUpload(uploaded: Expense, current: Expense?): Boolean {
+            if (current == null) return false
+            return current.copy(
+                isSynced = uploaded.isSynced,
+                firestoreId = uploaded.firestoreId
+            ) == uploaded
+        }
+    }
+
+    /**
+     * Marca una carrera como sincronizada únicamente si no fue editada mientras la subida estaba en vuelo.
+     * Si cambió concurrentemente, preserva `isSynced = false` pero guarda `firestoreId` para evitar duplicados.
+     * @return true si hubo edición concurrente y conviene re-programar sincronización.
+     */
+    private suspend fun markRideSyncedIfUnchanged(uploaded: TaxiRide, firestoreId: String): Boolean {
+        val current = database.taxiRideDao().getTaxiRideById(uploaded.id) ?: return false
+        val unchanged = isRideUnchangedSinceUpload(uploaded, current)
+        database.taxiRideDao().updateSyncStatus(uploaded.id, unchanged, firestoreId)
+        return !unchanged
+    }
+
+    /**
+     * Marca un gasto como sincronizado únicamente si no fue editado mientras la subida estaba en vuelo.
+     * Si cambió concurrentemente, preserva `isSynced = false` pero guarda `firestoreId` para evitar duplicados.
+     * @return true si hubo edición concurrente y conviene re-programar sincronización.
+     */
+    private suspend fun markExpenseSyncedIfUnchanged(uploaded: Expense, firestoreId: String): Boolean {
+        val current = database.expenseDao().getExpenseById(uploaded.id) ?: return false
+        val unchanged = isExpenseUnchangedSinceUpload(uploaded, current)
+        database.expenseDao().updateSyncStatus(uploaded.id, unchanged, firestoreId)
+        return !unchanged
+    }
+
     /**
      * Inicia la escucha en tiempo real del documento propio del conductor en Firestore (drivers/{uid}).
      * Si el gestor de la flota expulsa al conductor (borrando el documento, cambiando fleetId o pasando a desvinculado),
@@ -272,9 +322,11 @@ class FirebaseSyncRepository(
             }
 
             // Sincronizar carreras en lotes resilientes de 50 con fallback unitario
+            var hasConcurrentEdits = false
+
             for (chunk in unsyncedRides.chunked(50)) {
                 val batch = firestore.batch()
-                val syncedRidesList = mutableListOf<Triple<Long, DocumentReference, Map<String, Any>>>()
+                val syncedRidesList = mutableListOf<Triple<TaxiRide, DocumentReference, Map<String, Any>>>()
                 val pendingTickets = mutableListOf<PendingTicketUpload>()
 
                 for (ride in chunk) {
@@ -330,7 +382,7 @@ class FirebaseSyncRepository(
                         ride.workingDate?.let { data["workingDate"] = Timestamp(it) }
 
                         batch.set(docRef, data, SetOptions.merge())
-                        syncedRidesList.add(Triple(ride.id, docRef, data))
+                        syncedRidesList.add(Triple(ride, docRef, data))
                     } catch (e: Exception) {
                         e.printStackTrace()
                         allOk = false
@@ -343,8 +395,10 @@ class FirebaseSyncRepository(
                     try {
                         batch.commit().await()
                         database.withTransaction {
-                            for ((rideId, docRef, _) in syncedRidesList) {
-                                database.taxiRideDao().updateSyncStatus(rideId, true, docRef.id)
+                            for ((uploadedRide, docRef, _) in syncedRidesList) {
+                                if (markRideSyncedIfUnchanged(uploadedRide, docRef.id)) {
+                                    hasConcurrentEdits = true
+                                }
                             }
                         }
                         confirmedTickets.addAll(pendingTickets)
@@ -355,10 +409,14 @@ class FirebaseSyncRepository(
                             allOk = false
                         } else {
                             // Fallback documento a documento si el batch falla por un problema puntual
-                            for ((rideId, docRef, data) in syncedRidesList) {
+                            for ((uploadedRide, docRef, data) in syncedRidesList) {
                                 try {
                                     docRef.set(data, SetOptions.merge()).await()
-                                    database.taxiRideDao().updateSyncStatus(rideId, true, docRef.id)
+                                    database.withTransaction {
+                                        if (markRideSyncedIfUnchanged(uploadedRide, docRef.id)) {
+                                            hasConcurrentEdits = true
+                                        }
+                                    }
                                     pendingTickets.find { it.docRef.id == docRef.id }?.let {
                                         confirmedTickets.add(it)
                                     }
@@ -380,7 +438,7 @@ class FirebaseSyncRepository(
             // Sincronizar gastos en lotes resilientes de 50 con fallback unitario
             for (chunk in unsyncedExpenses.chunked(50)) {
                 val batch = firestore.batch()
-                val syncedExpensesList = mutableListOf<Triple<Long, DocumentReference, Map<String, Any>>>()
+                val syncedExpensesList = mutableListOf<Triple<Expense, DocumentReference, Map<String, Any>>>()
                 val pendingExpenseTickets = mutableListOf<PendingTicketUpload>()
 
                 for (expense in chunk) {
@@ -418,7 +476,7 @@ class FirebaseSyncRepository(
                         expense.maintenanceDetails?.let { data["maintenanceDetails"] = it }
 
                         batch.set(docRef, data, SetOptions.merge())
-                        syncedExpensesList.add(Triple(expense.id, docRef, data))
+                        syncedExpensesList.add(Triple(expense, docRef, data))
                     } catch (e: Exception) {
                         e.printStackTrace()
                         allOk = false
@@ -431,8 +489,10 @@ class FirebaseSyncRepository(
                     try {
                         batch.commit().await()
                         database.withTransaction {
-                            for ((expenseId, docRef, _) in syncedExpensesList) {
-                                database.expenseDao().updateSyncStatus(expenseId, true, docRef.id)
+                            for ((uploadedExpense, docRef, _) in syncedExpensesList) {
+                                if (markExpenseSyncedIfUnchanged(uploadedExpense, docRef.id)) {
+                                    hasConcurrentEdits = true
+                                }
                             }
                         }
                         confirmedExpenseTickets.addAll(pendingExpenseTickets)
@@ -443,10 +503,14 @@ class FirebaseSyncRepository(
                             allOk = false
                         } else {
                             // Fallback documento a documento si el batch falla por un problema puntual
-                            for ((expenseId, docRef, data) in syncedExpensesList) {
+                            for ((uploadedExpense, docRef, data) in syncedExpensesList) {
                                 try {
                                     docRef.set(data, SetOptions.merge()).await()
-                                    database.expenseDao().updateSyncStatus(expenseId, true, docRef.id)
+                                    database.withTransaction {
+                                        if (markExpenseSyncedIfUnchanged(uploadedExpense, docRef.id)) {
+                                            hasConcurrentEdits = true
+                                        }
+                                    }
                                     pendingExpenseTickets.find { it.docRef.id == docRef.id }?.let {
                                         confirmedExpenseTickets.add(it)
                                     }
@@ -463,6 +527,10 @@ class FirebaseSyncRepository(
                 if (confirmedExpenseTickets.isNotEmpty()) {
                     uploadTicketPhotosConcurrently(fleetId, uid, confirmedExpenseTickets)
                 }
+            }
+
+            if (hasConcurrentEdits) {
+                app.scheduleFirebaseSyncDebounced()
             }
 
             // Actualizar presencia del conductor (Heartbeat) en Firestore
