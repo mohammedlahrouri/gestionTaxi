@@ -829,7 +829,7 @@ class ExportService(
     private fun zipDirectory(sourceDir: File, zipFile: File) {
         java.util.zip.ZipOutputStream(java.io.FileOutputStream(zipFile)).use { zos ->
             sourceDir.walkTopDown().filter { it.isFile }.forEach { file ->
-                val entryName = sourceDir.toPath().relativize(file.toPath()).toString()
+                val entryName = file.relativeTo(sourceDir).invariantSeparatorsPath
                 val zipEntry = java.util.zip.ZipEntry(entryName)
                 zos.putNextEntry(zipEntry)
                 file.inputStream().use { it.copyTo(zos) }
