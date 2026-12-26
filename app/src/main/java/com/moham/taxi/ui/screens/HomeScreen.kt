@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
@@ -114,6 +115,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -124,6 +126,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
@@ -256,7 +259,9 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     
     val dailyChallengeEnabled by application.isDailyChallengeEnabled().collectAsState(initial = false)
     val oldVersionEnabled by application.isOldVersionEnabled().collectAsState(initial = false)
-    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = false)
+    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = true)
+    val bottomButtonsEnabled by application.isBottomButtonsEnabled().collectAsState(initial = false)
+    val isCompactModernBottomLayout = modernThemeEnabled && bottomButtonsEnabled && !oldVersionEnabled
     
     // ViewModels
     val taxiRideViewModel: TaxiRideViewModel = viewModel(
@@ -607,14 +612,34 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
             )
         }
     ) { paddingValues ->
+        val scrollState = rememberScrollState()
+        val density = LocalDensity.current
+        var isBottomDockCompact by remember { mutableStateOf(false) }
+
+        LaunchedEffect(scrollState, bottomButtonsEnabled) {
+            if (!bottomButtonsEnabled) {
+                isBottomDockCompact = false
+                return@LaunchedEffect
+            }
+            val collapseThresholdPx = with(density) { 56.dp.toPx() }
+            val expandThresholdPx = with(density) { 8.dp.toPx() }
+            snapshotFlow { scrollState.value }.collect { scrollY ->
+                if (!isBottomDockCompact && scrollY > collapseThresholdPx) {
+                    isBottomDockCompact = true
+                } else if (isBottomDockCompact && scrollY <= expandThresholdPx) {
+                    isBottomDockCompact = false
+                }
+            }
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(if (isCompactModernBottomLayout) 8.dp else 16.dp)
             ) {
             // Header
             Row(
@@ -836,28 +861,30 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 }
             }
 
-            // Quick Actions
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Ingreso Button
-                QuickActionButton(
-                    text = stringResource(R.string.quick_action_add_income),
-                    icon = Icons.AutoMirrored.Filled.TrendingUp,
-                    backgroundColor = PrimaryBlue,
-                    onClick = { navigateWithDate(AppScreens.TaxiRideForm) },
-                    modifier = Modifier.weight(1f)
-                )
-                
-                // Gasto Button
-                QuickActionButton(
-                    text = stringResource(R.string.quick_action_add_expense),
-                    icon = Icons.AutoMirrored.Filled.TrendingDown,
-                    backgroundColor = AccentRed, // Using defined red for destructive
-                    onClick = { navigateWithDate(AppScreens.ExpenseForm) },
-                    modifier = Modifier.weight(1f)
-                )
+            // Quick Actions (en posición original cuando "Botones abajo (Beta)" está desactivado)
+            if (!bottomButtonsEnabled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Ingreso Button
+                    QuickActionButton(
+                        text = stringResource(R.string.quick_action_add_income),
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        backgroundColor = PrimaryBlue,
+                        onClick = { navigateWithDate(AppScreens.TaxiRideForm) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    
+                    // Gasto Button
+                    QuickActionButton(
+                        text = stringResource(R.string.quick_action_add_expense),
+                        icon = Icons.AutoMirrored.Filled.TrendingDown,
+                        backgroundColor = AccentRed, // Using defined red for destructive
+                        onClick = { navigateWithDate(AppScreens.ExpenseForm) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             if (oldVersionEnabled) {
@@ -1019,7 +1046,8 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     income = formatCurrency(dateIncome),
                     expenses = formatCurrency(dateExpenses),
                     modernThemeEnabled = modernThemeEnabled,
-                    showIcon = oldVersionEnabled
+                    showIcon = oldVersionEnabled,
+                    compactHeroLayout = isCompactModernBottomLayout
                 )
             }
 
@@ -1053,7 +1081,8 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     )
                 },
                 modernThemeEnabled = modernThemeEnabled,
-                showIcon = oldVersionEnabled
+                showIcon = oldVersionEnabled,
+                compactSpacing = isCompactModernBottomLayout
             )
             
             RecentActivityCard(
@@ -1067,9 +1096,19 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     navController.navigate(route)
                 },
                 modernThemeEnabled = modernThemeEnabled,
-                showIcon = oldVersionEnabled
+                showIcon = oldVersionEnabled,
+                compactSpacing = isCompactModernBottomLayout
             )
             
+            if (isCompactModernBottomLayout) {
+                val secondaryBannerTopSpacer = when (recentActivity.size) {
+                    0 -> 140.dp
+                    1 -> 80.dp
+                    else -> 16.dp
+                }
+                Spacer(modifier = Modifier.height(secondaryBannerTopSpacer))
+            }
+
             if (!isFleetConnected) {
                 ConnectFleetCard(
                     bannerIndex = fleetBannerIndex,
@@ -1087,7 +1126,52 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 modernThemeEnabled = modernThemeEnabled
             )
             
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(if (bottomButtonsEnabled) 172.dp else 24.dp))
+        }
+
+        if (bottomButtonsEnabled) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = paddingValues.calculateBottomPadding())
+            ) {
+                // Degradado sutil para que las cards entren suavemente detrás de los botones
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(30.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, DarkBackground)
+                            )
+                        )
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(DarkBackground)
+                        .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CollapsibleQuickActionButton(
+                        text = stringResource(R.string.quick_action_add_income),
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        backgroundColor = PrimaryBlue,
+                        isCompact = isBottomDockCompact,
+                        onClick = { navigateWithDate(AppScreens.TaxiRideForm) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    CollapsibleQuickActionButton(
+                        text = stringResource(R.string.quick_action_add_expense),
+                        icon = Icons.AutoMirrored.Filled.TrendingDown,
+                        backgroundColor = AccentRed,
+                        isCompact = isBottomDockCompact,
+                        onClick = { navigateWithDate(AppScreens.ExpenseForm) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
 
         if (showCalendarOverlay && !oldVersionEnabled) {
@@ -1280,7 +1364,8 @@ data class ResumenRow(
 fun ResumenCard(
     items: List<ResumenRow>,
     modernThemeEnabled: Boolean = false,
-    showIcon: Boolean = true
+    showIcon: Boolean = true,
+    compactSpacing: Boolean = false
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = if (modernThemeEnabled) Color.Transparent else DarkCard),
@@ -1288,7 +1373,13 @@ fun ResumenCard(
         modifier = Modifier.fillMaxWidth(),
         border = if (modernThemeEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = if (compactSpacing) {
+                Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+            } else {
+                Modifier.padding(16.dp)
+            }
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -1446,6 +1537,114 @@ fun QuickActionButton(
 }
 
 @Composable
+fun CollapsibleQuickActionButton(
+    text: String,
+    icon: ImageVector,
+    backgroundColor: Color,
+    isCompact: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val animatedHeight by animateDpAsState(
+        targetValue = if (isCompact) 56.dp else 144.dp,
+        animationSpec = tween(durationMillis = 220),
+        label = "quick_action_height"
+    )
+    val animatedCorner by animateDpAsState(
+        targetValue = if (isCompact) 16.dp else 24.dp,
+        animationSpec = tween(durationMillis = 220),
+        label = "quick_action_corner"
+    )
+
+    Button(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        modifier = modifier.height(animatedHeight),
+        shape = RoundedCornerShape(animatedCorner),
+        colors = ButtonDefaults.buttonColors(containerColor = backgroundColor),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp),
+        contentPadding = PaddingValues(0.dp)
+    ) {
+        Crossfade(
+            targetState = isCompact,
+            animationSpec = tween(durationMillis = 180),
+            label = "quick_action_layout"
+        ) { compact ->
+            if (compact) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    AutoSizeText(
+                        text = text,
+                        modifier = Modifier.weight(1f),
+                        maxFontSize = 15.sp,
+                        minFontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.weight(1f, fill = true))
+                    AutoSizeText(
+                        text = text,
+                        modifier = Modifier.fillMaxWidth(),
+                        maxFontSize = 18.sp,
+                        minFontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 2,
+                        softWrap = true
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun DayItem(
     dayNumber: String,
     amount: String,
@@ -1555,7 +1754,7 @@ fun DateSelectorCard(
     refreshKey: Int = 0
 ) {
     val scope = rememberCoroutineScope()
-    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = false)
+    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = true)
     val useTransparent = modernThemeEnabled && !forceCardBackground
     Card(
         colors = CardDefaults.cardColors(containerColor = if (useTransparent) Color.Transparent else DarkCard),
@@ -1735,7 +1934,8 @@ fun TodaySummaryCard(
     expenses: String,
     modifier: Modifier = Modifier,
     modernThemeEnabled: Boolean = false,
-    showIcon: Boolean = true
+    showIcon: Boolean = true,
+    compactHeroLayout: Boolean = false
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = if (modernThemeEnabled) Color.Transparent else DarkCard),
@@ -1743,18 +1943,26 @@ fun TodaySummaryCard(
         modifier = modifier.fillMaxWidth(),
         border = if (modernThemeEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            // Micro-etiqueta discreta para aclarar que el importe principal son los ingresos
-            Text(
-                text = stringResource(R.string.income),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.55f),
-                letterSpacing = 0.3.sp,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
+        Column(
+            modifier = if (compactHeroLayout) {
+                Modifier.padding(start = 4.dp, end = 4.dp, top = 0.dp, bottom = 6.dp)
+            } else {
+                Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
+            }
+        ) {
+            if (!compactHeroLayout) {
+                // Micro-etiqueta discreta para aclarar que el importe principal son los ingresos
+                Text(
+                    text = stringResource(R.string.income),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.55f),
+                    letterSpacing = 0.3.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
 
-            Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(2.dp))
+            }
 
             // Main Income Display (Large)
             AutoSizeText(
@@ -1763,10 +1971,10 @@ fun TodaySummaryCard(
                 minFontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = if (compactHeroLayout) Modifier else Modifier.padding(horizontal = 4.dp)
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(if (compactHeroLayout) 8.dp else 12.dp))
 
             // Secondary Expense Display (Smaller)
             Row(
@@ -1774,7 +1982,7 @@ fun TodaySummaryCard(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White.copy(alpha = 0.015f))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = if (compactHeroLayout) 9.dp else 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1813,7 +2021,8 @@ fun RecentActivityCard(
     onActivityClick: (ActivityItem) -> Unit,
     modifier: Modifier = Modifier,
     modernThemeEnabled: Boolean = false,
-    showIcon: Boolean = true
+    showIcon: Boolean = true,
+    compactSpacing: Boolean = false
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = if (modernThemeEnabled) Color.Transparent else DarkCard),
@@ -1821,7 +2030,13 @@ fun RecentActivityCard(
         modifier = modifier.fillMaxWidth(),
         border = if (modernThemeEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(
+            modifier = if (compactSpacing) {
+                Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+            } else {
+                Modifier.padding(18.dp)
+            }
+        ) {
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1856,17 +2071,49 @@ fun RecentActivityCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             if (activities.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.no_data_available),
-                        color = Color.White.copy(alpha = 0.5f),
-                        fontSize = 14.sp
-                    )
+                if (compactSpacing) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.025f))
+                            .padding(vertical = 28.dp, horizontal = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.06f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.History,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.35f),
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.no_data_available),
+                            color = Color.White.copy(alpha = 0.5f),
+                            fontSize = 14.sp
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.no_data_available),
+                            color = Color.White.copy(alpha = 0.5f),
+                            fontSize = 14.sp
+                        )
+                    }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
