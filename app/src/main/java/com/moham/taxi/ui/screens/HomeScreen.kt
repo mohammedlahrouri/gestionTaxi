@@ -83,6 +83,7 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import android.widget.Toast
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.AlertDialog
@@ -665,15 +666,16 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFF59E0B).copy(alpha = 0.15f))
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.4f), CircleShape)
                                 .clickable { showDateWarningNotification = !showDateWarningNotification },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Warning,
+                                imageVector = Icons.Outlined.Info,
                                 contentDescription = stringResource(R.string.date_different_warning),
-                                tint = Color(0xFFF59E0B),
-                                modifier = Modifier.size(14.dp)
+                                tint = Color(0xFFFBBF24),
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
@@ -787,7 +789,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 }
             }
 
-            // Banner de advertencia de fecha diferente debajo de la fecha (no tapándola)
+            // Banner de aviso de fecha diferente debajo de la fecha (estilo tarjeta oscura)
             AnimatedVisibility(
                 visible = showDateWarningNotification,
                 enter = expandVertically() + fadeIn(),
@@ -795,33 +797,41 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF59E0B).copy(alpha = 0.12f))
-                        .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF1A1E26))
+                        .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                         .clickable { showDateWarningNotification = false }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = Color(0xFFF59E0B),
-                        modifier = Modifier.size(14.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFF59E0B).copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = null,
+                            tint = Color(0xFFFBBF24),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.date_different_warning),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFFF59E0B),
+                        color = Color(0xFFE5E7EB),
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = null,
-                        tint = Color(0xFFF59E0B).copy(alpha = 0.7f),
-                        modifier = Modifier.size(12.dp)
+                        tint = Color(0xFF9CA3AF),
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }

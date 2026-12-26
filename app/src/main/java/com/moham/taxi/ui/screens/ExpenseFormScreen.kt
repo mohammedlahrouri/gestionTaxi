@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -33,7 +35,8 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
@@ -447,59 +450,51 @@ fun ExpenseFormScreen(
                     })
                 }
         ) {
-            // Mostrar advertencia si es la fecha de hoy
-            if (isToday) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Warning.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Warning,
-                        contentDescription = stringResource(R.string.warning),
-                        tint = Warning,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = stringResource(R.string.expense_warning_today),
-                        color = Warning,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
+            // Banner de aviso de fecha acorde al diseño oscuro de la app
+            val noticeAccent = if (isToday) Color(0xFFF59E0B) else BlueAccent
+            val noticeIconTint = if (isToday) Color(0xFFFBBF24) else BlueAccent
+            val noticeText = if (isToday) {
+                stringResource(R.string.expense_warning_today)
             } else {
-                // Mostrar mensaje con la fecha seleccionada
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                stringResource(R.string.expense_warning_date, formattedDate)
+            }
+            val noticeContentDesc = if (isToday) {
+                stringResource(R.string.warning)
+            } else {
+                stringResource(R.string.info)
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(DarkCard)
+                    .border(1.dp, noticeAccent.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            BlueAccent.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(12.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(noticeAccent.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Warning,
-                        contentDescription = stringResource(R.string.info),
-                        tint = BlueAccent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = stringResource(R.string.expense_warning_date, formattedDate),
-                        color = BlueAccent,
-                        style = MaterialTheme.typography.bodyMedium
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = noticeContentDesc,
+                        tint = noticeIconTint,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = noticeText,
+                    color = Color(0xFFE5E7EB),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
+            Spacer(modifier = Modifier.height(16.dp))
             
             Text(
                 text = stringResource(R.string.expense_type_label),
