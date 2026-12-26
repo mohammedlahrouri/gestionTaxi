@@ -612,7 +612,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -839,7 +839,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
             // Quick Actions
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Ingreso Button
                 QuickActionButton(
@@ -1404,7 +1404,7 @@ fun QuickActionButton(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
-        modifier = modifier.heightIn(min = 128.dp),
+        modifier = modifier.heightIn(min = 144.dp),
         shape = RoundedCornerShape(24.dp),
         colors = ButtonDefaults.buttonColors(containerColor = backgroundColor),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp),
@@ -1418,7 +1418,7 @@ fun QuickActionButton(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(52.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
@@ -1427,16 +1427,16 @@ fun QuickActionButton(
                     imageVector = icon,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Spacer(modifier = Modifier.weight(1f, fill = true))
             Text(
                 text = text,
-                fontWeight = FontWeight.Medium,
-                fontSize = 16.sp,
-                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                lineHeight = 20.sp,
                 color = Color.White,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
