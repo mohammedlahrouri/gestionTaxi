@@ -1743,39 +1743,18 @@ fun TodaySummaryCard(
         modifier = modifier.fillMaxWidth(),
         border = if (modernThemeEnabled) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            // Header: Balance del día
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (showIcon) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(PrimaryBlue.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Balance,
-                            contentDescription = null,
-                            tint = PrimaryBlue,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                }
-                Text(
-                    text = stringResource(R.string.balance_of_the_day),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    letterSpacing = 0.2.sp
-                )
-            }
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            // Micro-etiqueta discreta para aclarar que el importe principal son los ingresos
+            Text(
+                text = stringResource(R.string.income),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.55f),
+                letterSpacing = 0.3.sp,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
             // Main Income Display (Large)
             AutoSizeText(
@@ -1787,7 +1766,7 @@ fun TodaySummaryCard(
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Secondary Expense Display (Smaller)
             Row(
@@ -1907,7 +1886,9 @@ fun RecentActivityCard(
                                     text = item.title,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 if (item.description.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(2.dp))
@@ -1950,6 +1931,8 @@ fun RecentActivityCard(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = amountTextColor,
+                                maxLines = 1,
+                                softWrap = false,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                             )
                         }
