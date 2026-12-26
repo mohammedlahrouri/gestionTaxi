@@ -1088,7 +1088,7 @@ fun TaxiRideFormScreen(
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Text(
-                                    text = "$remPStr €",
+                                    text = "$remPStr $currencySymbol",
                                     color = CarreraColors.GreenPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -1207,7 +1207,7 @@ fun TaxiRideFormScreen(
                     }
                     val t = tip.toDoubleOrNull()
                     if (t != null && t > 0.0) {
-                        parts.add("+$tip €")
+                        parts.add("+$tip $currencySymbol")
                     }
                     if (notes.isNotBlank()) {
                         parts.add("Con nota")
@@ -1304,11 +1304,11 @@ fun TaxiRideFormScreen(
                 }
 
                 // Total de carrera + propina
-                val totalText = remember(price, tip) {
+                val totalText = remember(price, tip, currencySymbol) {
                     val p = price.toDoubleOrNull() ?: 0.0
                     val t = tip.toDoubleOrNull() ?: 0.0
                     if (p > 0.0 && t > 0.0) {
-                        String.format(Locale.US, "%.2f €", p + t)
+                        String.format(Locale.US, "%.2f %s", p + t, currencySymbol)
                     } else {
                         ""
                     }

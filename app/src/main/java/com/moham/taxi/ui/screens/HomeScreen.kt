@@ -52,8 +52,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CreditCard
@@ -74,7 +75,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.SyncAlt
@@ -834,7 +834,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 // Ingreso Button
                 QuickActionButton(
                     text = stringResource(R.string.quick_action_add_income),
-                    icon = Icons.Filled.AttachMoney,
+                    icon = Icons.AutoMirrored.Filled.TrendingUp,
                     backgroundColor = PrimaryBlue,
                     onClick = { navigateWithDate(AppScreens.TaxiRideForm) },
                     modifier = Modifier.weight(1f)
@@ -843,7 +843,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 // Gasto Button
                 QuickActionButton(
                     text = stringResource(R.string.quick_action_add_expense),
-                    icon = Icons.Filled.TrendingDown,
+                    icon = Icons.AutoMirrored.Filled.TrendingDown,
                     backgroundColor = AccentRed, // Using defined red for destructive
                     onClick = { navigateWithDate(AppScreens.ExpenseForm) },
                     modifier = Modifier.weight(1f)

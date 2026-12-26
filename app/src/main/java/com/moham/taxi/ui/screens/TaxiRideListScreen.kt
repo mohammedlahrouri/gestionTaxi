@@ -536,7 +536,7 @@ fun RideListItem(
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                     )
                     Text(
-                        text = "0,00 €",
+                        text = formatCurrency(0.0),
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFEF5350),
@@ -666,7 +666,8 @@ fun RideListItem(
                 } else if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank()) {
                     val secP = ride.splitSecondaryPrice ?: 0.0
                     val primP = (ride.price - secP).coerceAtLeast(0.0)
-                    "${ride.paymentMethod} (${String.format(java.util.Locale.US, "%.0f", primP)}€) + ${ride.splitSecondaryMethod} (${String.format(java.util.Locale.US, "%.0f", secP)}€)"
+                    val sym = com.moham.taxi.utils.CurrencyUtils.getCurrencySymbol()
+                    "${ride.paymentMethod} (${String.format(java.util.Locale.US, "%.0f", primP)}$sym) + ${ride.splitSecondaryMethod} (${String.format(java.util.Locale.US, "%.0f", secP)}$sym)"
                 } else {
                     ride.paymentMethod
                 }

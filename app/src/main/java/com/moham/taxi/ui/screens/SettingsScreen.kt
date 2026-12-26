@@ -26,7 +26,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Download
 
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.LocalOffer
 // Importación de LocationCity eliminada
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Palette
@@ -358,7 +358,7 @@ fun SettingsScreen(navController: NavController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.AttachMoney,
+                        imageVector = Icons.Default.LocalOffer,
                         contentDescription = stringResource(R.string.settings_tariffs_content_desc),
                         modifier = Modifier.padding(end = 16.dp)
                     )
