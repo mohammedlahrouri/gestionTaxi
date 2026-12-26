@@ -239,6 +239,7 @@ class GestionTaxiApplication : Application() {
         val PRIVACY_POLICY_ACCEPTED_KEY = booleanPreferencesKey("privacy_policy_accepted")
         val OLD_VERSION_ENABLED_KEY = booleanPreferencesKey("old_version_enabled")
         val MODERN_THEME_ENABLED_KEY = booleanPreferencesKey("modern_theme_enabled")
+        val BOTTOM_BUTTONS_ENABLED_KEY = booleanPreferencesKey("bottom_buttons_enabled")
         val MADRID_CALCULATIONS_COUNT_KEY = intPreferencesKey("madrid_calculations_count")
         val LATEST_BUDGETS_KEY = stringPreferencesKey("latest_budgets")
         val FLEET_CONNECTED_KEY = booleanPreferencesKey("fleet_connected")
@@ -279,7 +280,10 @@ class GestionTaxiApplication : Application() {
         dataStore.data.map { it[OLD_VERSION_ENABLED_KEY] ?: false }.distinctUntilChanged()
     }
     private val modernThemeEnabledFlow: Flow<Boolean> by lazy {
-        dataStore.data.map { it[MODERN_THEME_ENABLED_KEY] ?: false }.distinctUntilChanged()
+        dataStore.data.map { it[MODERN_THEME_ENABLED_KEY] ?: true }.distinctUntilChanged()
+    }
+    private val bottomButtonsEnabledFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { it[BOTTOM_BUTTONS_ENABLED_KEY] ?: false }.distinctUntilChanged()
     }
     private val firstRunFlow: Flow<Boolean> by lazy {
         dataStore.data.map { it[IS_FIRST_RUN_KEY] ?: true }.distinctUntilChanged()
@@ -433,6 +437,14 @@ class GestionTaxiApplication : Application() {
     }
 
     fun isModernThemeEnabled(): Flow<Boolean> = modernThemeEnabledFlow
+
+    suspend fun saveBottomButtonsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[BOTTOM_BUTTONS_ENABLED_KEY] = enabled
+        }
+    }
+
+    fun isBottomButtonsEnabled(): Flow<Boolean> = bottomButtonsEnabledFlow
 
     fun isFirstRun(): Flow<Boolean> = firstRunFlow
 
