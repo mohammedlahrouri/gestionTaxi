@@ -538,11 +538,11 @@
     <string name="donation_thanks">Thank you for your support</string>
     <string name="donation_canceled">Donation canceled</string>
     <string name="donation_failed">Could not complete the donation</string>
-    <string name="donation_499_title">Donation €4.99</string>
-    <string name="donation_199_title">Donation €1.99</string>
-    <string name="donation_099_title">Donation €0.99</string>
+    <string name="donation_499_title">Big support</string>
+    <string name="donation_199_title">Standard support</string>
+    <string name="donation_099_title">Coffee</string>
     <string name="donation_banner_message">Does the app help during your shift? It stays free and ad-free thanks to fellow drivers like you.</string>
-    <string name="donation_banner_button">Support from €0.99</string>
+    <string name="donation_banner_button">Support the project</string>
     <string name="card_tip_title">Tip of the Day</string>
     <string name="card_tip_content">Keep a daily log of your rides to optimize routes and maximize earnings.</string>
 

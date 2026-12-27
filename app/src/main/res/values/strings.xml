@@ -543,11 +543,11 @@
     <string name="donation_thanks">Gracias por tu apoyo</string>
     <string name="donation_canceled">Donación cancelada</string>
     <string name="donation_failed">No se pudo completar la donación</string>
-    <string name="donation_499_title">Donación 4,99 €</string>
-    <string name="donation_199_title">Donación 1,99 €</string>
-    <string name="donation_099_title">Donación 0,99 €</string>
+    <string name="donation_499_title">Gran apoyo</string>
+    <string name="donation_199_title">Apoyo estándar</string>
+    <string name="donation_099_title">Café</string>
     <string name="donation_banner_message">¿Te sirve la app en tu jornada? Sigue siendo gratis y sin anuncios gracias a compañeros como tú.</string>
-    <string name="donation_banner_button">Apoyar desde 0,99 €</string>
+    <string name="donation_banner_button">Apoyar el proyecto</string>
     <string name="card_tip_title">Consejo del día</string>
     <string name="card_tip_content">Mantén un registro diario de tus carreras para optimizar tus rutas y maximizar tus ganancias.</string>
 

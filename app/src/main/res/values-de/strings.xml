@@ -503,11 +503,11 @@
     <string name="donation_thanks">Danke für deine Unterstützung</string>
     <string name="donation_canceled">Spende abgebrochen</string>
     <string name="donation_failed">Spende konnte nicht abgeschlossen werden</string>
-    <string name="donation_499_title">Spende 4,99 €</string>
-    <string name="donation_199_title">Spende 1,99 €</string>
-    <string name="donation_099_title">Spende 0,99 €</string>
+    <string name="donation_499_title">Große Unterstützung</string>
+    <string name="donation_199_title">Standard-Unterstützung</string>
+    <string name="donation_099_title">Kaffee</string>
     <string name="donation_banner_message">Hilft dir die App während deiner Schicht? Sie bleibt dank Kolleginnen und Kollegen wie dir kostenlos und werbefrei.</string>
-    <string name="donation_banner_button">Ab 0,99 € unterstützen</string>
+    <string name="donation_banner_button">Projekt unterstützen</string>
     <string name="card_tip_title">Tipp des Tages</string>
     <string name="card_tip_content">Führen Sie ein tägliches Protokoll Ihrer Fahrten, um Routen zu optimieren und Einnahmen zu maximieren.</string>
 
