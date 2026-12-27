@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -156,7 +157,9 @@ import com.moham.taxi.ui.viewmodel.ExpenseViewModel
 import com.moham.taxi.ui.viewmodel.TaxiRideViewModel
 import com.moham.taxi.utils.DateUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -177,7 +180,6 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     val scope = rememberCoroutineScope()
     
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    var refreshKey by rememberSaveable(key = "home_refresh_key") { mutableStateOf(0) }
     var selectedNavItem by remember { mutableStateOf(0) }
 
     val privacyPolicyAccepted by application.isPrivacyPolicyAccepted().collectAsState(initial = true)
@@ -185,20 +187,27 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     val fleetBannerIndex by application.fleetBannerIndex.collectAsState()
     val isFleetUnlinkedNoticePending by application.isFleetUnlinkedNoticePending().collectAsState(initial = false)
     val isDriveEnabled by application.isOnlineBackupEnabled().collectAsState(initial = false)
-    val isDriveSignedIn = remember(application, refreshKey) { application.googleDriveAuthManager.isSignedIn() }
+    var isDriveSignedIn by remember { mutableStateOf(false) }
     val isCloudActive = isFleetConnected || (isDriveEnabled && isDriveSignedIn)
     val pendingSyncCount by application.getPendingSyncCount().collectAsState(initial = 0)
+    val firstDayOfWeek by application.getFirstDayOfWeek().collectAsStateWithLifecycle(initialValue = Calendar.MONDAY)
+
+    LaunchedEffect(isDriveEnabled) {
+        isDriveSignedIn = withContext(Dispatchers.IO) {
+            application.googleDriveAuthManager.isSignedIn()
+        }
+    }
 
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 selectedNavItem = 0
-                if (preloadData == null || preloadData.isConsumed) {
-                    refreshKey++
-                }
-                scope.launch {
-                    val enabled = application.isOnlineBackupEnabled().first()
+                scope.launch(Dispatchers.IO) {
                     val signedIn = application.googleDriveAuthManager.isSignedIn()
+                    withContext(Dispatchers.Main) {
+                        isDriveSignedIn = signedIn
+                    }
+                    val enabled = application.isOnlineBackupEnabled().first()
                     val pending = application.isPendingBackup().first()
                     if (enabled && signedIn && pending) {
                         application.scheduleOnlineBackupImmediate()
@@ -218,26 +227,22 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     // Fecha seleccionada unificada desde Application StateFlow (Single Source of Truth)
     val selectedDate by application.selectedDateState.collectAsStateWithLifecycle()
 
-    val isPreloadActive = preloadData != null && !preloadData.isConsumed
-
-    // Estados para los datos financieros con rememberSaveable para preservar valores entre navegaciones
-    var dateIncome by rememberSaveable(key = "home_date_income") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.dateIncome else 0.0) 
-    }
-    var weekIncome by rememberSaveable(key = "home_week_income") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.weekIncome else 0.0) 
-    }
-    var monthIncome by rememberSaveable(key = "home_month_income") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.monthIncome else 0.0) 
-    }
-    var dateExpenses by rememberSaveable(key = "home_date_expenses") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.dateExpenses else 0.0) 
-    }
-    var weekExpenses by rememberSaveable(key = "home_week_expenses") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.weekExpenses else 0.0) 
-    }
-    var monthExpenses by rememberSaveable(key = "home_month_expenses") { 
-        mutableStateOf(if (isPreloadActive) preloadData!!.monthExpenses else 0.0) 
+    val isPreloadActive = remember { preloadData != null && !preloadData.isConsumed && preloadData.isLoadedSuccessfully }
+    val initialSummary = remember {
+        if (isPreloadActive && preloadData != null) {
+            preloadData.isConsumed = true
+            HomeFinancialSummary(
+                dateIncome = preloadData.dateIncome,
+                dateExpenses = preloadData.dateExpenses,
+                weekIncome = preloadData.weekIncome,
+                weekExpenses = preloadData.weekExpenses,
+                monthIncome = preloadData.monthIncome,
+                monthExpenses = preloadData.monthExpenses
+            )
+        } else {
+            preloadData?.isConsumed = true
+            HomeFinancialSummary()
+        }
     }
     
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
@@ -278,52 +283,111 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
         )
     )
     
+    val fuelLabel = remember { application.getString(R.string.expense_type_fuel) }
+    val maintenanceLabel = remember { application.getString(R.string.expense_type_maintenance) }
+    val otherLabel = remember { application.getString(R.string.expense_type_other) }
+
+    val financialSummary by remember(taxiRideViewModel, expenseViewModel, selectedDate, firstDayOfWeek) {
+        val dayRange = DateUtils.getDayRange(selectedDate)
+        val weekRange = DateUtils.getWeekRange(selectedDate, firstDayOfWeek)
+        val monthRange = DateUtils.getMonthRange(selectedDate)
+
+        val incomeTriple = kotlinx.coroutines.flow.combine(
+            taxiRideViewModel.observeIncomeByDateRange(dayRange.first, dayRange.second),
+            taxiRideViewModel.observeIncomeByDateRange(weekRange.first, weekRange.second),
+            taxiRideViewModel.observeIncomeByDateRange(monthRange.first, monthRange.second)
+        ) { dayInc, weekInc, monthInc -> Triple(dayInc, weekInc, monthInc) }
+
+        val expenseTriple = kotlinx.coroutines.flow.combine(
+            expenseViewModel.observeExpensesByDateRange(dayRange.first, dayRange.second),
+            expenseViewModel.observeExpensesByDateRange(weekRange.first, weekRange.second),
+            expenseViewModel.observeExpensesByDateRange(monthRange.first, monthRange.second)
+        ) { dayExp, weekExp, monthExp -> Triple(dayExp, weekExp, monthExp) }
+
+        kotlinx.coroutines.flow.combine(incomeTriple, expenseTriple) { inc, exp ->
+            HomeFinancialSummary(
+                dateIncome = inc.first,
+                dateExpenses = exp.first,
+                weekIncome = inc.second,
+                weekExpenses = exp.second,
+                monthIncome = inc.third,
+                monthExpenses = exp.third
+            )
+        }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+    }.collectAsStateWithLifecycle(initialValue = initialSummary)
+
+    val dateIncome = financialSummary.dateIncome
+    val dateExpenses = financialSummary.dateExpenses
+    val weekIncome = financialSummary.weekIncome
+    val weekExpenses = financialSummary.weekExpenses
+    val monthIncome = financialSummary.monthIncome
+    val monthExpenses = financialSummary.monthExpenses
+    val summaryVersion = financialSummary.hashCode()
+
     val recentActivity by remember(taxiRideViewModel, expenseViewModel, selectedDate) {
         kotlinx.coroutines.flow.combine(
             taxiRideViewModel.getRidesForDate(selectedDate),
             expenseViewModel.getSelectedDateExpenses(selectedDate)
         ) { dayRides, dayExpenses ->
-            val activities = mutableListOf<ActivityItem>()
+            val locale = Locale.getDefault()
+            val timeFormat = SimpleDateFormat("HH:mm", locale)
+            val fullDateFormat = SimpleDateFormat("dd/MM/yyyy", locale)
+            val todayCal = Calendar.getInstance()
+            val todayYear = todayCal.get(Calendar.YEAR)
+            val todayDay = todayCal.get(Calendar.DAY_OF_YEAR)
+            val itemCal = Calendar.getInstance()
+
+            fun formatDisplayDate(d: Date): String {
+                itemCal.time = d
+                return if (itemCal.get(Calendar.YEAR) == todayYear && itemCal.get(Calendar.DAY_OF_YEAR) == todayDay) {
+                    "Hoy, ${timeFormat.format(d)}"
+                } else {
+                    fullDateFormat.format(d)
+                }
+            }
+
+            val activities = ArrayList<ActivityItem>(dayRides.size + dayExpenses.size)
             
             dayRides.forEach { ride ->
                 val hasRoute = ride.origin.isNotBlank() || ride.destination.isNotBlank()
-                val (title, description) = if (hasRoute) {
-                    val routeStr = if (ride.origin.isNotBlank() && ride.destination.isNotBlank()) {
+                val title = if (hasRoute) {
+                    if (ride.origin.isNotBlank() && ride.destination.isNotBlank()) {
                         "${ride.origin} → ${ride.destination}"
                     } else {
                         ride.origin.ifBlank { ride.destination }
                     }
-                    Pair(routeStr, "")
                 } else {
-                    val platformStr = ride.servicePlatform ?: "Directo"
-                    Pair(platformStr, "")
+                    ride.servicePlatform ?: "Directo"
                 }
                 activities.add(
                     ActivityItem(
                         id = ride.id,
                         isIncome = true,
                         title = title,
-                        description = description,
+                        description = "",
                         amount = ride.netPrice ?: ride.price,
-                        date = ride.realDate
+                        dateMillis = ride.realDate.time,
+                        displayDate = formatDisplayDate(ride.realDate)
                     )
                 )
             }
             dayExpenses.forEach { expense ->
                 val title = when (expense.type) {
-                    com.moham.taxi.data.model.ExpenseType.FUEL -> application.getString(R.string.expense_type_fuel)
-                    com.moham.taxi.data.model.ExpenseType.MAINTENANCE -> application.getString(R.string.expense_type_maintenance)
+                    com.moham.taxi.data.model.ExpenseType.FUEL -> fuelLabel
+                    com.moham.taxi.data.model.ExpenseType.MAINTENANCE -> maintenanceLabel
                     com.moham.taxi.data.model.ExpenseType.OTHER -> if (!expense.description.isNullOrBlank()) {
                         expense.description
                     } else {
-                        application.getString(R.string.expense_type_other)
+                        otherLabel
                     }
                 }
                 val description = when (expense.type) {
                     com.moham.taxi.data.model.ExpenseType.FUEL -> expense.description ?: ""
                     com.moham.taxi.data.model.ExpenseType.MAINTENANCE -> expense.description ?: ""
                     com.moham.taxi.data.model.ExpenseType.OTHER -> if (!expense.description.isNullOrBlank()) {
-                        application.getString(R.string.expense_type_other)
+                        otherLabel
                     } else {
                         ""
                     }
@@ -335,13 +399,16 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         title = title,
                         description = description,
                         amount = expense.amount,
-                        date = expense.realDate
+                        dateMillis = expense.realDate.time,
+                        displayDate = formatDisplayDate(expense.realDate)
                     )
                 )
             }
-            activities.sortedWith(compareByDescending<ActivityItem> { it.date }.thenByDescending { it.id }).take(5)
+            activities.sortedWith(compareByDescending<ActivityItem> { it.dateMillis }.thenByDescending { it.id }).take(5)
         }
-    }.collectAsState(initial = emptyList())
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     
     // Función para normalizar una fecha (quitar la parte de hora)
     fun normalizeDate(date: Date): Date {
@@ -398,53 +465,13 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
         "$prefix, $formattedDetail"
     }
     
-    // Efecto para detectar cuando se regresa a la pantalla y forzar actualización
+    // Limpiar flag legacy de refresh_data si alguna pantalla lo establece (Room Flows ya actualizan reactivamente)
     LaunchedEffect(Unit) {
         val navBackStackEntry = navController.currentBackStackEntry ?: return@LaunchedEffect
         navBackStackEntry.savedStateHandle.getStateFlow("refresh_data", false).collect { shouldRefresh ->
             if (shouldRefresh) {
-                refreshKey++
                 navBackStackEntry.savedStateHandle.set("refresh_data", false)
             }
-        }
-    }
-
-    // Recargar datos cuando cambie la fecha seleccionada o cambie refreshKey
-    LaunchedEffect(selectedDate, refreshKey) {
-        val normalizedSelectedDate = normalizeDate(selectedDate)
-
-        // Evitar doble carga ÚNICAMENTE en el arranque en frío si SplashScreen ya precargó con éxito los datos para esta misma fecha
-        if (preloadData != null && !preloadData.isConsumed && preloadData.isLoadedSuccessfully && refreshKey == 0) {
-            val calSelected = Calendar.getInstance().apply { time = selectedDate }
-            val calPreload = Calendar.getInstance().apply { time = preloadData.selectedDate }
-            val isSameDay = calSelected.get(Calendar.YEAR) == calPreload.get(Calendar.YEAR) &&
-                           calSelected.get(Calendar.DAY_OF_YEAR) == calPreload.get(Calendar.DAY_OF_YEAR)
-
-            if (isSameDay) {
-                preloadData.isConsumed = true
-                println("DEBUG HOME: Datos ya precargados por SplashScreen para la fecha actual, omitiendo consulta duplicada.")
-                return@LaunchedEffect
-            }
-        }
-        preloadData?.isConsumed = true
-
-        println("DEBUG HOME: Cargando datos para fecha: ${dateFormat.format(normalizedSelectedDate)}")
-        println("DEBUG HOME: Fecha normalizada timestamp: ${normalizedSelectedDate.time}")
-        println("DEBUG HOME: refreshKey: $refreshKey")
-        
-        try {
-            withContext(Dispatchers.IO) {
-                dateIncome = taxiRideViewModel.getIncomeForDate(normalizedSelectedDate)
-                dateExpenses = expenseViewModel.getExpensesTotalForDate(normalizedSelectedDate)
-                println("DEBUG HOME: Gastos encontrados para la fecha: $dateExpenses")
-                weekIncome = taxiRideViewModel.getWeekIncomeForDate(normalizedSelectedDate)
-                weekExpenses = expenseViewModel.getWeekExpensesForDate(normalizedSelectedDate)
-                monthIncome = taxiRideViewModel.getMonthIncomeForDate(normalizedSelectedDate)
-                monthExpenses = expenseViewModel.getMonthExpensesForDate(normalizedSelectedDate)
-            }
-        } catch (e: Exception) {
-            println("ERROR en la carga de datos financieros: ${e.message}")
-            e.printStackTrace()
         }
     }
     
@@ -489,7 +516,6 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                             datePickerState.selectedDateMillis?.let { millis ->
                                 val newDate = DateUtils.utcStartOfDayMillisToLocalDate(millis)
                                 application.updateSelectedDate(newDate)
-                                refreshKey++
                             }
                             showDatePicker = false
                         }
@@ -895,13 +921,12 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     isToday = isToday,
                     onDateSelected = {
                         application.updateSelectedDate(it)
-                        refreshKey++
                     },
                     onChangeDateClick = { showDatePicker = true },
                     taxiRideViewModel = taxiRideViewModel,
                     application = application,
                     normalizeDate = ::normalizeDate,
-                    refreshKey = refreshKey
+                    refreshKey = summaryVersion
                 )
             }
 
@@ -1208,7 +1233,6 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         isToday = isToday,
                         onDateSelected = {
                             application.updateSelectedDate(it)
-                            refreshKey++
                         },
                         onChangeDateClick = {
                             showDatePicker = true
@@ -1224,7 +1248,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                             // Prevenir que los clics dentro de la tarjeta cierren el overlay
                         },
                         forceCardBackground = true,
-                        refreshKey = refreshKey
+                        refreshKey = summaryVersion
                     )
                 }
             }
@@ -2006,13 +2030,25 @@ fun TodaySummaryCard(
     }
 }
 
+@Immutable
+data class HomeFinancialSummary(
+    val dateIncome: Double = 0.0,
+    val dateExpenses: Double = 0.0,
+    val weekIncome: Double = 0.0,
+    val weekExpenses: Double = 0.0,
+    val monthIncome: Double = 0.0,
+    val monthExpenses: Double = 0.0
+)
+
+@Immutable
 data class ActivityItem(
     val id: Long,
     val isIncome: Boolean,
     val title: String,
     val description: String,
     val amount: Double,
-    val date: Date
+    val dateMillis: Long,
+    val displayDate: String
 )
 
 @Composable
@@ -2148,21 +2184,8 @@ fun RecentActivityCard(
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
-                                val displayDate = remember(item.date) {
-                                    val todayCalendar = Calendar.getInstance()
-                                    val itemCalendar = Calendar.getInstance().apply { time = item.date }
-                                    val isToday = todayCalendar.get(Calendar.YEAR) == itemCalendar.get(Calendar.YEAR) &&
-                                             todayCalendar.get(Calendar.DAY_OF_YEAR) == itemCalendar.get(Calendar.DAY_OF_YEAR)
-                                    if (isToday) {
-                                        val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-                                        "Hoy, ${timeFormat.format(item.date)}"
-                                    } else {
-                                        val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                                        dateFormat.format(item.date)
-                                    }
-                                }
                                 Text(
-                                    text = displayDate,
+                                    text = item.displayDate,
                                     fontSize = 10.sp,
                                     color = Color.White.copy(alpha = 0.4f)
                                 )

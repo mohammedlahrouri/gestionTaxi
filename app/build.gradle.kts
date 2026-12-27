@@ -58,6 +58,10 @@ android {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFile = layout.projectDirectory.file("compose_compiler_config.conf")
+}
+
 baselineProfile {
     automaticGenerationDuringBuild = false
     dexLayoutOptimization = true
