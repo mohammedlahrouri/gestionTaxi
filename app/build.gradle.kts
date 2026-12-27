@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.baselineprofile)
     id("com.google.gms.google-services")
 }
 
@@ -55,6 +56,11 @@ android {
             excludes += "/META-INF/DEPENDENCIES"
         }
     }
+}
+
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    dexLayoutOptimization = true
 }
 
 // Force reCAPTCHA to a patched version (fixes critical security vulnerability)
@@ -131,6 +137,10 @@ dependencies {
     implementation("com.itextpdf:io:7.2.5")
     implementation("com.itextpdf:layout:7.2.5")
     
+    // Baseline Profiles runtime installer
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
