@@ -16,6 +16,7 @@ import com.moham.taxi.dataStore
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -240,6 +241,12 @@ class TaxiRideRepository(private val taxiRideDao: TaxiRideDao, private val datab
     suspend fun getIncomeForDate(date: Date): Double {
         val dayRange = com.moham.taxi.utils.DateUtils.getDayRange(date)
         return taxiRideDao.getTotalIncomeByDateRange(dayRange.first, dayRange.second) ?: 0.0
+    }
+
+    fun observeIncomeByDateRange(startDate: Date, endDate: Date): Flow<Double> {
+        return taxiRideDao.getTotalIncomeByDateRangeFlow(startDate, endDate)
+            .map { it ?: 0.0 }
+            .distinctUntilChanged()
     }
 
     suspend fun getTipsForDate(date: Date): Double {

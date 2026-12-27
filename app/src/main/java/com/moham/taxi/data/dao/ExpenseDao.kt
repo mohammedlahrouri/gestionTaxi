@@ -64,6 +64,9 @@ interface ExpenseDao {
     @Query("SELECT SUM(amount) FROM expenses WHERE date BETWEEN :startDate AND :endDate")
     suspend fun getTotalExpensesByDateRange(startDate: Date, endDate: Date): Double?
 
+    @Query("SELECT SUM(amount) FROM expenses WHERE date BETWEEN :startDate AND :endDate")
+    fun getTotalExpensesByDateRangeFlow(startDate: Date, endDate: Date): Flow<Double?>
+
     @Query("SELECT SUM(amount) FROM expenses WHERE type = :type AND date BETWEEN :startDate AND :endDate")
     suspend fun getTotalExpensesByTypeAndDateRange(type: ExpenseType, startDate: Date, endDate: Date): Double?
 

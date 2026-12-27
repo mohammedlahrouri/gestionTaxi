@@ -101,6 +101,10 @@ class ExpenseViewModel(private val repository: ExpenseRepository) : ViewModel() 
     suspend fun getExpensesTotalForDate(date: Date): Double {
         return repository.getExpensesTotalForDate(date)
     }
+
+    fun observeExpensesByDateRange(startDate: Date, endDate: Date): Flow<Double> {
+        return repository.observeExpensesByDateRange(startDate, endDate)
+    }
     
     suspend fun getFuelExpensesForDate(date: Date): Double {
         return repository.getFuelExpensesForDate(date)

@@ -79,6 +79,10 @@ class TaxiRideViewModel(private val repository: TaxiRideRepository) : ViewModel(
         return repository.getIncomeForDate(date)
     }
 
+    fun observeIncomeByDateRange(startDate: Date, endDate: Date): Flow<Double> {
+        return repository.observeIncomeByDateRange(startDate, endDate)
+    }
+
     suspend fun getTipsForDate(date: Date): Double {
         return repository.getTipsForDate(date)
     }
