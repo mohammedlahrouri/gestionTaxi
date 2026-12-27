@@ -8,6 +8,8 @@ import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.ServicePlatform
 import com.moham.taxi.data.model.ServiceMode
+import com.moham.taxi.utils.CommissionErrorType
+import com.moham.taxi.utils.CommissionUtils
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +33,8 @@ data class PlatformFormState(
     val otherPaymentMethodInput: String = "",
     val otherPaymentMethods: List<String> = emptyList(),
     val nameError: Boolean = false,
-    val commissionError: Boolean = false
+    val commissionError: CommissionErrorType? = null,
+    val taxError: CommissionErrorType? = null
 )
 
 data class BillingFormState(
@@ -117,16 +120,27 @@ class OnboardingViewModel(private val application: GestionTaxiApplication) : Vie
             commissionPercent = if (enabled) current.commissionPercent else "",
             taxPercent = if (enabled) current.taxPercent else "",
             useUsMath = if (enabled) current.useUsMath else false,
-            commissionError = false
+            commissionError = null,
+            taxError = null
         )
     }
 
     fun updateCommissionPercent(value: String) {
-        _platformForm.value = _platformForm.value.copy(commissionPercent = value, commissionError = false)
+        val current = _platformForm.value
+        _platformForm.value = current.copy(
+            commissionPercent = value,
+            commissionError = null,
+            taxError = if (current.taxError == CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT) null else current.taxError
+        )
     }
 
     fun updateTaxPercent(value: String) {
-        _platformForm.value = _platformForm.value.copy(taxPercent = value)
+        val current = _platformForm.value
+        _platformForm.value = current.copy(
+            taxPercent = value,
+            taxError = null,
+            commissionError = if (current.commissionError == CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT) null else current.commissionError
+        )
     }
 
     fun setUseUsMath(enabled: Boolean) {
@@ -230,23 +244,29 @@ class OnboardingViewModel(private val application: GestionTaxiApplication) : Vie
     suspend fun submitPlatform(): Boolean {
         val current = _platformForm.value
         val name = current.name.trim()
-        var nameError = false
-        var commissionError = false
+        val nameError = name.isBlank()
 
-        if (name.isBlank()) {
-            nameError = true
-        }
+        var commission: Double? = null
+        var tax: Double? = null
+        var commissionError: CommissionErrorType? = null
+        var taxError: CommissionErrorType? = null
 
-        val commission = if (current.applyCommission) parsePercent(current.commissionPercent) else null
-        val tax = if (current.applyCommission) parsePercent(current.taxPercent) else null
         if (current.applyCommission) {
-            if (commission == null) commissionError = true
+            val validation = CommissionUtils.validateCommissionAndVat(
+                commissionText = current.commissionPercent,
+                vatText = current.taxPercent
+            )
+            commission = validation.commission
+            tax = validation.vat
+            commissionError = validation.commissionError
+            taxError = validation.vatError
         }
 
-        if (nameError || commissionError) {
+        if (nameError || commissionError != null || taxError != null) {
             _platformForm.value = current.copy(
                 nameError = nameError,
-                commissionError = commissionError
+                commissionError = commissionError,
+                taxError = taxError
             )
             return false
         }
@@ -325,12 +345,6 @@ class OnboardingViewModel(private val application: GestionTaxiApplication) : Vie
         val exists = application.servicePlatformRepository.servicePlatformExists("Directo")
         if (exists) return
         application.servicePlatformRepository.insert(ServicePlatform(name = "Directo"))
-    }
-
-    private fun parsePercent(value: String): Double? {
-        val normalized = value.trim().replace(',', '.')
-        if (normalized.isBlank()) return null
-        return normalized.toDoubleOrNull()
     }
 
     class Factory(private val application: GestionTaxiApplication) : ViewModelProvider.Factory {

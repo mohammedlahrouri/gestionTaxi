@@ -379,8 +379,11 @@
     <string name="label_apply_commission">¿Aplica Comisión?</string>
     <string name="label_commission_percentage">Porcentaje de Comisión</string>
     <string name="error_commission_invalid">El porcentaje debe ser un número válido</string>
+    <string name="error_commission_range" formatted="false">La comisión debe estar entre 0% y 100%</string>
     <string name="label_vat_percentage">IVA (%)</string>
     <string name="error_vat_invalid">El IVA debe ser un número válido</string>
+    <string name="error_vat_range" formatted="false">El IVA debe estar entre 0% y 100%</string>
+    <string name="error_deduction_exceeds_limit" formatted="false">La deducción total (comisión + IVA) debe ser menor del 100%</string>
     <string name="help_vat_info" formatted="false">Si tu plataforma aparte de la comisión te cobra el IVA de esa comisión, pon el % de IVA de tu país (España normalmente 21%)</string>
     <string name="msg_platform_added">Plataforma añadida</string>
     <string name="msg_platform_updated">Plataforma actualizada</string>

@@ -363,8 +363,11 @@
     <string name="label_apply_commission">Provision anwenden?</string>
     <string name="label_commission_percentage">Provisionsprozentsatz</string>
     <string name="error_commission_invalid">Prozentsatz muss eine gültige Zahl sein</string>
+    <string name="error_commission_range" formatted="false">Die Provision muss zwischen 0% und 100% liegen</string>
     <string name="label_vat_percentage">MwSt (%)</string>
     <string name="error_vat_invalid">MwSt muss eine gültige Zahl sein</string>
+    <string name="error_vat_range" formatted="false">Die MwSt muss zwischen 0% und 100% liegen</string>
+    <string name="error_deduction_exceeds_limit" formatted="false">Der Gesamtabzug (Provision + MwSt) muss unter 100% liegen</string>
     <string name="help_vat_info" formatted="false">Wenn Ihre Plattform neben der Provision auch MwSt auf diese berechnet, geben Sie den MwSt-% Ihres Landes an (Spanien normalerweise 21%)</string>
     <string name="msg_platform_added">Plattform hinzugefügt</string>
     <string name="msg_platform_updated">Plattform aktualisiert</string>

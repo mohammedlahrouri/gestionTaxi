@@ -372,8 +372,11 @@
     <string name="label_apply_commission">Applique une commission ?</string>
     <string name="label_commission_percentage">Porcentage de Commission</string>
     <string name="error_commission_invalid">Le pourcentage doit être un nombre valide</string>
+    <string name="error_commission_range" formatted="false">La commission doit être comprise entre 0% et 100%</string>
     <string name="label_vat_percentage">TVA (%)</string>
     <string name="error_vat_invalid">La TVA doit être un nombre valide</string>
+    <string name="error_vat_range" formatted="false">La TVA doit être comprise entre 0% et 100%</string>
+    <string name="error_deduction_exceeds_limit" formatted="false">La déduction totale (commission + TVA) doit être inférieure à 100%</string>
     <string name="help_vat_info" formatted="false">Si votre plateforme vous facture la TVA sur la commission, indiquez le % de TVA de votre pays (Espagne normalement 21%)</string>
     <string name="msg_platform_added">Plateforme ajoutée</string>
     <string name="msg_platform_updated">Plateforme mise à jour</string>

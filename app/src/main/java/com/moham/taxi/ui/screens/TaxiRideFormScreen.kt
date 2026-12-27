@@ -59,6 +59,7 @@ import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.viewmodel.PaymentMethodViewModel
 import com.moham.taxi.ui.viewmodel.ServicePlatformViewModel
 import com.moham.taxi.ui.viewmodel.TaxiRideViewModel
+import com.moham.taxi.utils.CommissionUtils
 import com.moham.taxi.utils.DateUtils
 import com.moham.taxi.utils.ImageUtils
 import kotlinx.coroutines.flow.flowOf
@@ -440,15 +441,17 @@ fun TaxiRideFormScreen(
         val splitPrimaryAmount = splitPrimaryPriceText.toDoubleOrNull() ?: 0.0
         val inputPriceVal = price.toDoubleOrNull() ?: 0.0
         val isCancelledInput = selectedPaymentMethod.equals("Cancelado", ignoreCase = true)
-        val previewCommissionRate = (if (isCancelledInput) null else selectedPlatformCommission ?: 0.0) ?: 0.0
-        val previewVatRate = (if (isCancelledInput) null else selectedPlatformVat ?: 0.0) ?: 0.0
-        val previewDeductionFactor = (previewCommissionRate / 100.0) * (1 + previewVatRate / 100.0)
-        val previewAlternativeMath = selectedPlatform?.useAlternativeMath == true
-        val effectiveGrossForSplit = if (!isCancelledInput && hasPlatformCommission && priceInputMode == context.getString(R.string.label_net).uppercase()) {
-            if (previewAlternativeMath) inputPriceVal * (1 + previewDeductionFactor) else inputPriceVal / (1 - previewDeductionFactor)
-        } else {
-            inputPriceVal
-        }
+        val isNetMode = priceInputMode == context.getString(R.string.label_net).uppercase()
+        val previewAmounts = CommissionUtils.calculateSafeRideAmounts(
+            inputPrice = inputPriceVal,
+            isCancelled = isCancelledInput,
+            hasPlatformCommission = hasPlatformCommission,
+            isNetInputMode = isNetMode,
+            commissionPercent = selectedPlatformCommission,
+            vatPercent = selectedPlatformVat,
+            useAlternativeMath = selectedPlatform?.useAlternativeMath == true
+        )
+        val effectiveGrossForSplit = previewAmounts.grossPrice
         val splitSecondaryAmount = if (isSplit) {
             kotlin.math.round((effectiveGrossForSplit - splitPrimaryAmount).coerceAtLeast(0.0) * 100.0) / 100.0
         } else null
@@ -470,31 +473,17 @@ fun TaxiRideFormScreen(
                     val tipValue = if (isCancelled) null else tip.toDoubleOrNull()?.takeIf { it > 0.0 }
                     val finalCommission = if (isCancelled) null else selectedPlatformCommission
                     val finalVat = if (isCancelled) null else selectedPlatformVat
-                    val commissionRate = (finalCommission ?: 0.0) / 100.0
-                    val vatRate = (finalVat ?: 0.0) / 100.0
-                    val deductionFactor = commissionRate * (1 + vatRate)
-                    val alternativeMath = selectedPlatform?.useAlternativeMath == true
-                    
-                    val finalPrice = if (!isCancelled && hasPlatformCommission && priceInputMode == context.getString(R.string.label_net).uppercase()) {
-                        if (alternativeMath) {
-                            inputPrice * (1 + deductionFactor)
-                        } else {
-                            inputPrice / (1 - deductionFactor)
-                        }
-                    } else {
-                        inputPrice
-                    }
-                    val finalNetPrice = if (isCancelled) {
-                        0.0
-                    } else if (hasPlatformCommission) {
-                        if (priceInputMode == context.getString(R.string.label_net).uppercase()) {
-                            inputPrice
-                        } else {
-                            inputPrice * (1 - deductionFactor)
-                        }
-                    } else {
-                        inputPrice
-                    }
+                    val safeAmounts = CommissionUtils.calculateSafeRideAmounts(
+                        inputPrice = inputPrice,
+                        isCancelled = isCancelled,
+                        hasPlatformCommission = hasPlatformCommission,
+                        isNetInputMode = isNetMode,
+                        commissionPercent = finalCommission,
+                        vatPercent = finalVat,
+                        useAlternativeMath = selectedPlatform?.useAlternativeMath == true
+                    )
+                    val finalPrice = safeAmounts.grossPrice
+                    val finalNetPrice = safeAmounts.netPrice
                     
                     val finalDate = DateUtils.assignProperDate(useDate)
                     val finalRideTime = if (rideTime.matches(Regex("^\\d{2}:\\d{2}$"))) {

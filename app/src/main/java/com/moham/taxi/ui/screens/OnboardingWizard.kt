@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -76,6 +77,7 @@ import com.moham.taxi.ui.components.TaxiTextField
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.viewmodel.DriveLinkChoice
 import com.moham.taxi.ui.viewmodel.OnboardingViewModel
+import com.moham.taxi.utils.CommissionErrorType
 import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -666,17 +668,33 @@ fun OnboardingStep2Screen(navController: NavController) {
                         }
 
                         if (form.applyCommission) {
+                            val commissionErrorMsg = when (form.commissionError) {
+                                CommissionErrorType.INVALID_NUMBER -> stringResource(R.string.onboarding_platform_commission_error)
+                                CommissionErrorType.OUT_OF_RANGE -> stringResource(R.string.error_commission_range)
+                                CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT -> stringResource(R.string.error_deduction_exceeds_limit)
+                                null -> ""
+                            }
+                            val taxErrorMsg = when (form.taxError) {
+                                CommissionErrorType.INVALID_NUMBER -> stringResource(R.string.error_vat_invalid)
+                                CommissionErrorType.OUT_OF_RANGE -> stringResource(R.string.error_vat_range)
+                                CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT -> stringResource(R.string.error_deduction_exceeds_limit)
+                                null -> ""
+                            }
                             TaxiTextField(
                                 value = form.commissionPercent,
                                 onValueChange = vm::updateCommissionPercent,
                                 label = stringResource(R.string.onboarding_platform_commission_percent_label),
-                                isError = form.commissionError,
-                                errorMessage = if (form.commissionError) stringResource(R.string.onboarding_platform_commission_error) else ""
+                                isError = form.commissionError != null,
+                                errorMessage = commissionErrorMsg,
+                                keyboardType = KeyboardType.Decimal
                             )
                             TaxiTextField(
                                 value = form.taxPercent,
                                 onValueChange = vm::updateTaxPercent,
-                                label = stringResource(R.string.onboarding_platform_tax_percent_label)
+                                label = stringResource(R.string.onboarding_platform_tax_percent_label),
+                                isError = form.taxError != null,
+                                errorMessage = taxErrorMsg,
+                                keyboardType = KeyboardType.Decimal
                             )
                             Text(
                                 text = stringResource(R.string.onboarding_platform_tax_hint),

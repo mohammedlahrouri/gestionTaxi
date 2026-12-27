@@ -377,8 +377,11 @@
     <string name="label_apply_commission">Apply Commission?</string>
     <string name="label_commission_percentage">Commission Percentage</string>
     <string name="error_commission_invalid">Percentage must be a valid number</string>
+    <string name="error_commission_range" formatted="false">Commission must be between 0% and 100%</string>
     <string name="label_vat_percentage">VAT (%)</string>
     <string name="error_vat_invalid">VAT must be a valid number</string>
+    <string name="error_vat_range" formatted="false">VAT must be between 0% and 100%</string>
+    <string name="error_deduction_exceeds_limit" formatted="false">Total deduction (commission + VAT) must be less than 100%</string>
     <string name="help_vat_info" formatted="false">If your platform charges you VAT on the commission, enter your country\'s VAT % (Spain is usually 21%)</string>
     <string name="msg_platform_added">Platform added</string>
     <string name="msg_platform_updated">Platform updated</string>
