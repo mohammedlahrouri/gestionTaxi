@@ -134,6 +134,7 @@
     <string name="trend_weekly">Weekly Trend (7 weeks)</string>
     <string name="trend_monthly">Monthly Trend (7 months)</string>
     <string name="trend_yearly">Yearly Trend (7 years)</string>
+    <string name="label_average">Average</string>
     <string name="income">Income</string>
     <string name="expenses">Expenses</string>
     <string name="net">Net</string>

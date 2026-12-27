@@ -135,6 +135,7 @@
     <string name="trend_weekly">Tendencia semanal (7 semanas)</string>
     <string name="trend_monthly">Tendencia mensual (7 meses)</string>
     <string name="trend_yearly">Tendencia anual (7 años)</string>
+    <string name="label_average">Media</string>
     <string name="income">Ingresos</string>
     <string name="expenses">Gastos</string>
     <string name="net">Neto</string>

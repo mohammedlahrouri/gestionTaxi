@@ -402,6 +402,19 @@ private fun StatsLegendItem(label: String, color: Color, percent: Double) {
 }
 
 @Composable
+private fun StatsLegendValueItem(color: Color, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(8.dp).background(color, CircleShape))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = value,
+            color = StatsTextSecondary,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
 fun StatsPaymentMethods(methods: List<PaymentMethodItem>) {
     val total = methods.sumOf { it.amount }
     Column(
@@ -863,6 +876,8 @@ private fun StatsExpenseItem(name: String, amount: Double, color: Color, total: 
 @Composable
 fun StatsTrendChart(points: List<TrendPoint>, title: String) {
     val maxValue = max(1.0, points.maxOfOrNull { max(it.income, it.expenses) } ?: 1.0)
+    val avgIncome = if (points.isNotEmpty()) points.sumOf { it.income } / points.size else 0.0
+    val avgExpenses = if (points.isNotEmpty()) points.sumOf { it.expenses } / points.size else 0.0
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -870,9 +885,18 @@ fun StatsTrendChart(points: List<TrendPoint>, title: String) {
     ) {
         Text(text = title, color = StatsTextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatsLegendItem(androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.income), StatsIncome, 0.0)
-            StatsLegendItem(androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.expenses), StatsExpense, 0.0)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.label_average),
+                color = StatsTextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+            StatsLegendValueItem(StatsIncome, formatCurrency(avgIncome))
+            StatsLegendValueItem(StatsExpense, formatCurrency(avgExpenses))
         }
         Spacer(modifier = Modifier.height(12.dp))
         Box(modifier = Modifier.height(180.dp).fillMaxWidth()) {

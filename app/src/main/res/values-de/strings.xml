@@ -132,6 +132,7 @@
     <string name="trend_weekly">Wochentrend (7 Wochen)</string>
     <string name="trend_monthly">Monatstrend (7 Monate)</string>
     <string name="trend_yearly">Jahrestrend (7 Jahre)</string>
+    <string name="label_average">Durchschnitt</string>
     <string name="income">Einnahmen</string>
     <string name="expenses">Ausgaben</string>
     <string name="net">Netto</string>
