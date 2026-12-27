@@ -27,7 +27,8 @@ fun ExtraModulesScreen(navController: NavController) {
 
     val dailyChallengeEnabled by application.isDailyChallengeEnabled().collectAsState(initial = false)
     val oldVersionEnabled by application.isOldVersionEnabled().collectAsState(initial = false)
-    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = false)
+    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = true)
+    val bottomButtonsEnabled by application.isBottomButtonsEnabled().collectAsState(initial = false)
 
 
     Scaffold(
@@ -126,6 +127,32 @@ fun ExtraModulesScreen(navController: NavController) {
                         checked = modernThemeEnabled,
                         onCheckedChange = { isChecked ->
                             scope.launch { application.saveModernThemeEnabled(isChecked) }
+                        }
+                    )
+                }
+            }
+
+            // Botones abajo (Beta)
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = stringResource(R.string.settings_bottom_buttons_title), fontWeight = FontWeight.Medium)
+                        Text(
+                            text = stringResource(R.string.settings_bottom_buttons_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = bottomButtonsEnabled,
+                        onCheckedChange = { isChecked ->
+                            scope.launch { application.saveBottomButtonsEnabled(isChecked) }
                         }
                     )
                 }
