@@ -21,4 +21,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Taxxi"
 include(":app")
+include(":baselineprofile")
  
