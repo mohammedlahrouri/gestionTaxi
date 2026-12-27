@@ -13,6 +13,7 @@ import com.moham.taxi.data.model.ExpenseTypeSummary
 import com.moham.taxi.utils.DateUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -274,10 +275,13 @@ class ExpenseRepository(private val expenseDao: ExpenseDao, private val database
     suspend fun getExpensesTotalForDate(date: Date): Double {
         val dayRange = DateUtils.getDayRange(date)
         val range = DateRange(dayRange.first, dayRange.second)
-        println("DEBUG REPO: Consultando gastos desde ${range.start.time} hasta ${range.end.time}")
-        val result = getTotalExpensesByDateRange(range.start, range.end)
-        println("DEBUG REPO: Total de gastos encontrado: $result")
-        return result
+        return getTotalExpensesByDateRange(range.start, range.end)
+    }
+
+    fun observeExpensesByDateRange(startDate: Date, endDate: Date): Flow<Double> {
+        return expenseDao.getTotalExpensesByDateRangeFlow(startDate, endDate)
+            .map { it ?: 0.0 }
+            .distinctUntilChanged()
     }
     
     suspend fun getFuelExpensesForDate(date: Date): Double {

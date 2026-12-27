@@ -57,6 +57,10 @@ android {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFile = layout.projectDirectory.file("compose_compiler_config.conf")
+}
+
 // Force reCAPTCHA to a patched version (fixes critical security vulnerability)
 // See: https://cloud.google.com/recaptcha/docs/deprecation-policy-mobile
 configurations.all {

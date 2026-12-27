@@ -79,6 +79,9 @@ interface TaxiRideDao {
     @Query("SELECT SUM(COALESCE(netPrice, price)) FROM taxi_rides WHERE date BETWEEN :startDate AND :endDate AND LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada')")
     suspend fun getTotalIncomeByDateRange(startDate: Date, endDate: Date): Double?
 
+    @Query("SELECT SUM(COALESCE(netPrice, price)) FROM taxi_rides WHERE date BETWEEN :startDate AND :endDate AND LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada')")
+    fun getTotalIncomeByDateRangeFlow(startDate: Date, endDate: Date): Flow<Double?>
+
     @Query("SELECT paymentMethod, SUM(price) as total FROM taxi_rides WHERE date BETWEEN :startDate AND :endDate AND LOWER(paymentMethod) NOT IN ('cancelado', 'rechazado', 'cancelada') GROUP BY paymentMethod")
     suspend fun getTotalByPaymentMethod(startDate: Date, endDate: Date): List<PaymentSummary>
 

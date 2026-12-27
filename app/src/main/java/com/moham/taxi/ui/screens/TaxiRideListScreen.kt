@@ -661,12 +661,12 @@ fun RideListItem(
                     paymentLower == "tarjeta" -> Icons.Filled.CreditCard
                     else -> Icons.Filled.Smartphone
                 }
+                val sym = remember { com.moham.taxi.utils.CurrencyUtils.getCurrencySymbol() }
                 val paymentDisplayLabel = if (isCancelledMethod) {
                     stringResource(R.string.payment_cancelled)
                 } else if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank()) {
                     val secP = ride.splitSecondaryPrice ?: 0.0
                     val primP = (ride.price - secP).coerceAtLeast(0.0)
-                    val sym = com.moham.taxi.utils.CurrencyUtils.getCurrencySymbol()
                     "${ride.paymentMethod} (${String.format(java.util.Locale.US, "%.0f", primP)}$sym) + ${ride.splitSecondaryMethod} (${String.format(java.util.Locale.US, "%.0f", secP)}$sym)"
                 } else {
                     ride.paymentMethod
