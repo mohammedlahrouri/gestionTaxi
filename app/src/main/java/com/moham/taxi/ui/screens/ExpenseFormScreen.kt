@@ -330,7 +330,7 @@ fun ExpenseFormScreen(
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
-                navigationIcon = {
+                actions = {
                     IconButton(
                         onClick = {
                             focusManager.clearFocus()
@@ -414,25 +414,6 @@ fun ExpenseFormScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                    }
-
-                    Button(
-                        onClick = {
-                            focusManager.clearFocus()
-                            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
-                                navController.popBackStack()
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkBackground.copy(alpha = 0.6f)),
-                        modifier = Modifier.height(52.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.close),
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(20.dp)
-                        )
                     }
                 }
             }
