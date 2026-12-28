@@ -179,7 +179,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     // Scope para operaciones de coroutine
     val scope = rememberCoroutineScope()
     
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var selectedNavItem by remember { mutableStateOf(0) }
 
     val privacyPolicyAccepted by application.isPrivacyPolicyAccepted().collectAsState(initial = true)

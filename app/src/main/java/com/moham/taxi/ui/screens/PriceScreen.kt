@@ -135,7 +135,7 @@ fun PriceScreen(navController: NavController) {
     // Madrid
     var selectedMadridTariffOption by remember { mutableStateOf<MadridTariffOption?>(null) }
     var selectedTraffic by remember { mutableStateOf<TrafficLevel>(TrafficLevel.NONE) }
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var madridRates by remember { mutableStateOf(MadridTariffs.current()) }
 
     DisposableEffect(lifecycleOwner) {
