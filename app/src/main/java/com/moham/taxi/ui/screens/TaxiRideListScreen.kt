@@ -142,7 +142,7 @@ fun TaxiRideListScreen(navController: NavHostController, selectedDate: Long = -1
         expenseViewModel.getSelectedDateExpenses(useDate)
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     
-    val firstDayOfWeek by application.getFirstDayOfWeek().collectAsState(initial = Calendar.MONDAY)
+    val firstDayOfWeek by application.getFirstDayOfWeek().collectAsStateWithLifecycle(initialValue = Calendar.MONDAY)
 
     val sortedRides = remember(ridesToShow) {
         ridesToShow.sortedByDescending { ride ->

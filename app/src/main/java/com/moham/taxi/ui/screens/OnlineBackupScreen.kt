@@ -36,7 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,12 +75,12 @@ fun OnlineBackupScreen(navController: NavHostController) {
     val activity = context as? Activity
     val app = context.applicationContext as GestionTaxiApplication
     val viewModel: OnlineBackupViewModel = viewModel(factory = OnlineBackupViewModel.Factory(app))
-    val signedIn by viewModel.signedIn.collectAsState()
-    val lastBackupDate by viewModel.lastBackupDate.collectAsState()
-    val restorePoints by viewModel.restorePoints.collectAsState()
-    val inProgress by viewModel.inProgress.collectAsState()
-    val errorMessage by viewModel.errorMessage.collectAsState()
-    val enabled by app.isOnlineBackupEnabled().collectAsState(initial = false)
+    val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val lastBackupDate by viewModel.lastBackupDate.collectAsStateWithLifecycle()
+    val restorePoints by viewModel.restorePoints.collectAsStateWithLifecycle()
+    val inProgress by viewModel.inProgress.collectAsStateWithLifecycle()
+    val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val enabled by app.isOnlineBackupEnabled().collectAsStateWithLifecycle(initialValue = false)
     val snackbarHostState = remember { SnackbarHostState() }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var pendingRestorePointId by remember { mutableStateOf<String?>(null) }

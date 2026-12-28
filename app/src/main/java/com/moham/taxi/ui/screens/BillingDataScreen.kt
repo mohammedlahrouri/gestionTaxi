@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -23,7 +24,7 @@ fun BillingDataScreen(navController: NavController) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val application = context.applicationContext as com.moham.taxi.GestionTaxiApplication
     val scope = rememberCoroutineScope()
-    val billingDataFlow = application.getBillingData().collectAsState(initial = com.moham.taxi.BillingData("", "", "", "", "", ""))
+    val billingDataFlow = application.getBillingData().collectAsStateWithLifecycle(initialValue = com.moham.taxi.BillingData("", "", "", "", "", ""))
 
     var name by remember { mutableStateOf("") }
     var nif by remember { mutableStateOf("") }

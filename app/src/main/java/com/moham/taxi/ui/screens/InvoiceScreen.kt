@@ -31,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,8 +64,8 @@ fun InvoiceScreen(navController: NavController) {
     val context = LocalContext.current
     val application = context.applicationContext as GestionTaxiApplication
     val scope = rememberCoroutineScope()
-    val billingDataFlow = application.getBillingData().collectAsState(initial = com.moham.taxi.BillingData("", "", "", "", "", ""))
-    val lastInvoiceNumber by application.getLastInvoiceNumber().collectAsState(initial = 0)
+    val billingDataFlow = application.getBillingData().collectAsStateWithLifecycle(initialValue = com.moham.taxi.BillingData("", "", "", "", "", ""))
+    val lastInvoiceNumber by application.getLastInvoiceNumber().collectAsStateWithLifecycle(initialValue = 0)
 
     // Configurar el manejo del botón Atrás para volver a la pantalla Otras opciones
     BackHandler {

@@ -67,7 +67,7 @@ import android.content.pm.PackageManager
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.ui.navigation.AppScreens
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -95,7 +95,7 @@ fun SettingsScreen(navController: NavController) {
     var backupUri by remember { mutableStateOf<Uri?>(null) }
     
     // Variables para el tema
-    val appTheme by application.getAppTheme().collectAsState(initial = "blue")
+    val appTheme by application.getAppTheme().collectAsStateWithLifecycle(initialValue = "blue")
     var showThemeDialog by remember { mutableStateOf(false) }
 
     
@@ -425,8 +425,8 @@ fun SettingsScreen(navController: NavController) {
                 }
             }
 
-            val isFleetConnected by application.isFleetConnected().collectAsState(initial = false)
-            val fleetName by application.getFleetName().collectAsState(initial = null)
+            val isFleetConnected by application.isFleetConnected().collectAsStateWithLifecycle(initialValue = false)
+            val fleetName by application.getFleetName().collectAsStateWithLifecycle(initialValue = null)
 
             // La copia de seguridad en Google Drive es un mecanismo personal
             // del conductor independiente; al unirse a una flota, la

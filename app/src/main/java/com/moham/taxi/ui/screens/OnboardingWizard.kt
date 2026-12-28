@@ -53,7 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -277,7 +277,7 @@ fun OnboardingStep1Screen(navController: NavController) {
     val application = context.applicationContext as GestionTaxiApplication
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory(application))
 
-    val uiState by vm.uiState.collectAsState()
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val restoreDriveFailedText = stringResource(R.string.onboarding_restore_drive_failed)
@@ -451,9 +451,9 @@ fun OnboardingStep2Screen(navController: NavController) {
     val application = context.applicationContext as GestionTaxiApplication
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory(application))
 
-    val platforms by vm.servicePlatforms.collectAsState()
-    val form by vm.platformForm.collectAsState()
-    val uiState by vm.uiState.collectAsState()
+    val platforms by vm.servicePlatforms.collectAsStateWithLifecycle()
+    val form by vm.platformForm.collectAsStateWithLifecycle()
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -754,7 +754,7 @@ fun OnboardingStep3Screen(navController: NavController) {
     val context = LocalContext.current
     val application = context.applicationContext as GestionTaxiApplication
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory(application))
-    val billing by vm.billingForm.collectAsState()
+    val billing by vm.billingForm.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -815,8 +815,8 @@ fun OnboardingStep4Screen(navController: NavController) {
     val application = context.applicationContext as GestionTaxiApplication
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory(application))
 
-    val currentCity by vm.currentCity.collectAsState()
-    val cityDraft by vm.cityDraft.collectAsState()
+    val currentCity by vm.currentCity.collectAsStateWithLifecycle()
+    val cityDraft by vm.cityDraft.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     val showInfo = !cityDraft.trim().equals("Madrid", ignoreCase = true)
@@ -888,8 +888,8 @@ fun OnboardingStep5Screen(navController: NavController) {
     val application = context.applicationContext as GestionTaxiApplication
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory(application))
 
-    val uiState by vm.uiState.collectAsState()
-    val driveChoice by vm.driveLinkChoice.collectAsState()
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
+    val driveChoice by vm.driveLinkChoice.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val driveLinkedText = stringResource(R.string.onboarding_drive_linked)

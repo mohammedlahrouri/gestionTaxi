@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.navigation.compose.rememberNavController
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val application = context.applicationContext as GestionTaxiApplication
-            val appTheme by application.getAppTheme().collectAsState(initial = "blue")
+            val appTheme by application.getAppTheme().collectAsStateWithLifecycle(initialValue = "blue")
             
             GestionTaxiTheme(appTheme = appTheme) {
                 Surface(

@@ -54,6 +54,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.channels.awaitClose
+import android.net.Network
+import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -350,6 +357,58 @@ class GestionTaxiApplication : Application() {
     }
     private val latestBudgetsFlow: Flow<String> by lazy {
         dataStore.data.map { it[LATEST_BUDGETS_KEY] ?: "[]" }.distinctUntilChanged()
+    }
+
+    val homeUiConfigFlow: StateFlow<HomeUiConfig> by lazy {
+        dataStore.data.map { prefs ->
+            HomeUiConfig(
+                privacyPolicyAccepted = prefs[PRIVACY_POLICY_ACCEPTED_KEY] ?: false,
+                isFleetConnected = prefs[FLEET_CONNECTED_KEY] ?: false,
+                isFleetUnlinkedNoticePending = prefs[FLEET_UNLINKED_NOTICE_KEY] ?: false,
+                isDriveEnabled = prefs[ONLINE_BACKUP_ENABLED_KEY] ?: false,
+                dailyChallengeEnabled = prefs[DAILY_CHALLENGE_ENABLED_KEY] ?: false,
+                oldVersionEnabled = prefs[OLD_VERSION_ENABLED_KEY] ?: false,
+                modernThemeEnabled = prefs[MODERN_THEME_ENABLED_KEY] ?: true,
+                bottomButtonsEnabled = prefs[BOTTOM_BUTTONS_ENABLED_KEY] ?: false
+            )
+        }
+            .distinctUntilChanged()
+            .stateIn(applicationScope, SharingStarted.WhileSubscribed(5_000L), HomeUiConfig())
+    }
+
+    val isNetworkAvailableFlow: StateFlow<Boolean> by lazy {
+        callbackFlow {
+            trySend(isNetworkAvailable())
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    trySend(isNetworkAvailable())
+                }
+                override fun onLost(network: Network) {
+                    trySend(isNetworkAvailable())
+                }
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities
+                ) {
+                    trySend(isNetworkAvailable())
+                }
+            }
+            try {
+                cm.registerDefaultNetworkCallback(callback)
+            } catch (_: Exception) {
+                // Fallback silencioso si no se puede registrar el callback
+            }
+            awaitClose {
+                try {
+                    cm.unregisterNetworkCallback(callback)
+                } catch (_: Exception) {
+                }
+            }
+        }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.IO)
+            .stateIn(applicationScope, SharingStarted.WhileSubscribed(5_000L), true)
     }
 
     // Método para guardar si el reto diario está habilitado
@@ -926,6 +985,18 @@ class GestionTaxiApplication : Application() {
         }
     }
 }
+
+@Immutable
+data class HomeUiConfig(
+    val privacyPolicyAccepted: Boolean = true,
+    val isFleetConnected: Boolean = false,
+    val isFleetUnlinkedNoticePending: Boolean = false,
+    val isDriveEnabled: Boolean = false,
+    val dailyChallengeEnabled: Boolean = false,
+    val oldVersionEnabled: Boolean = false,
+    val modernThemeEnabled: Boolean = true,
+    val bottomButtonsEnabled: Boolean = false
+)
 
 data class BillingData(
     val name: String,

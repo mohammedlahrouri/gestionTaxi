@@ -66,7 +66,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -133,7 +133,7 @@ fun ExpenseFormScreen(
         )
     )
 
-    val ticketPhotosEnabled by application.isTicketPhotosEnabled().collectAsState(initial = false)
+    val ticketPhotosEnabled by application.isTicketPhotosEnabled().collectAsStateWithLifecycle(initialValue = false)
 
     
     // Determinar la fecha a usar

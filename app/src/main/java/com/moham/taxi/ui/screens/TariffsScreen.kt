@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,9 +34,9 @@ fun TariffsScreen(navController: NavController) {
     val tariffViewModel: TariffViewModel = viewModel(
         factory = TariffViewModel.Factory(application)
     )
-    val tariffs by tariffViewModel.allTariffs.collectAsState()
-    val currentCity by tariffViewModel.currentCity.collectAsState()
-    val allSurcharges by tariffViewModel.allSurcharges.collectAsState()
+    val tariffs by tariffViewModel.allTariffs.collectAsStateWithLifecycle()
+    val currentCity by tariffViewModel.currentCity.collectAsStateWithLifecycle()
+    val allSurcharges by tariffViewModel.allSurcharges.collectAsStateWithLifecycle()
     var tariffToDelete by remember { mutableStateOf<Tariff?>(null) }
     var surchargeToDelete by remember { mutableStateOf<Surcharge?>(null) }
     var showChangeCityDialog by remember { mutableStateOf(false) }

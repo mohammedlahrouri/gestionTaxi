@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,10 +26,10 @@ fun ExtraModulesScreen(navController: NavController) {
     val application = context.applicationContext as GestionTaxiApplication
     val scope = rememberCoroutineScope()
 
-    val dailyChallengeEnabled by application.isDailyChallengeEnabled().collectAsState(initial = false)
-    val oldVersionEnabled by application.isOldVersionEnabled().collectAsState(initial = false)
-    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = true)
-    val bottomButtonsEnabled by application.isBottomButtonsEnabled().collectAsState(initial = false)
+    val dailyChallengeEnabled by application.isDailyChallengeEnabled().collectAsStateWithLifecycle(initialValue = false)
+    val oldVersionEnabled by application.isOldVersionEnabled().collectAsStateWithLifecycle(initialValue = false)
+    val modernThemeEnabled by application.isModernThemeEnabled().collectAsStateWithLifecycle(initialValue = true)
+    val bottomButtonsEnabled by application.isBottomButtonsEnabled().collectAsStateWithLifecycle(initialValue = false)
 
 
     Scaffold(

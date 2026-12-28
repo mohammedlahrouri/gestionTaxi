@@ -39,7 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,7 +92,7 @@ fun PaymentMethodScreen(navController: NavHostController) {
     var nameErrorMessage by remember { mutableStateOf("") }
     
     // Obtener métodos de pago
-    val paymentMethods by paymentMethodViewModel.allPaymentMethods.collectAsState(initial = emptyList())
+    val paymentMethods by paymentMethodViewModel.allPaymentMethods.collectAsStateWithLifecycle(initialValue = emptyList())
     val sortedPaymentMethods = remember(paymentMethods) {
         paymentMethods
             .distinctBy { it.name.trim().lowercase() }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,9 +86,9 @@ fun PriceScreen(navController: NavController) {
     val tariffViewModel: TariffViewModel = viewModel(
         factory = TariffViewModel.Factory(application)
     )
-    val currentCity by tariffViewModel.currentCity.collectAsState()
-    val allTariffs by tariffViewModel.allTariffs.collectAsState()
-    val allSurcharges by tariffViewModel.allSurcharges.collectAsState()
+    val currentCity by tariffViewModel.currentCity.collectAsStateWithLifecycle()
+    val allTariffs by tariffViewModel.allTariffs.collectAsStateWithLifecycle()
+    val allSurcharges by tariffViewModel.allSurcharges.collectAsStateWithLifecycle()
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -96,7 +97,7 @@ fun PriceScreen(navController: NavController) {
 
     val destinationFocusRequester = remember { FocusRequester() }
 
-    val latestBudgetsJson by application.getLatestBudgets().collectAsState(initial = "[]")
+    val latestBudgetsJson by application.getLatestBudgets().collectAsStateWithLifecycle(initialValue = "[]")
     val latestBudgets = remember(latestBudgetsJson) {
         try {
             val list = mutableListOf<SavedQuote>()
