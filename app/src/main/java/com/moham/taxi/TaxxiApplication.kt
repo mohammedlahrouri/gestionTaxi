@@ -219,6 +219,24 @@ class GestionTaxiApplication : Application() {
     val firebaseSyncRepository by lazy {
         FirebaseSyncRepository(this, database)
     }
+
+    private val appUpdateChecker by lazy {
+        com.moham.taxi.utils.AppUpdateChecker(
+            context = this,
+            isNetworkAvailable = ::isNetworkAvailable
+        )
+    }
+
+    val isUpdateAvailable: StateFlow<Boolean>
+        get() = appUpdateChecker.isUpdateAvailable
+
+    fun scheduleAppUpdateCheck() {
+        appUpdateChecker.scheduleCheck(applicationScope)
+    }
+
+    fun dismissUpdateNotice() {
+        appUpdateChecker.dismissForSession()
+    }
     
     // Claves para almacenar preferencias
     companion object {

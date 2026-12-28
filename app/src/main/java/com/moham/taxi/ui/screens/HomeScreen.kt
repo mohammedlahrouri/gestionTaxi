@@ -1,6 +1,7 @@
 package com.moham.taxi.ui.screens
 
 import androidx.activity.compose.BackHandler
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -73,6 +74,7 @@ import androidx.compose.material.icons.filled.Euro
 import androidx.compose.material.icons.filled.MoneyOff
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.DateRange
@@ -191,6 +193,11 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     var isDriveSignedIn by remember { mutableStateOf(false) }
     val isCloudActive = isFleetConnected || (isDriveEnabled && isDriveSignedIn)
     val firstDayOfWeek by application.getFirstDayOfWeek().collectAsStateWithLifecycle(initialValue = Calendar.MONDAY)
+    val isUpdateAvailable by application.isUpdateAvailable.collectAsStateWithLifecycle()
+
+    LaunchedEffect(application) {
+        application.scheduleAppUpdateCheck()
+    }
 
     LaunchedEffect(isDriveEnabled) {
         isDriveSignedIn = withContext(Dispatchers.IO) {
@@ -854,6 +861,84 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         tint = Color(0xFF9CA3AF),
                         modifier = Modifier.size(14.dp)
                     )
+                }
+            }
+
+            // Banner discreto de nueva actualización disponible (clicable a Play Store y cerrable en la sesión)
+            AnimatedVisibility(
+                visible = isUpdateAvailable,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF1A1E26))
+                        .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+                        .clickable {
+                            val marketIntent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("market://details?id=${context.packageName}")
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            try {
+                                context.startActivity(marketIntent)
+                            } catch (_: ActivityNotFoundException) {
+                                try {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {
+                                    // No browser available
+                                }
+                            } catch (_: Exception) {
+                                // Ignore unexpected intent errors
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFF59E0B).copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SystemUpdate,
+                            contentDescription = null,
+                            tint = Color(0xFFFBBF24),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.splash_update_available),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFFE5E7EB),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .clickable { application.dismissUpdateNotice() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = Color(0xFF9CA3AF),
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
             }
 
