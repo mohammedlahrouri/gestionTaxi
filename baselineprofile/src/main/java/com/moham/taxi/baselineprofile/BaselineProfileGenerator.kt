@@ -27,7 +27,7 @@ class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun generate() {
+    fun generateStartupProfile() {
         val packageName = InstrumentationRegistry.getArguments().getString("targetAppId")
             ?: "com.moham.taxi"
 
@@ -41,27 +41,53 @@ class BaselineProfileGenerator {
             // Complete onboarding quickly if starting on a fresh install
             completeOnboardingIfPresent(device)
 
+            // Stop right after HomeScreen renders its first meaningful content
+            device.wait(Until.hasObject(By.textContains("Ingreso")), 5_000)
+        }
+    }
+
+    @Test
+    fun generateBaselineProfile() {
+        val packageName = InstrumentationRegistry.getArguments().getString("targetAppId")
+            ?: "com.moham.taxi"
+
+        rule.collect(
+            packageName = packageName,
+            includeInStartupProfile = false
+        ) {
+            pressHome()
+            startActivityAndWait()
+
+            // Complete onboarding quickly if starting on a fresh install
+            completeOnboardingIfPresent(device)
+
             // 1. HomeScreen: wait for content & scroll
             device.wait(Until.hasObject(By.textContains("Ingreso")), 5_000)
             scrollMainContent(device)
 
-            // 2. TaxiRideFormScreen: open, enter a sample amount, and return
+            // 2. TaxiRideFormScreen: open and return
             clickIfFound(device, "Ingreso")
             device.wait(Until.hasObject(By.textContains("Precio")), 3_000)
             device.pressBack()
             device.waitForIdle()
 
-            // 3. TaxiRideListScreen ("Editar" tab)
+            // 3. ExpenseFormScreen: open and return
+            clickIfFound(device, "Gasto")
+            device.waitForIdle()
+            device.pressBack()
+            device.waitForIdle()
+
+            // 4. TaxiRideListScreen ("Editar" tab)
             clickIfFound(device, "Editar")
             device.waitForIdle()
             scrollMainContent(device)
 
-            // 4. StatisticsScreen ("Avance" tab)
+            // 5. StatisticsScreen ("Avance" tab)
             clickIfFound(device, "Avance")
             device.waitForIdle()
             scrollMainContent(device)
 
-            // 5. Return to HomeScreen ("Inicio" tab)
+            // 6. Return to HomeScreen ("Inicio" tab)
             clickIfFound(device, "Inicio")
             device.waitForIdle()
         }
