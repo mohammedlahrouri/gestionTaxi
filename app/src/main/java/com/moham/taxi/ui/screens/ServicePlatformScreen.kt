@@ -65,6 +65,8 @@ import com.moham.taxi.ui.components.TaxiButton
 import com.moham.taxi.ui.components.TaxiTextField
 import com.moham.taxi.ui.viewmodel.PaymentMethodViewModel
 import com.moham.taxi.ui.viewmodel.ServicePlatformViewModel
+import com.moham.taxi.utils.CommissionErrorType
+import com.moham.taxi.utils.CommissionUtils
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 
@@ -95,8 +97,8 @@ fun ServicePlatformScreen(navController: NavHostController) {
     var newPlatformAlternativeMath by remember { mutableStateOf(false) }
     var newPlatformServiceMode by remember { mutableStateOf(ServiceMode.BOTH) }
     var nameError by remember { mutableStateOf(false) }
-    var commissionError by remember { mutableStateOf(false) }
-    var vatError by remember { mutableStateOf(false) }
+    var commissionError by remember { mutableStateOf<CommissionErrorType?>(null) }
+    var vatError by remember { mutableStateOf<CommissionErrorType?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var platformToEdit by remember { mutableStateOf<ServicePlatform?>(null) }
     var editPlatformName by remember { mutableStateOf("") }
@@ -106,8 +108,8 @@ fun ServicePlatformScreen(navController: NavHostController) {
     var editPlatformAlternativeMath by remember { mutableStateOf(false) }
     var editPlatformServiceMode by remember { mutableStateOf(ServiceMode.BOTH) }
     var editNameError by remember { mutableStateOf(false) }
-    var editCommissionError by remember { mutableStateOf(false) }
-    var editVatError by remember { mutableStateOf(false) }
+    var editCommissionError by remember { mutableStateOf<CommissionErrorType?>(null) }
+    var editVatError by remember { mutableStateOf<CommissionErrorType?>(null) }
     var newPlatformPaymentMethodIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var newPaymentMethodName by remember { mutableStateOf("") }
     var editPlatformPaymentMethodIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -117,9 +119,6 @@ fun ServicePlatformScreen(navController: NavHostController) {
     val allPaymentMethods by paymentMethodViewModel.allPaymentMethods.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    fun parseCommission(text: String): Double? {
-        return text.replace(',', '.').toDoubleOrNull()
-    }
 
     LaunchedEffect(showAddDialog, allPaymentMethods) {
         if (showAddDialog && newPlatformPaymentMethodIds.isEmpty() && allPaymentMethods.isNotEmpty()) {
@@ -183,8 +182,8 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                 editPlatformAlternativeMath = platform.useAlternativeMath
                                 editPlatformServiceMode = platform.serviceMode
                                 editNameError = false
-                                editCommissionError = false
-                                editVatError = false
+                                editCommissionError = null
+                                editVatError = null
                                 editPaymentMethodName = ""
                                 scope.launch {
                                     editPlatformPaymentMethodIds = application.paymentMethodRepository
@@ -228,6 +227,9 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                     newPlatformAlternativeMath = false
                                     newPlatformPaymentMethodIds = emptySet()
                                     newPaymentMethodName = ""
+                                    nameError = false
+                                    commissionError = null
+                                    vatError = null
                                     showAddDialog = false
                                 }) {
                                     Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
@@ -240,25 +242,20 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                             nameError = true
                                             return@TextButton
                                         }
-                                        val commissionValue = if (newPlatformHasCommission) {
-                                            val parsed = parseCommission(newPlatformCommission)
-                                            if (parsed == null) {
-                                                commissionError = true
+                                        var commissionValue: Double? = null
+                                        var vatValue: Double? = null
+                                        if (newPlatformHasCommission) {
+                                            val validation = CommissionUtils.validateCommissionAndVat(
+                                                commissionText = newPlatformCommission,
+                                                vatText = newPlatformVat
+                                            )
+                                            if (!validation.isValid) {
+                                                commissionError = validation.commissionError
+                                                vatError = validation.vatError
                                                 return@TextButton
                                             }
-                                            parsed
-                                        } else {
-                                            null
-                                        }
-                                        val vatValue = if (newPlatformHasCommission && newPlatformVat.isNotBlank()) {
-                                            val parsedVat = parseCommission(newPlatformVat)
-                                            if (parsedVat == null) {
-                                                vatError = true
-                                                return@TextButton
-                                            }
-                                            parsedVat
-                                        } else {
-                                            null
+                                            commissionValue = validation.commission
+                                            vatValue = validation.vat
                                         }
                                         scope.launch {
                                             val cleanName = newPlatformName.trim()
@@ -334,25 +331,40 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                     newPlatformHasCommission = it
                                     if (!it) {
                                         newPlatformCommission = ""
-                                        commissionError = false
+                                        commissionError = null
                                         newPlatformVat = ""
-                                        vatError = false
+                                        vatError = null
                                     }
                                 }
                             )
                         }
                         if (newPlatformHasCommission) {
+                            val addCommissionErrorMsg = when (commissionError) {
+                                CommissionErrorType.INVALID_NUMBER -> stringResource(R.string.error_commission_invalid)
+                                CommissionErrorType.OUT_OF_RANGE -> stringResource(R.string.error_commission_range)
+                                CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT -> stringResource(R.string.error_deduction_exceeds_limit)
+                                null -> ""
+                            }
+                            val addVatErrorMsg = when (vatError) {
+                                CommissionErrorType.INVALID_NUMBER -> stringResource(R.string.error_vat_invalid)
+                                CommissionErrorType.OUT_OF_RANGE -> stringResource(R.string.error_vat_range)
+                                CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT -> stringResource(R.string.error_deduction_exceeds_limit)
+                                null -> ""
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
                             TaxiTextField(
                                 value = newPlatformCommission,
                                 onValueChange = {
                                     newPlatformCommission = it
-                                    commissionError = false
+                                    commissionError = null
+                                    if (vatError == CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT) {
+                                        vatError = null
+                                    }
                                 },
                                 label = stringResource(R.string.label_commission_percentage),
-                                isError = commissionError,
-                                errorMessage = if (commissionError) stringResource(R.string.error_commission_invalid) else "",
-                                keyboardType = KeyboardType.Number,
+                                isError = commissionError != null,
+                                errorMessage = addCommissionErrorMsg,
+                                keyboardType = KeyboardType.Decimal,
                                 imeAction = ImeAction.Done
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -360,12 +372,15 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                 value = newPlatformVat,
                                 onValueChange = {
                                     newPlatformVat = it
-                                    vatError = false
+                                    vatError = null
+                                    if (commissionError == CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT) {
+                                        commissionError = null
+                                    }
                                 },
                                 label = stringResource(R.string.label_vat_percentage),
-                                isError = vatError,
-                                errorMessage = if (vatError) stringResource(R.string.error_vat_invalid) else "",
-                                keyboardType = KeyboardType.Number,
+                                isError = vatError != null,
+                                errorMessage = addVatErrorMsg,
+                                keyboardType = KeyboardType.Decimal,
                                 imeAction = ImeAction.Done
                             )
                             Spacer(modifier = Modifier.height(4.dp))
@@ -519,25 +534,20 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                             editNameError = true
                                             return@TextButton
                                         }
-                                        val commissionValue = if (editPlatformHasCommission) {
-                                            val parsed = parseCommission(editPlatformCommission)
-                                            if (parsed == null) {
-                                                editCommissionError = true
+                                        var commissionValue: Double? = null
+                                        var vatValue: Double? = null
+                                        if (editPlatformHasCommission) {
+                                            val validation = CommissionUtils.validateCommissionAndVat(
+                                                commissionText = editPlatformCommission,
+                                                vatText = editPlatformVat
+                                            )
+                                            if (!validation.isValid) {
+                                                editCommissionError = validation.commissionError
+                                                editVatError = validation.vatError
                                                 return@TextButton
                                             }
-                                            parsed
-                                        } else {
-                                            null
-                                        }
-                                        val vatValue = if (editPlatformHasCommission && editPlatformVat.isNotBlank()) {
-                                            val parsedVat = parseCommission(editPlatformVat)
-                                            if (parsedVat == null) {
-                                                editVatError = true
-                                                return@TextButton
-                                            }
-                                            parsedVat
-                                        } else {
-                                            null
+                                            commissionValue = validation.commission
+                                            vatValue = validation.vat
                                         }
                                         platformToEdit?.let { platform ->
                                             scope.launch {
@@ -609,25 +619,40 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                     editPlatformHasCommission = it
                                     if (!it) {
                                         editPlatformCommission = ""
-                                        editCommissionError = false
+                                        editCommissionError = null
                                         editPlatformVat = ""
-                                        editVatError = false
+                                        editVatError = null
                                     }
                                 }
                             )
                         }
                         if (editPlatformHasCommission) {
+                            val editCommissionErrorMsg = when (editCommissionError) {
+                                CommissionErrorType.INVALID_NUMBER -> stringResource(R.string.error_commission_invalid)
+                                CommissionErrorType.OUT_OF_RANGE -> stringResource(R.string.error_commission_range)
+                                CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT -> stringResource(R.string.error_deduction_exceeds_limit)
+                                null -> ""
+                            }
+                            val editVatErrorMsg = when (editVatError) {
+                                CommissionErrorType.INVALID_NUMBER -> stringResource(R.string.error_vat_invalid)
+                                CommissionErrorType.OUT_OF_RANGE -> stringResource(R.string.error_vat_range)
+                                CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT -> stringResource(R.string.error_deduction_exceeds_limit)
+                                null -> ""
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
                             TaxiTextField(
                                 value = editPlatformCommission,
                                 onValueChange = {
                                     editPlatformCommission = it
-                                    editCommissionError = false
+                                    editCommissionError = null
+                                    if (editVatError == CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT) {
+                                        editVatError = null
+                                    }
                                 },
                                 label = stringResource(R.string.label_commission_percentage),
-                                isError = editCommissionError,
-                                errorMessage = if (editCommissionError) stringResource(R.string.error_commission_invalid) else "",
-                                keyboardType = KeyboardType.Number,
+                                isError = editCommissionError != null,
+                                errorMessage = editCommissionErrorMsg,
+                                keyboardType = KeyboardType.Decimal,
                                 imeAction = ImeAction.Done
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -635,12 +660,15 @@ fun ServicePlatformScreen(navController: NavHostController) {
                                 value = editPlatformVat,
                                 onValueChange = {
                                     editPlatformVat = it
-                                    editVatError = false
+                                    editVatError = null
+                                    if (editCommissionError == CommissionErrorType.DEDUCTION_EXCEEDS_LIMIT) {
+                                        editCommissionError = null
+                                    }
                                 },
                                 label = stringResource(R.string.label_vat_percentage),
-                                isError = editVatError,
-                                errorMessage = if (editVatError) stringResource(R.string.error_vat_invalid) else "",
-                                keyboardType = KeyboardType.Number,
+                                isError = editVatError != null,
+                                errorMessage = editVatErrorMsg,
+                                keyboardType = KeyboardType.Decimal,
                                 imeAction = ImeAction.Done
                             )
                             Spacer(modifier = Modifier.height(4.dp))
