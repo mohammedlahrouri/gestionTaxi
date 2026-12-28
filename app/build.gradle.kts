@@ -135,7 +135,7 @@ dependencies {
     implementation("com.google.android.play:app-update-ktx:2.1.0")
     
     // DataStore Preferences
-    implementation("androidx.datastore:datastore-preferences:1.0.0")
+    implementation(libs.androidx.datastore.preferences)
     
     // iText PDF (solo módulos necesarios: kernel, io, layout)
     implementation("com.itextpdf:kernel:7.2.5")
