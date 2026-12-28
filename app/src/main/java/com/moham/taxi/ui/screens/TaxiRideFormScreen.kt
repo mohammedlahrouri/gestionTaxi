@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.moham.taxi.GestionTaxiApplication
@@ -212,7 +213,7 @@ fun TaxiRideFormScreen(
     }
 
     // Datos del Viewmodel
-    val servicePlatforms by servicePlatformViewModel.allServicePlatforms.collectAsState(initial = emptyList())
+    val servicePlatforms by servicePlatformViewModel.allServicePlatforms.collectAsStateWithLifecycle(initialValue = emptyList())
     val directLabel = context.getString(R.string.platform_direct)
     val directStoredName = "Directo"
 
@@ -282,7 +283,7 @@ fun TaxiRideFormScreen(
         } else {
             flowOf(emptyList())
         }
-    }.collectAsState(initial = emptyList())
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val paymentMethodOptionsStored = run {
         val list = if (platformPaymentMethods.isNotEmpty()) {
@@ -314,7 +315,7 @@ fun TaxiRideFormScreen(
         paymentMethodOptionsDisplay.zip(paymentMethodOptionsStored).toMap()
     }
 
-    val allPaymentMethodsList by paymentMethodViewModel.allPaymentMethods.collectAsState(initial = emptyList())
+    val allPaymentMethodsList by paymentMethodViewModel.allPaymentMethods.collectAsStateWithLifecycle(initialValue = emptyList())
     val currentPaymentMethodObj = remember(platformPaymentMethods, allPaymentMethodsList, selectedPaymentMethod) {
         val canonical = canonicalizePaymentMethodStoredName(selectedPaymentMethod)
         platformPaymentMethods.firstOrNull { 

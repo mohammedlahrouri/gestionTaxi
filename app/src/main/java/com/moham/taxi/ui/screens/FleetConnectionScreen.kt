@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,10 +74,10 @@ fun FleetConnectionScreen(
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as GestionTaxiApplication
-    val isConnected by application.isFleetConnected().collectAsState(initial = false)
-    val isFleetUnlinkedNoticePending by application.isFleetUnlinkedNoticePending().collectAsState(initial = false)
-    val fleetName by application.getFleetName().collectAsState(initial = null)
-    val fleetCode by application.getFleetCode().collectAsState(initial = null)
+    val isConnected by application.isFleetConnected().collectAsStateWithLifecycle(initialValue = false)
+    val isFleetUnlinkedNoticePending by application.isFleetUnlinkedNoticePending().collectAsStateWithLifecycle(initialValue = false)
+    val fleetName by application.getFleetName().collectAsStateWithLifecycle(initialValue = null)
+    val fleetCode by application.getFleetCode().collectAsStateWithLifecycle(initialValue = null)
 
     val isFromOnboarding = remember {
         navController.previousBackStackEntry?.destination?.route == AppScreens.OnboardingStep1.route

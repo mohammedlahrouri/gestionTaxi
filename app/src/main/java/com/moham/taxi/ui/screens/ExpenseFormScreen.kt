@@ -66,7 +66,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -133,7 +133,7 @@ fun ExpenseFormScreen(
         )
     )
 
-    val ticketPhotosEnabled by application.isTicketPhotosEnabled().collectAsState(initial = false)
+    val ticketPhotosEnabled by application.isTicketPhotosEnabled().collectAsStateWithLifecycle(initialValue = false)
 
     
     // Determinar la fecha a usar
@@ -330,7 +330,7 @@ fun ExpenseFormScreen(
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
-                navigationIcon = {
+                actions = {
                     IconButton(
                         onClick = {
                             focusManager.clearFocus()
@@ -414,25 +414,6 @@ fun ExpenseFormScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                    }
-
-                    Button(
-                        onClick = {
-                            focusManager.clearFocus()
-                            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
-                                navController.popBackStack()
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkBackground.copy(alpha = 0.6f)),
-                        modifier = Modifier.height(52.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.close),
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(20.dp)
-                        )
                     }
                 }
             }

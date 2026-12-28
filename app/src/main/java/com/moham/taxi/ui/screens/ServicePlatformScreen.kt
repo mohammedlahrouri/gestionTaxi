@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.data.model.ServicePlatform
@@ -115,8 +116,8 @@ fun ServicePlatformScreen(navController: NavHostController) {
     var editPlatformPaymentMethodIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var editPaymentMethodName by remember { mutableStateOf("") }
 
-    val servicePlatforms by servicePlatformViewModel.allServicePlatforms.collectAsState(initial = emptyList())
-    val allPaymentMethods by paymentMethodViewModel.allPaymentMethods.collectAsState(initial = emptyList())
+    val servicePlatforms by servicePlatformViewModel.allServicePlatforms.collectAsStateWithLifecycle(initialValue = emptyList())
+    val allPaymentMethods by paymentMethodViewModel.allPaymentMethods.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 

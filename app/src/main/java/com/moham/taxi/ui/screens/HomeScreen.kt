@@ -179,17 +179,17 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     // Scope para operaciones de coroutine
     val scope = rememberCoroutineScope()
     
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var selectedNavItem by remember { mutableStateOf(0) }
 
-    val privacyPolicyAccepted by application.isPrivacyPolicyAccepted().collectAsState(initial = true)
-    val isFleetConnected by application.isFleetConnected().collectAsState(initial = false)
-    val fleetBannerIndex by application.fleetBannerIndex.collectAsState()
-    val isFleetUnlinkedNoticePending by application.isFleetUnlinkedNoticePending().collectAsState(initial = false)
-    val isDriveEnabled by application.isOnlineBackupEnabled().collectAsState(initial = false)
+    val uiConfig by application.homeUiConfigFlow.collectAsStateWithLifecycle()
+    val privacyPolicyAccepted = uiConfig.privacyPolicyAccepted
+    val isFleetConnected = uiConfig.isFleetConnected
+    val fleetBannerIndex by application.fleetBannerIndex.collectAsStateWithLifecycle()
+    val isFleetUnlinkedNoticePending = uiConfig.isFleetUnlinkedNoticePending
+    val isDriveEnabled = uiConfig.isDriveEnabled
     var isDriveSignedIn by remember { mutableStateOf(false) }
     val isCloudActive = isFleetConnected || (isDriveEnabled && isDriveSignedIn)
-    val pendingSyncCount by application.getPendingSyncCount().collectAsState(initial = 0)
     val firstDayOfWeek by application.getFirstDayOfWeek().collectAsStateWithLifecycle(initialValue = Calendar.MONDAY)
 
     LaunchedEffect(isDriveEnabled) {
@@ -262,10 +262,10 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
     var targetInput by rememberSaveable(key = "daily_target_input") { mutableStateOf("") }
     var targetInputError by remember { mutableStateOf(false) }
     
-    val dailyChallengeEnabled by application.isDailyChallengeEnabled().collectAsState(initial = false)
-    val oldVersionEnabled by application.isOldVersionEnabled().collectAsState(initial = false)
-    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = true)
-    val bottomButtonsEnabled by application.isBottomButtonsEnabled().collectAsState(initial = false)
+    val dailyChallengeEnabled = uiConfig.dailyChallengeEnabled
+    val oldVersionEnabled = uiConfig.oldVersionEnabled
+    val modernThemeEnabled = uiConfig.modernThemeEnabled
+    val bottomButtonsEnabled = uiConfig.bottomButtonsEnabled
     val isCompactModernBottomLayout = modernThemeEnabled && bottomButtonsEnabled && !oldVersionEnabled
     
     // ViewModels
@@ -275,7 +275,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
         )
     )
     
-    val targetAmount by taxiRideViewModel.dailyTarget.collectAsState(initial = null)
+    val targetAmount by taxiRideViewModel.dailyTarget.collectAsStateWithLifecycle(initialValue = null)
     
     val expenseViewModel: ExpenseViewModel = viewModel(
         factory = ExpenseViewModel.ExpenseViewModelFactory(
@@ -733,38 +733,8 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
 
                     // Cloud Sync Status Icon: solo se muestra si la sincronización en la nube (Flota o Google Drive) está activa
                     if (isCloudActive) {
-                        val hasNetwork by androidx.compose.runtime.produceState(
-                            initialValue = true,
-                            key1 = application
-                        ) {
-                            value = withContext(Dispatchers.IO) { application.isNetworkAvailable() }
-                            val cm = application.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-                            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
-                                override fun onAvailable(network: android.net.Network) {
-                                    value = application.isNetworkAvailable()
-                                }
-                                override fun onLost(network: android.net.Network) {
-                                    value = application.isNetworkAvailable()
-                                }
-                                override fun onCapabilitiesChanged(
-                                    network: android.net.Network,
-                                    networkCapabilities: android.net.NetworkCapabilities
-                                ) {
-                                    value = application.isNetworkAvailable()
-                                }
-                            }
-                            try {
-                                cm.registerDefaultNetworkCallback(callback)
-                                kotlinx.coroutines.awaitCancellation()
-                            } catch (_: Exception) {
-                                // Fallback silencioso si no se puede registrar el callback
-                            } finally {
-                                try {
-                                    cm.unregisterNetworkCallback(callback)
-                                } catch (_: Exception) {
-                                }
-                            }
-                        }
+                        val hasNetwork by application.isNetworkAvailableFlow.collectAsStateWithLifecycle()
+                        val pendingSyncCount by application.getPendingSyncCount().collectAsStateWithLifecycle(initialValue = 0)
                         val isFullySynced = hasNetwork && pendingSyncCount == 0
                         val badgeBg = if (isFullySynced) Color(0xFF10B981) else Color(0xFFF59E0B)
                         val badgeIcon = if (isFullySynced) Icons.Filled.Check else Icons.Filled.Warning
@@ -926,7 +896,9 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     taxiRideViewModel = taxiRideViewModel,
                     application = application,
                     normalizeDate = ::normalizeDate,
-                    refreshKey = summaryVersion
+                    refreshKey = summaryVersion,
+                    modernThemeEnabled = modernThemeEnabled,
+                    firstDayOfWeek = firstDayOfWeek
                 )
             }
 
@@ -1248,7 +1220,9 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                             // Prevenir que los clics dentro de la tarjeta cierren el overlay
                         },
                         forceCardBackground = true,
-                        refreshKey = summaryVersion
+                        refreshKey = summaryVersion,
+                        modernThemeEnabled = modernThemeEnabled,
+                        firstDayOfWeek = firstDayOfWeek
                     )
                 }
             }
@@ -1775,10 +1749,11 @@ fun DateSelectorCard(
     normalizeDate: (Date) -> Date,
     modifier: Modifier = Modifier,
     forceCardBackground: Boolean = false,
-    refreshKey: Int = 0
+    refreshKey: Int = 0,
+    modernThemeEnabled: Boolean = true,
+    firstDayOfWeek: Int = Calendar.MONDAY
 ) {
     val scope = rememberCoroutineScope()
-    val modernThemeEnabled by application.isModernThemeEnabled().collectAsState(initial = true)
     val useTransparent = modernThemeEnabled && !forceCardBackground
     Card(
         colors = CardDefaults.cardColors(containerColor = if (useTransparent) Color.Transparent else DarkCard),
@@ -1864,16 +1839,6 @@ fun DateSelectorCard(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                 // Cargar el primer día de la semana configurado
-                var firstDayOfWeek by remember { mutableStateOf(2) } // Por defecto, lunes (2)
-                
-                // Cargar la configuración del primer día de la semana
-                LaunchedEffect(Unit) {
-                    application.getFirstDayOfWeek().collect { newFirstDay ->
-                        firstDayOfWeek = newFirstDay
-                    }
-                }
-                
                 val selectedWeekRange = remember(selectedDate, firstDayOfWeek) {
                     com.moham.taxi.utils.DateUtils.getWeekRange(selectedDate, firstDayOfWeek)
                 }

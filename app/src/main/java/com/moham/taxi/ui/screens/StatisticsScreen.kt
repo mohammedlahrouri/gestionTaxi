@@ -294,7 +294,7 @@ fun StatisticsScreen(navController: NavHostController) {
     val yearFormat = remember { SimpleDateFormat("yyyy", Locale.getDefault()) }
 
     val firstDayOfWeekFlow = remember(application) { application.getFirstDayOfWeek() }
-    val firstDayOfWeek by firstDayOfWeekFlow.collectAsState(initial = Calendar.MONDAY)
+    val firstDayOfWeek by firstDayOfWeekFlow.collectAsStateWithLifecycle(initialValue = Calendar.MONDAY)
 
     val weekRangeText = remember(selectedDate, firstDayOfWeek) {
         val (startOfWeek, endOfWeek) = com.moham.taxi.utils.DateUtils.getWeekRange(selectedDate, firstDayOfWeek)
