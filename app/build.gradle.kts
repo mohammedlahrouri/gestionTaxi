@@ -119,7 +119,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
     
     // WorkManager
-    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    implementation(libs.androidx.work.runtime.ktx)
     
     // Google Sign-In (Auth)
     implementation("com.google.android.gms:play-services-auth:20.7.0")
