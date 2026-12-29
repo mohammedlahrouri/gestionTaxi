@@ -12,6 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -49,16 +51,17 @@ fun ExtraModulesScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Daily Challenge
+            val dailyChallengeLabel = stringResource(R.string.daily_challenge)
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.daily_challenge), fontWeight = FontWeight.Medium)
+                        Text(text = dailyChallengeLabel, fontWeight = FontWeight.Medium)
                         Text(
                             text = stringResource(R.string.settings_daily_challenge_desc),
                             style = MaterialTheme.typography.bodySmall,
@@ -69,22 +72,24 @@ fun ExtraModulesScreen(navController: NavController) {
                         checked = dailyChallengeEnabled,
                         onCheckedChange = { isChecked ->
                             scope.launch { application.saveDailyChallengeEnabled(isChecked) }
-                        }
+                        },
+                        modifier = Modifier.semantics { contentDescription = dailyChallengeLabel }
                     )
                 }
             }
 
             // Diseño Antiguo
+            val oldVersionLabel = stringResource(R.string.settings_old_version_title)
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.settings_old_version_title), fontWeight = FontWeight.Medium)
+                        Text(text = oldVersionLabel, fontWeight = FontWeight.Medium)
                         Text(
                             text = stringResource(R.string.settings_old_version_desc),
                             style = MaterialTheme.typography.bodySmall,
@@ -95,22 +100,24 @@ fun ExtraModulesScreen(navController: NavController) {
                         checked = oldVersionEnabled,
                         onCheckedChange = { isChecked ->
                             scope.launch { application.saveOldVersionEnabled(isChecked) }
-                        }
+                        },
+                        modifier = Modifier.semantics { contentDescription = oldVersionLabel }
                     )
                 }
             }
 
             // Diseño Moderno
+            val modernThemeLabel = stringResource(R.string.settings_modern_theme_title)
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.settings_modern_theme_title), fontWeight = FontWeight.Medium)
+                        Text(text = modernThemeLabel, fontWeight = FontWeight.Medium)
                         Text(
                             text = stringResource(R.string.settings_modern_theme_desc),
                             style = MaterialTheme.typography.bodySmall,
@@ -121,22 +128,24 @@ fun ExtraModulesScreen(navController: NavController) {
                         checked = modernThemeEnabled,
                         onCheckedChange = { isChecked ->
                             scope.launch { application.saveModernThemeEnabled(isChecked) }
-                        }
+                        },
+                        modifier = Modifier.semantics { contentDescription = modernThemeLabel }
                     )
                 }
             }
 
             // Botones abajo (Beta)
+            val bottomButtonsLabel = stringResource(R.string.settings_bottom_buttons_title)
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.settings_bottom_buttons_title), fontWeight = FontWeight.Medium)
+                        Text(text = bottomButtonsLabel, fontWeight = FontWeight.Medium)
                         Text(
                             text = stringResource(R.string.settings_bottom_buttons_desc),
                             style = MaterialTheme.typography.bodySmall,
@@ -147,50 +156,72 @@ fun ExtraModulesScreen(navController: NavController) {
                         checked = bottomButtonsEnabled,
                         onCheckedChange = { isChecked ->
                             scope.launch { application.saveBottomButtonsEnabled(isChecked) }
-                        }
+                        },
+                        modifier = Modifier.semantics { contentDescription = bottomButtonsLabel }
                     )
                 }
             }
             
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
 
             // Proximamente modules
             // Gps automático destino
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            val gpsDestLabel = stringResource(R.string.module_gps_dest)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.module_gps_dest), fontWeight = FontWeight.Medium)
+                        Text(
+                            text = gpsDestLabel,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(
                         checked = false,
                         onCheckedChange = null,
-                        enabled = false
+                        enabled = false,
+                        modifier = Modifier.semantics { contentDescription = gpsDestLabel }
                     )
                 }
             }
             
             // KM inicio y Final
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            val kmStartEndLabel = stringResource(R.string.module_km_start_end)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.module_km_start_end), fontWeight = FontWeight.Medium)
+                        Text(
+                            text = kmStartEndLabel,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(
                         checked = false,
                         onCheckedChange = null,
-                        enabled = false
+                        enabled = false,
+                        modifier = Modifier.semantics { contentDescription = kmStartEndLabel }
                     )
                 }
             }

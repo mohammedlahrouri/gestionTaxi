@@ -18,25 +18,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Group
-// Importación de DateRange eliminada
-import androidx.compose.material.icons.filled.Download
-
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalOffer
-// Importación de LocationCity eliminada
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.Divider
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -154,7 +150,7 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Palette,
-                        contentDescription = stringResource(R.string.settings_themes_title),
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -175,7 +171,7 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_themes_change_desc),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -216,7 +212,7 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = stringResource(R.string.settings_active_options_title),
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -233,13 +229,16 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_active_options_title),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
             
             Text(
                 text = stringResource(R.string.settings_data_management_title),
@@ -259,7 +258,7 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Apps,
-                        contentDescription = stringResource(R.string.settings_service_platforms_content_desc),
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -276,7 +275,7 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_service_platforms_arrow_desc),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -295,7 +294,7 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.CreditCard,
-                        contentDescription = stringResource(R.string.settings_payment_methods_content_desc),
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -312,7 +311,7 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_payment_methods_arrow_desc),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -330,8 +329,8 @@ fun SettingsScreen(navController: NavController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = stringResource(R.string.settings_billing_data_content_desc),
+                        imageVector = Icons.Default.ReceiptLong,
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -346,6 +345,11 @@ fun SettingsScreen(navController: NavController) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -361,7 +365,7 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.LocalOffer,
-                        contentDescription = stringResource(R.string.settings_tariffs_content_desc),
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -378,13 +382,16 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_tariffs_content_desc),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
             
             Text(
                 text = stringResource(R.string.settings_backup_title),
@@ -403,8 +410,8 @@ fun SettingsScreen(navController: NavController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Backup,
-                        contentDescription = stringResource(R.string.settings_local_backup_content_desc),
+                        imageVector = Icons.Default.Save,
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -421,7 +428,7 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_local_backup_arrow_desc),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -447,7 +454,7 @@ fun SettingsScreen(navController: NavController) {
                     ) {
                         Icon(
                             imageVector = Icons.Default.Cloud,
-                            contentDescription = stringResource(R.string.settings_online_backup_content_desc),
+                            contentDescription = null,
                             modifier = Modifier.padding(end = 16.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -464,14 +471,17 @@ fun SettingsScreen(navController: NavController) {
                         }
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = stringResource(R.string.settings_online_backup_arrow_desc),
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
 
             // Sección de Flota
             Text(
@@ -492,7 +502,7 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Group,
-                        contentDescription = stringResource(R.string.settings_fleet_connect_title),
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -513,13 +523,16 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_fleet_connect_title),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
             
             // Sección Acerca de
             Text(
@@ -541,7 +554,7 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Info,
-                        contentDescription = stringResource(R.string.settings_acknowledgment_content_desc),
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -558,7 +571,7 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.settings_acknowledgment_arrow_desc),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -582,8 +595,8 @@ fun SettingsScreen(navController: NavController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "Política de Privacidad",
+                        imageVector = Icons.Default.PrivacyTip,
+                        contentDescription = null,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -600,15 +613,16 @@ fun SettingsScreen(navController: NavController) {
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Ir a política de privacidad",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // Información de versión
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth()
+            // Información de versión (tarjeta informativa plana, no clicable)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(
                     modifier = Modifier
@@ -618,7 +632,8 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = stringResource(R.string.settings_app_version_content_desc),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(end = 16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
