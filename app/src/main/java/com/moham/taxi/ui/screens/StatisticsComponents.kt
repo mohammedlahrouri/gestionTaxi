@@ -19,8 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Money
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Smartphone
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,12 +43,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moham.taxi.ui.components.AutoSizeText
 import com.moham.taxi.ui.components.formatCurrency
+import com.moham.taxi.ui.theme.tabular
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.max
@@ -244,7 +248,7 @@ fun StatsHeroCard(
                     maxFontSize = 44.sp,
                     minFontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    style = LocalTextStyle.current.tabular,
                     color = netColor,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
@@ -373,7 +377,7 @@ private fun StatsHeroRow(
             maxFontSize = 16.sp,
             minFontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
+            style = LocalTextStyle.current.tabular,
             color = color,
             textAlign = androidx.compose.ui.text.style.TextAlign.End
         )
@@ -474,7 +478,7 @@ fun StatsPaymentMethods(methods: List<PaymentMethodItem>) {
                         maxFontSize = 14.sp,
                         minFontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace,
+                        style = LocalTextStyle.current.tabular,
                         color = method.color,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End
                     )
@@ -511,7 +515,7 @@ fun StatsPaymentMethods(methods: List<PaymentMethodItem>) {
                                     maxFontSize = 13.sp,
                                     minFontSize = 10.sp,
                                     fontWeight = FontWeight.Medium,
-                                    fontFamily = FontFamily.Monospace,
+                                    style = LocalTextStyle.current.tabular,
                                     color = sub.color,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.End
                                 )
@@ -595,7 +599,7 @@ fun StatsPlatformBreakdown(platforms: List<PlatformItem>, meterTotal: Double, fi
                         maxFontSize = 14.sp,
                         minFontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace,
+                        style = LocalTextStyle.current.tabular,
                         color = platform.color,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End
                     )
@@ -676,7 +680,7 @@ private fun StatsMiniRow(label: String, value: String, labelColor: Color, valueC
             maxFontSize = 11.sp,
             minFontSize = 9.sp,
             fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium,
-            fontFamily = FontFamily.Monospace,
+            style = LocalTextStyle.current.tabular,
             color = valueColor,
             textAlign = androidx.compose.ui.text.style.TextAlign.End
         )
@@ -703,7 +707,7 @@ fun StatsExpenseDetails(fuel: Double, otherExpenses: Double) {
                 maxFontSize = 13.sp,
                 minFontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
+                style = LocalTextStyle.current.tabular,
                 color = StatsExpense,
                 textAlign = androidx.compose.ui.text.style.TextAlign.End
             )
@@ -721,14 +725,16 @@ fun StatsExpenseDetails(fuel: Double, otherExpenses: Double) {
                 name = androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.expense_type_fuel),
                 amount = fuel,
                 color = StatsAmber,
-                total = total
+                total = total,
+                icon = Icons.Filled.LocalGasStation
             )
             Spacer(modifier = Modifier.height(10.dp))
             StatsExpenseItem(
                 name = androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.other_expenses),
                 amount = otherExpenses,
                 color = StatsSky,
-                total = total
+                total = total,
+                icon = Icons.Filled.Payments
             )
         }
     }
@@ -759,7 +765,7 @@ fun StatsTipsDetails(total: Double, byMethod: Map<String, Double>) {
                 maxFontSize = 13.sp,
                 minFontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
+                style = LocalTextStyle.current.tabular,
                 color = StatsIncome,
                 textAlign = androidx.compose.ui.text.style.TextAlign.End
             )
@@ -814,7 +820,7 @@ fun StatsTipsDetails(total: Double, byMethod: Map<String, Double>) {
                         maxFontSize = 13.sp,
                         minFontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
-                        fontFamily = FontFamily.Monospace,
+                        style = LocalTextStyle.current.tabular,
                         color = StatsIncome,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End
                     )
@@ -825,7 +831,13 @@ fun StatsTipsDetails(total: Double, byMethod: Map<String, Double>) {
 }
 
 @Composable
-private fun StatsExpenseItem(name: String, amount: Double, color: Color, total: Double) {
+private fun StatsExpenseItem(
+    name: String,
+    amount: Double,
+    color: Color,
+    total: Double,
+    icon: ImageVector = Icons.Filled.Remove
+) {
     val percentage = if (total > 0) (amount / total) * 100 else 0.0
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -839,7 +851,7 @@ private fun StatsExpenseItem(name: String, amount: Double, color: Color, total: 
                     .background(color.copy(alpha = 0.15f), RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Remove, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             }
             Spacer(modifier = Modifier.width(10.dp))
             Text(text = name, color = StatsTextPrimary, fontSize = 13.sp)
@@ -850,7 +862,7 @@ private fun StatsExpenseItem(name: String, amount: Double, color: Color, total: 
             maxFontSize = 13.sp,
             minFontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
+            style = LocalTextStyle.current.tabular,
             color = StatsTextPrimary,
             textAlign = androidx.compose.ui.text.style.TextAlign.End
         )

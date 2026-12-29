@@ -1,12 +1,13 @@
 package com.moham.taxi.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
@@ -27,12 +28,13 @@ import com.moham.taxi.R
 import com.moham.taxi.data.model.Expense
 import com.moham.taxi.data.model.ExpenseType
 import com.moham.taxi.ui.components.InlineTicketPhoto
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
-import com.moham.taxi.ui.theme.AccentRed
 import com.moham.taxi.ui.theme.DarkBackground
 import com.moham.taxi.ui.theme.DarkCard
 import com.moham.taxi.ui.theme.LocalTaxiColors
+import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.ui.viewmodel.ExpenseViewModel
 import kotlinx.coroutines.launch
 
@@ -64,75 +66,46 @@ fun ExpenseDetailScreen(
     Scaffold(
         containerColor = DarkBackground,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.expenses), color = Color.White) },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (navController.currentDestination?.route?.startsWith(AppScreens.ExpenseDetail.route) == true) {
-                            navController.popBackStack()
-                        }
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back_content_description), tint = Color.White)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground)
+            TaxiTopAppBar(
+                title = stringResource(R.string.expenses),
+                navController = navController,
+                containerColor = DarkBackground
             )
-        }
-    ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+        },
+        bottomBar = {
             expense?.let { currentExpense ->
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .fillMaxWidth()
+                        .background(DarkBackground)
+                        .navigationBarsPadding()
                 ) {
-                    // Date
-                    Text(com.moham.taxi.utils.DateUtils.formatDate(currentExpense.date, "dd/MM/yyyy"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    
-                    // Expense Type
-                    val typeLabel = when (currentExpense.type) {
-                        ExpenseType.FUEL -> stringResource(R.string.expense_type_fuel)
-                        ExpenseType.MAINTENANCE -> stringResource(R.string.expense_type_maintenance)
-                        ExpenseType.OTHER -> currentExpense.description.takeIf { !it.isNullOrBlank() } ?: stringResource(R.string.expense_type_other)
-                    }
-                    Text(typeLabel, color = Color.White, fontSize = 16.sp)
-                    
-                    // Kilometers (if Maintenance)
-                    if (currentExpense.type == ExpenseType.MAINTENANCE && currentExpense.maintenanceKilometers != null) {
-                        Text("${currentExpense.maintenanceKilometers} km", color = Color.White, fontSize = 16.sp)
-                    }
-                    
-                    // Amount
-                    Text(formatCurrency(currentExpense.amount), color = AccentRed, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    
-                    // Ticket photo if present
-                    if (!currentExpense.ticketPhotoPath.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        InlineTicketPhoto(photoPath = currentExpense.ticketPhotoPath)
-                    }
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        thickness = 1.dp
+                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Button(
+                        OutlinedButton(
                             onClick = { showDeleteConfirmDialog = true },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AccentRed,
-                                contentColor = Color.White
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
                             ),
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.7f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
                         ) {
-                            Icon(Icons.Filled.Delete, contentDescription = null, tint = Color.White)
+                            Icon(Icons.Filled.Delete, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.delete), color = Color.White)
+                            Text(stringResource(R.string.delete), fontWeight = FontWeight.SemiBold)
                         }
-                        
+
                         Button(
                             onClick = {
                                 val route = AppScreens.ExpenseForm.createRouteWithDateAndId(currentExpense.date.time, currentExpense.id)
@@ -142,14 +115,100 @@ fun ExpenseDetailScreen(
                                 containerColor = LocalTaxiColors.current.brandButton,
                                 contentColor = Color.White
                             ),
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
                         ) {
                             Icon(Icons.Filled.Edit, contentDescription = null, tint = Color.White)
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.edit), color = Color.White)
+                            Text(stringResource(R.string.edit), color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
                     }
+                }
+            }
+        }
+    ) { paddingValues ->
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            expense?.let { currentExpense ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Tarjeta Hero: fecha + importe tabular
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = com.moham.taxi.utils.DateUtils.formatDate(currentExpense.date, "dd/MM/yyyy"),
+                            style = MaterialTheme.typography.bodyMedium.tabular,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = formatCurrency(currentExpense.amount),
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            style = LocalTextStyle.current.tabular
+                        )
+                    }
+
+                    // Tarjeta de detalles
+                    val typeLabel = when (currentExpense.type) {
+                        ExpenseType.FUEL -> stringResource(R.string.expense_type_fuel)
+                        ExpenseType.MAINTENANCE -> stringResource(R.string.expense_type_maintenance)
+                        ExpenseType.OTHER -> currentExpense.description.takeIf { !it.isNullOrBlank() } ?: stringResource(R.string.expense_type_other)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = typeLabel,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        if (currentExpense.type == ExpenseType.MAINTENANCE && currentExpense.maintenanceKilometers != null) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            Text(
+                                text = "${currentExpense.maintenanceKilometers} km",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium.tabular
+                            )
+                        }
+                    }
+
+                    // Ticket photo if present
+                    if (!currentExpense.ticketPhotoPath.isNullOrBlank()) {
+                        InlineTicketPhoto(photoPath = currentExpense.ticketPhotoPath)
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             } ?: run {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -164,7 +223,7 @@ fun ExpenseDetailScreen(
             onDismissRequest = { showDeleteConfirmDialog = false },
             containerColor = DarkCard,
             title = { Text(stringResource(R.string.delete_expense_title), color = Color.White) },
-            text = { Text(stringResource(R.string.delete_expense_confirm), color = Color.White.copy(0.8f)) },
+            text = { Text(stringResource(R.string.delete_expense_confirm), color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirmDialog = false
@@ -174,7 +233,7 @@ fun ExpenseDetailScreen(
                             navController.popBackStack()
                         } 
                     }
-                }) { Text(stringResource(R.string.delete), color = AccentRed) }
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmDialog = false }) {
