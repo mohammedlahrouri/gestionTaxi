@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.data.model.ServicePlatform
 import com.moham.taxi.data.model.ServiceMode
@@ -133,8 +134,9 @@ fun ServicePlatformScreen(navController: NavHostController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_service_platforms_title)) }
+            TaxiTopAppBar(
+                title = stringResource(R.string.settings_service_platforms_title),
+                navController = navController
             )
         },
         floatingActionButton = {

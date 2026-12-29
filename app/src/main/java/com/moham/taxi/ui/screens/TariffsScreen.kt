@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.Tariff
@@ -46,8 +47,9 @@ fun TariffsScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.title_tariffs)) },
+            TaxiTopAppBar(
+                title = stringResource(R.string.title_tariffs),
+                navController = navController,
                 actions = {
                     TextButton(onClick = { showRestoreDialog = true }) {
                         Text(stringResource(R.string.action_restore_defaults), color = MaterialTheme.colorScheme.primary)

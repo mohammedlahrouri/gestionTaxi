@@ -11,6 +11,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.Tariff
@@ -50,7 +51,10 @@ fun TariffFormScreen(navController: NavController, tariffId: Long) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(if (tariffId == -1L) stringResource(R.string.title_add_tariff) else stringResource(R.string.title_edit_tariff)) })
+            TaxiTopAppBar(
+                title = if (tariffId == -1L) stringResource(R.string.title_add_tariff) else stringResource(R.string.title_edit_tariff),
+                navController = navController
+            )
         }
     ) { paddingValues ->
         Column(

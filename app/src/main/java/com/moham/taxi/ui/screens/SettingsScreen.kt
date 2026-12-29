@@ -63,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import android.content.pm.PackageManager
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
@@ -119,8 +120,9 @@ fun SettingsScreen(navController: NavController) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+            TaxiTopAppBar(
+                title = stringResource(R.string.settings_title),
+                navController = navController
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.ExpenseType
@@ -57,17 +58,10 @@ fun MaintenanceScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.option_maintenance),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
+            TaxiTopAppBar(
+                title = stringResource(R.string.option_maintenance),
+                navController = navController,
+                containerColor = MaterialTheme.colorScheme.background
             )
         },
         containerColor = MaterialTheme.colorScheme.background

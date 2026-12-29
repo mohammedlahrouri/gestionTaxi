@@ -11,6 +11,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.Surcharge
@@ -42,7 +43,10 @@ fun SurchargeFormScreen(navController: NavController, surchargeId: Long) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(stringResource(if (surchargeId == -1L) R.string.title_add_surcharge else R.string.title_edit_surcharge)) })
+            TaxiTopAppBar(
+                title = stringResource(if (surchargeId == -1L) R.string.title_add_surcharge else R.string.title_edit_surcharge),
+                navController = navController
+            )
         }
     ) { paddingValues ->
         Column(

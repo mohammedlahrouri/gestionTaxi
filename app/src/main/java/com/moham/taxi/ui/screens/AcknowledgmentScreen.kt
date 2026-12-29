@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,8 +36,9 @@ import com.moham.taxi.ui.navigation.AppScreens
 fun AcknowledgmentScreen(navController: NavController) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.title_acknowledgment)) },
+            TaxiTopAppBar(
+                title = stringResource(R.string.title_acknowledgment),
+                navController = navController
             )
         }
     ) { paddingValues ->
