@@ -4,19 +4,26 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -39,6 +46,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
@@ -62,9 +70,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -75,6 +87,7 @@ import com.moham.taxi.data.model.ServicePlatform
 import com.moham.taxi.ui.components.TaxiButton
 import com.moham.taxi.ui.components.TaxiTextField
 import com.moham.taxi.ui.navigation.AppScreens
+import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.viewmodel.DriveLinkChoice
 import com.moham.taxi.ui.viewmodel.OnboardingViewModel
 import com.moham.taxi.utils.CommissionErrorType
@@ -161,43 +174,46 @@ private fun OnboardingScaffold(
         topBar = { TopAppBar(title = { Text(title) }) },
         snackbarHost = { if (snackbarHostState != null) SnackbarHost(snackbarHostState) },
         bottomBar = {
-            Surface(color = scheme.surface, tonalElevation = 2.dp) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (secondaryText != null && onSecondary != null) {
+            Surface(color = scheme.surface) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (secondaryText != null && onSecondary != null) {
+                            Button(
+                                onClick = onSecondary,
+                                enabled = secondaryEnabled,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = scheme.surfaceContainerHigh,
+                                    contentColor = scheme.onSurface
+                                )
+                            ) {
+                                Text(secondaryText, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         Button(
-                            onClick = onSecondary,
-                            enabled = secondaryEnabled,
+                            onClick = onPrimary,
+                            enabled = primaryEnabled,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = scheme.surfaceVariant,
-                                contentColor = scheme.onSurfaceVariant
+                                containerColor = LocalTaxiColors.current.brandButton,
+                                contentColor = Color.White
                             )
                         ) {
-                            Text(secondaryText, fontWeight = FontWeight.SemiBold)
+                            Text(primaryText, fontWeight = FontWeight.SemiBold)
                         }
-                    }
-                    Button(
-                        onClick = onPrimary,
-                        enabled = primaryEnabled,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = scheme.primary,
-                            contentColor = scheme.onPrimary
-                        )
-                    ) {
-                        Text(primaryText, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -215,15 +231,18 @@ private fun DataSourceCard(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    val container = if (selected) scheme.primaryContainer else scheme.surface
-    val content = if (selected) scheme.onPrimaryContainer else scheme.onSurface
+    val brandColor = LocalTaxiColors.current.brandButton
+    val container = if (selected) scheme.surfaceContainerHigh else scheme.surfaceContainer
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = container)
+        colors = CardDefaults.cardColors(containerColor = container),
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) brandColor else scheme.outlineVariant.copy(alpha = 0.5f)
+        )
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -231,16 +250,16 @@ private fun DataSourceCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                color = scheme.surfaceVariant,
-                contentColor = scheme.onSurfaceVariant,
+                color = if (selected) brandColor.copy(alpha = 0.16f) else scheme.surfaceVariant,
+                contentColor = if (selected) scheme.primary else scheme.onSurfaceVariant,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { icon() }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = content)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = content.copy(alpha = 0.85f))
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
     }
@@ -555,8 +574,8 @@ fun OnboardingStep2Screen(navController: NavController) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(text = displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -776,6 +795,7 @@ fun OnboardingStep3Screen(navController: NavController) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
 
     OnboardingScaffold(
         title = stringResource(R.string.onboarding_welcome_step_title, 3, 5),
@@ -783,6 +803,7 @@ fun OnboardingStep3Screen(navController: NavController) {
         primaryText = stringResource(R.string.onboarding_next),
         primaryEnabled = true,
         onPrimary = {
+            focusManager.clearFocus()
             scope.launch {
                 vm.saveBillingData()
                 navController.navigate(AppScreens.OnboardingStep4.route)
@@ -790,12 +811,18 @@ fun OnboardingStep3Screen(navController: NavController) {
         },
         secondaryText = stringResource(R.string.onboarding_skip),
         secondaryEnabled = true,
-        onSecondary = { navController.navigate(AppScreens.OnboardingStep4.route) }
+        onSecondary = {
+            focusManager.clearFocus()
+            navController.navigate(AppScreens.OnboardingStep4.route)
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .pointerInput(Unit) {
+                    detectTapGestures { focusManager.clearFocus() }
+                }
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -810,16 +837,47 @@ fun OnboardingStep3Screen(navController: NavController) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TaxiTextField(value = billing.name, onValueChange = vm::updateBillingName, label = stringResource(R.string.onboarding_billing_name_label))
-                    TaxiTextField(value = billing.nif, onValueChange = vm::updateBillingNif, label = stringResource(R.string.onboarding_billing_nif_label))
-                    TaxiTextField(value = billing.license, onValueChange = vm::updateBillingLicense, label = stringResource(R.string.onboarding_billing_license_label))
-                    TaxiTextField(value = billing.street, onValueChange = vm::updateBillingStreet, label = stringResource(R.string.onboarding_billing_street_label))
-                    TaxiTextField(value = billing.city, onValueChange = vm::updateBillingCity, label = stringResource(R.string.onboarding_billing_city_label))
-                    TaxiTextField(value = billing.postalCode, onValueChange = vm::updateBillingPostalCode, label = stringResource(R.string.onboarding_billing_postal_code_label))
+                    TaxiTextField(
+                        value = billing.name,
+                        onValueChange = vm::updateBillingName,
+                        label = stringResource(R.string.onboarding_billing_name_label),
+                        imeAction = ImeAction.Next
+                    )
+                    TaxiTextField(
+                        value = billing.nif,
+                        onValueChange = vm::updateBillingNif,
+                        label = stringResource(R.string.onboarding_billing_nif_label),
+                        imeAction = ImeAction.Next
+                    )
+                    TaxiTextField(
+                        value = billing.license,
+                        onValueChange = vm::updateBillingLicense,
+                        label = stringResource(R.string.onboarding_billing_license_label),
+                        imeAction = ImeAction.Next
+                    )
+                    TaxiTextField(
+                        value = billing.street,
+                        onValueChange = vm::updateBillingStreet,
+                        label = stringResource(R.string.onboarding_billing_street_label),
+                        imeAction = ImeAction.Next
+                    )
+                    TaxiTextField(
+                        value = billing.city,
+                        onValueChange = vm::updateBillingCity,
+                        label = stringResource(R.string.onboarding_billing_city_label),
+                        imeAction = ImeAction.Next
+                    )
+                    TaxiTextField(
+                        value = billing.postalCode,
+                        onValueChange = vm::updateBillingPostalCode,
+                        label = stringResource(R.string.onboarding_billing_postal_code_label),
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    )
                 }
             }
         }
@@ -836,6 +894,7 @@ fun OnboardingStep4Screen(navController: NavController) {
     val currentCity by vm.currentCity.collectAsStateWithLifecycle()
     val cityDraft by vm.cityDraft.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
 
     val showInfo = !cityDraft.trim().equals("Madrid", ignoreCase = true)
 
@@ -845,6 +904,7 @@ fun OnboardingStep4Screen(navController: NavController) {
         primaryText = stringResource(R.string.onboarding_next),
         primaryEnabled = true,
         onPrimary = {
+            focusManager.clearFocus()
             scope.launch {
                 vm.applyCityIfChanged()
                 navController.navigate(AppScreens.OnboardingStep5.route)
@@ -858,6 +918,9 @@ fun OnboardingStep4Screen(navController: NavController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .pointerInput(Unit) {
+                    detectTapGestures { focusManager.clearFocus() }
+                }
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -868,14 +931,15 @@ fun OnboardingStep4Screen(navController: NavController) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TaxiTextField(
                         value = cityDraft,
                         onValueChange = vm::updateCityDraft,
-                        label = stringResource(R.string.onboarding_city_label)
+                        label = stringResource(R.string.onboarding_city_label),
+                        imeAction = ImeAction.Done
                     )
                 }
             }
@@ -974,8 +1038,8 @@ fun OnboardingStep5Screen(navController: NavController) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
