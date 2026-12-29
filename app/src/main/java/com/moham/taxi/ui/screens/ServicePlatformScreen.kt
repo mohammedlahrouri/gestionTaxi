@@ -3,9 +3,11 @@ package com.moham.taxi.ui.screens
 import androidx.compose.ui.res.stringResource
 import com.moham.taxi.R
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -50,6 +53,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -63,6 +67,8 @@ import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.data.model.ServicePlatform
 import com.moham.taxi.data.model.ServiceMode
 import com.moham.taxi.data.model.PaymentMethod
+import com.moham.taxi.ui.theme.LocalTaxiColors
+import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.ui.components.TaxiButton
 import com.moham.taxi.ui.components.TaxiTextField
 import com.moham.taxi.ui.viewmodel.PaymentMethodViewModel
@@ -140,7 +146,11 @@ fun ServicePlatformScreen(navController: NavHostController) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = LocalTaxiColors.current.brandButton,
+                contentColor = Color.White
+            ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(R.string.cd_add_platform)
@@ -169,8 +179,11 @@ fun ServicePlatformScreen(navController: NavHostController) {
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     items(servicePlatforms) { platform ->
                         ServicePlatformItem(
@@ -208,7 +221,8 @@ fun ServicePlatformScreen(navController: NavHostController) {
             Text(
                 text = stringResource(R.string.help_add_more_platforms),
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 12.dp)
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp, end = 72.dp)
             )
         }
 
@@ -855,7 +869,9 @@ fun ServicePlatformItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Row(
             modifier = Modifier
@@ -869,11 +885,21 @@ fun ServicePlatformItem(
                     "${formatCommission(commission)}% + ${formatCommission(vat)}% IVA"
                 } ?: "${formatCommission(commission)}%"
             } ?: stringResource(R.string.label_no_commission)
-            Text(
-                text = "${servicePlatform.name} - $commissionLabel",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = servicePlatform.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = commissionLabel,
+                    style = MaterialTheme.typography.bodyMedium.tabular,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             if (canDelete) {
                 IconButton(onClick = onDelete) {
