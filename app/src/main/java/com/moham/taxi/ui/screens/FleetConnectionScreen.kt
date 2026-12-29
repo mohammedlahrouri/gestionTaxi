@@ -61,7 +61,9 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.online.FleetConnectionStatus
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.ui.navigation.AppScreens
+import com.moham.taxi.ui.theme.LocalTaxiColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -288,28 +290,9 @@ fun FleetConnectionScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.fleet_screen_title),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (!navController.popBackStack()) {
-                            navController.navigate(AppScreens.Home.route) {
-                                popUpTo(AppScreens.Home.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back_content_description)
-                        )
-                    }
-                }
+            TaxiTopAppBar(
+                title = stringResource(R.string.fleet_screen_title),
+                navController = navController
             )
         }
     ) { paddingValues ->
@@ -327,10 +310,10 @@ fun FleetConnectionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                         shape = RoundedCornerShape(14.dp)
                     )
                     .padding(4.dp),
@@ -368,7 +351,10 @@ fun FleetConnectionScreen(
                 // Cabecera visual con icono de la app
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.outlinedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    ),
                     border = BorderStroke(
                         1.dp,
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
@@ -430,10 +416,14 @@ fun FleetConnectionScreen(
                         // Botón principal: abrir la consola web
                         Button(
                             onClick = { openFleetManagerWeb() },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LocalTaxiColors.current.brandButton,
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .height(52.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.OpenInNew,
@@ -452,10 +442,10 @@ fun FleetConnectionScreen(
                         // Botón secundario: enviarse el enlace para abrirlo en el ordenador
                         OutlinedButton(
                             onClick = { shareText(sharePcMessage, shareChooserTitle) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
+                                .height(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
@@ -474,7 +464,11 @@ fun FleetConnectionScreen(
                 // Bloque: Cómo funciona en 3 pasos
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.outlinedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ) {
                     Column(
                         modifier = Modifier
@@ -505,7 +499,11 @@ fun FleetConnectionScreen(
                 // Bloque: 4 beneficios clave
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.outlinedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ) {
                     Column(
                         modifier = Modifier
@@ -555,7 +553,10 @@ fun FleetConnectionScreen(
                     // Estado conectado
                     OutlinedCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.outlinedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
                         border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.4f))
                     ) {
                         Column(
@@ -619,10 +620,10 @@ fun FleetConnectionScreen(
                             containerColor = MaterialTheme.colorScheme.error,
                             contentColor = MaterialTheme.colorScheme.onError
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .height(52.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.fleet_btn_leave),
@@ -633,10 +634,10 @@ fun FleetConnectionScreen(
                     // Botón: Desconectar sesión (solo local)
                     OutlinedButton(
                         onClick = { showDisconnectDialog = true },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp)
+                            .height(48.dp)
                     ) {
                         Text(text = stringResource(R.string.fleet_btn_disconnect))
                     }
@@ -644,7 +645,11 @@ fun FleetConnectionScreen(
                     // Estado no conectado: tarjeta clara de vinculación
                     OutlinedCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.outlinedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ) {
                         Column(
                             modifier = Modifier
@@ -726,10 +731,14 @@ fun FleetConnectionScreen(
                                             googleSignInLauncher.launch(googleSignInClient.signInIntent)
                                         }
                                     },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = LocalTaxiColors.current.brandButton,
+                                        contentColor = Color.White
+                                    ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .height(52.dp)
                                 ) {
                                     Text(
                                         text = "Iniciar sesión con Google",
@@ -815,10 +824,14 @@ fun FleetConnectionScreen(
                                             }
                                         }
                                     },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = LocalTaxiColors.current.brandButton,
+                                        contentColor = Color.White
+                                    ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .height(52.dp)
                                 ) {
                                     Text(
                                         text = "Comprobar y Aceptar Invitación de Flota",
@@ -853,6 +866,9 @@ fun FleetConnectionScreen(
                     OutlinedCard(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.outlinedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
@@ -877,10 +893,10 @@ fun FleetConnectionScreen(
                             )
                             OutlinedButton(
                                 onClick = { shareText(shareBossMessage, shareChooserTitle) },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(44.dp)
+                                    .height(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Share,
@@ -1188,8 +1204,8 @@ private fun FleetTabChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bgColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val bgColor = if (selected) LocalTaxiColors.current.brandButton else Color.Transparent
+    val contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(
         modifier = modifier
@@ -1307,6 +1323,10 @@ private fun FleetWhatsappCard(onClick: () -> Unit) {
     OutlinedCard(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
