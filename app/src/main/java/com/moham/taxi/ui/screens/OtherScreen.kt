@@ -44,6 +44,8 @@ import android.content.Intent
 import android.net.Uri
 import com.moham.taxi.GestionTaxiApplication
 
+internal const val WHATSAPP_SUPPORT_URL = "https://wa.me/message/2J2FQ4D5IR75P1?src=qr"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OtherScreen(navController: NavController) {
@@ -160,7 +162,7 @@ fun OtherScreen(navController: NavController) {
                         onClick = {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse("https://wa.me/message/2J2FQ4D5IR75P1?src=qr")
+                                Uri.parse(WHATSAPP_SUPPORT_URL)
                             )
                             context.startActivity(intent)
                         }
