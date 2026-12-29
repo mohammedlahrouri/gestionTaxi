@@ -36,6 +36,12 @@ import java.util.Date
 import java.util.Locale
 import java.text.SimpleDateFormat
 
+enum class SyncOutcome {
+    SUCCESS,
+    TRANSIENT_ERROR,
+    PERMANENT_ERROR
+}
+
 sealed class FleetConnectionStatus {
     object Connected : FleetConnectionStatus()
     data class ChangedFleet(
@@ -94,6 +100,33 @@ class FirebaseSyncRepository(
          */
         internal fun shouldRetryTicketUpload(localFileExists: Boolean, uploadedUrl: String?): Boolean {
             return localFileExists && uploadedUrl.isNullOrBlank()
+        }
+
+        /**
+         * Fecha de corte (1 de enero de 2027 00:00:00 hora local) a partir de la cual
+         * se habilita la subida de fotos de tickets a Firebase Storage.
+         */
+        internal fun ticketPhotoUploadCutoffMillis(
+            timeZone: java.util.TimeZone = java.util.TimeZone.getDefault()
+        ): Long {
+            return java.util.Calendar.getInstance(timeZone).apply {
+                set(2027, java.util.Calendar.JANUARY, 1, 0, 0, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+
+        /**
+         * Solo se suben fotos de tickets a partir del 1 de enero de 2027 y únicamente
+         * para carreras/gastos con fecha igual o posterior al 1 de enero de 2027.
+         * Antes de esa fecha no se intenta subir fotos ni se marca el registro como pendiente.
+         */
+        internal fun shouldUploadTicketPhoto(
+            recordDate: Date,
+            nowMillis: Long = System.currentTimeMillis(),
+            timeZone: java.util.TimeZone = java.util.TimeZone.getDefault()
+        ): Boolean {
+            val cutoffMillis = ticketPhotoUploadCutoffMillis(timeZone)
+            return nowMillis >= cutoffMillis && recordDate.time >= cutoffMillis
         }
     }
 
@@ -215,6 +248,11 @@ class FirebaseSyncRepository(
                 ref.downloadUrl.await().toString()
             }
         } catch (e: Exception) {
+            android.util.Log.e(
+                "FirebaseSyncRepository",
+                "Error subiendo foto de ticket ($collectionName/$docId): ${e.message}",
+                e
+            )
             e.printStackTrace()
             null
         }
@@ -302,19 +340,36 @@ class FirebaseSyncRepository(
     }
 
     /**
+     * Comprueba rápidamente en Room si existen carreras, gastos o eliminaciones
+     * pendientes de sincronizar, sin realizar llamadas de red.
+     */
+    suspend fun hasPendingLocalChanges(): Boolean = withContext(Dispatchers.IO) {
+        database.pendingDeletionDao().getAllPendingDeletions().isNotEmpty() ||
+            database.taxiRideDao().getUnsyncedRides().isNotEmpty() ||
+            database.expenseDao().getUnsyncedExpenses().isNotEmpty()
+    }
+
+    /**
      * Sube todas las carreras y gastos locales no sincronizados a Firestore,
      * y procesa las eliminaciones pendientes en la nube.
      */
-    suspend fun syncRidesAndExpenses(syncPlatforms: Boolean = true): Boolean = withContext(Dispatchers.IO) {
+    suspend fun syncRidesAndExpenses(syncPlatforms: Boolean = true): Boolean =
+        syncRidesAndExpensesDetailed(syncPlatforms) == SyncOutcome.SUCCESS
+
+    /**
+     * Versión detallada de [syncRidesAndExpenses] que distingue entre éxito,
+     * error transitorio (reintentable) y error permanente (no reintentar).
+     */
+    suspend fun syncRidesAndExpensesDetailed(syncPlatforms: Boolean = true): SyncOutcome = withContext(Dispatchers.IO) {
         syncMutex.withLock {
-            val currentUser = auth.currentUser ?: return@withLock false
+            val currentUser = auth.currentUser ?: return@withLock SyncOutcome.PERMANENT_ERROR
             val uid = currentUser.uid
             val app = context.applicationContext as GestionTaxiApplication
-            val fleetId = app.getFleetId().first() ?: return@withLock false
+            val fleetId = app.getFleetId().first() ?: return@withLock SyncOutcome.PERMANENT_ERROR
 
             // Sincronizar SOLO si hay conexión de red real disponible
             if (!app.isNetworkAvailable()) {
-                return@withLock false
+                return@withLock SyncOutcome.TRANSIENT_ERROR
             }
 
             // Comprobar si la suscripción de la flota está activa o suspendida
@@ -322,7 +377,7 @@ class FirebaseSyncRepository(
                 val fleetDoc = firestore.collection("fleets").document(fleetId).get().await()
                 if (fleetDoc.exists() && fleetDoc.getString("status") == "SUSPENDED") {
                     // Flota suspendida por falta de suscripción activa: pausar sincronización en la nube
-                    return@withLock false
+                    return@withLock SyncOutcome.PERMANENT_ERROR
                 }
             } catch (e: Exception) {
                 // Si la comprobación de red falla, las reglas de seguridad de Firestore son la salvaguarda definitiva
@@ -342,7 +397,7 @@ class FirebaseSyncRepository(
             val unsyncedExpenses = database.expenseDao().getUnsyncedExpenses()
 
             if (pendingDeletions.isEmpty() && unsyncedRides.isEmpty() && unsyncedExpenses.isEmpty()) {
-                return@withLock true
+                return@withLock SyncOutcome.SUCCESS
             }
 
             for (p in pendingDeletions) {
@@ -380,7 +435,8 @@ class FirebaseSyncRepository(
                         }
 
                         // Las fotos se encolan para subida concurrente y no bloqueante tras el commit numérico
-                        if (!ride.ticketPhotoPath.isNullOrBlank()) {
+                        // únicamente a partir del 1 de enero de 2027 y solo para registros desde esa fecha
+                        if (!ride.ticketPhotoPath.isNullOrBlank() && shouldUploadTicketPhoto(ride.date)) {
                             pendingTickets.add(PendingTicketUpload(ride.id, docRef, ride.ticketPhotoPath, "rides"))
                         }
 
@@ -494,7 +550,8 @@ class FirebaseSyncRepository(
                         }
 
                         // Las fotos se encolan para subida concurrente y no bloqueante tras el commit numérico
-                        if (!expense.ticketPhotoPath.isNullOrBlank()) {
+                        // únicamente a partir del 1 de enero de 2027 y solo para registros desde esa fecha
+                        if (!expense.ticketPhotoPath.isNullOrBlank() && shouldUploadTicketPhoto(expense.date)) {
                             pendingExpenseTickets.add(PendingTicketUpload(expense.id, docRef, expense.ticketPhotoPath, "expenses"))
                         }
 
@@ -588,7 +645,11 @@ class FirebaseSyncRepository(
             allOk = false
         }
 
-            allOk
+            when {
+                allOk -> SyncOutcome.SUCCESS
+                !isFleetConnected() -> SyncOutcome.PERMANENT_ERROR
+                else -> SyncOutcome.TRANSIENT_ERROR
+            }
         }
     }
 

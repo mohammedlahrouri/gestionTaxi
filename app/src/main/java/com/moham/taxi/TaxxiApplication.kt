@@ -18,6 +18,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.os.LocaleListCompat
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -25,6 +26,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import java.util.Calendar
 import java.util.Locale
 import com.moham.taxi.data.AppDatabase
@@ -858,6 +860,7 @@ class GestionTaxiApplication : Application() {
         val request = OneTimeWorkRequestBuilder<OnlineBackupWorker>()
             .setInitialDelay(3, TimeUnit.MINUTES)
             .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(this).enqueueUniqueWork(
             "online_backup_debounced",
@@ -872,6 +875,7 @@ class GestionTaxiApplication : Application() {
             .build()
         val request = OneTimeWorkRequestBuilder<OnlineBackupWorker>()
             .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(this).enqueueUniqueWork(
             "online_backup_immediate",
@@ -887,6 +891,7 @@ class GestionTaxiApplication : Application() {
         val request = OneTimeWorkRequestBuilder<FirebaseSyncWorker>()
             .setInitialDelay(10, TimeUnit.SECONDS)
             .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(this).enqueueUniqueWork(
             "firebase_sync_debounced",
@@ -901,10 +906,11 @@ class GestionTaxiApplication : Application() {
             .build()
         val request = PeriodicWorkRequestBuilder<FirebaseSyncWorker>(30, java.util.concurrent.TimeUnit.MINUTES)
             .setConstraints(constraints)
+            .setInputData(workDataOf(FirebaseSyncWorker.KEY_IS_PERIODIC to true))
             .build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "firebase_sync_periodic",
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             request
         )
     }

@@ -95,4 +95,32 @@ class FirebaseSyncConflictTest {
         assertFalse(FirebaseSyncRepository.shouldRetryTicketUpload(localFileExists = true, uploadedUrl = "https://storage.googleapis.com/ticket.webp"))
         assertFalse(FirebaseSyncRepository.shouldRetryTicketUpload(localFileExists = false, uploadedUrl = null))
     }
+
+    @Test
+    fun shouldUploadTicketPhoto_onlyUploadsOnAndAfterJan1_2027ForRecordsFromJan1_2027() {
+        val tz = java.util.TimeZone.getTimeZone("Europe/Madrid")
+        fun dateOf(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0, second: Int = 0): Date {
+            return java.util.Calendar.getInstance(tz).apply {
+                set(year, month, day, hour, minute, second)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }.time
+        }
+
+        val dec27_2026 = dateOf(2026, java.util.Calendar.DECEMBER, 27, 10, 0, 0)
+        val dec31_2026 = dateOf(2026, java.util.Calendar.DECEMBER, 31, 23, 59, 59)
+        val jan1_2027 = dateOf(2027, java.util.Calendar.JANUARY, 1, 0, 0, 0)
+        val jan5_2027 = dateOf(2027, java.util.Calendar.JANUARY, 5, 14, 30, 0)
+
+        // Antes del 1 de enero de 2027: nunca subir (ni registros de 2026 ni futuros)
+        assertFalse(FirebaseSyncRepository.shouldUploadTicketPhoto(dec27_2026, dec27_2026.time, tz))
+        assertFalse(FirebaseSyncRepository.shouldUploadTicketPhoto(dec31_2026, dec31_2026.time, tz))
+        assertFalse(FirebaseSyncRepository.shouldUploadTicketPhoto(jan1_2027, dec31_2026.time, tz))
+
+        // A partir del 1 de enero de 2027: solo registros del 1 de enero en adelante
+        assertFalse(FirebaseSyncRepository.shouldUploadTicketPhoto(dec31_2026, jan1_2027.time, tz))
+        assertFalse(FirebaseSyncRepository.shouldUploadTicketPhoto(dec27_2026, jan5_2027.time, tz))
+        assertTrue(FirebaseSyncRepository.shouldUploadTicketPhoto(jan1_2027, jan1_2027.time, tz))
+        assertTrue(FirebaseSyncRepository.shouldUploadTicketPhoto(jan1_2027, jan5_2027.time, tz))
+        assertTrue(FirebaseSyncRepository.shouldUploadTicketPhoto(jan5_2027, jan5_2027.time, tz))
+    }
 }
