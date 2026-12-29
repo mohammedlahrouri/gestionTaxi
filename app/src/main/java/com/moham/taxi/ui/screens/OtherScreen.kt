@@ -15,13 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Route
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -121,14 +120,14 @@ fun OtherScreen(navController: NavController) {
                     GridOptionCard(
                         title = stringResource(R.string.settings_title),
                         icon = Icons.Filled.Settings,
-                        iconColor = NewStatsOtherIcon,
+                        iconColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
                         onClick = { navController.navigate(AppScreens.Settings.route) }
                     )
                     GridOptionCard(
                         title = stringResource(R.string.settings_export_data_card_title),
                         icon = Icons.Filled.Download,
-                        iconColor = NewStatsAppIcon,
+                        iconColor = Color(0xFF38BDF8),
                         modifier = Modifier.weight(1f),
                         onClick = { navController.navigate(AppScreens.Export.route) }
                     )
@@ -137,7 +136,7 @@ fun OtherScreen(navController: NavController) {
                     GridOptionCard(
                         title = stringResource(R.string.option_maintenance),
                         icon = Icons.Filled.Build,
-                        iconColor = NewStatsFuelIcon,
+                        iconColor = Color(0xFFFBBF24),
                         modifier = Modifier.weight(1f),
                         onClick = { navController.navigate(AppScreens.Maintenance.route) }
                     )
@@ -148,14 +147,15 @@ fun OtherScreen(navController: NavController) {
 
             // 3. Comunidad y soporte
             Card(
-                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
                     SupportListRow(
                         title = stringResource(R.string.option_whatsapp),
-                        icon = Icons.Filled.Lightbulb,
+                        icon = Icons.AutoMirrored.Filled.Chat,
                         iconColor = Color(0xFF25D366),
                         onClick = {
                             val intent = Intent(
@@ -165,11 +165,11 @@ fun OtherScreen(navController: NavController) {
                             context.startActivity(intent)
                         }
                     )
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.dp)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), thickness = 1.dp)
                     SupportListRow(
                         title = stringResource(R.string.option_donations),
                         icon = Icons.Filled.Favorite,
-                        iconColor = Color(0xFFEF5350),
+                        iconColor = MaterialTheme.colorScheme.error,
                         onClick = { navController.navigate(AppScreens.Donations.route) }
                     )
                 }
@@ -238,24 +238,26 @@ fun GridOptionCard(
     onClick: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 90.dp)
-                .padding(horizontal = 10.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(iconColor.copy(alpha = 0.1f)),
+                    .background(iconColor.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -269,8 +271,8 @@ fun GridOptionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
-                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 13.sp,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -319,8 +321,8 @@ fun SupportListRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.3f),
-            modifier = Modifier.size(16.dp)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
         )
     }
 }
