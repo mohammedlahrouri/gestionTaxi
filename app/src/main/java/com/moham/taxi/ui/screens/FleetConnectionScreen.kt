@@ -151,7 +151,7 @@ fun FleetConnectionScreen(
     }
 
     val openWhatsappHelp = {
-        val uri = Uri.parse("https://chat.whatsapp.com/F7XN8IGAw9s99m4W8ax9Ri")
+        val uri = Uri.parse(WHATSAPP_SUPPORT_URL)
         val whatsappIntent = Intent(Intent.ACTION_VIEW, uri).setPackage("com.whatsapp")
         try {
             context.startActivity(whatsappIntent)
