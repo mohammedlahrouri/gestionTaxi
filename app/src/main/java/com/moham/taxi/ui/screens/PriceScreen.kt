@@ -237,22 +237,6 @@ fun PriceScreen(navController: NavController) {
                     }
                 }
             )
-        },
-        bottomBar = {
-            BottomNavBar(
-                selectedItem = 3, // Seleccionamos "Otras"
-                onItemSelected = { index ->
-                    when (index) {
-                        0 -> navController.navigate(AppScreens.Home.route) {
-                            popUpTo(AppScreens.Home.route) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                        1 -> navController.navigate(AppScreens.TaxiRideList.createRouteWithDate(application.selectedDateState.value.time))
-                        2 -> navController.navigate(AppScreens.Statistics.route)
-                        3 -> navController.navigate(AppScreens.Other.route)
-                    }
-                }
-            )
         }
     ) { paddingValues ->
         Box(
