@@ -999,4 +999,7 @@
     <string name="fleet_signed_in_as">Angemeldet als: %1$s</string>
     <string name="fleet_processing_title">Verarbeitung</string>
     <string name="fleet_connecting_msg">Verbinden…</string>
+    <string name="new_year_2027_title">Wichtiger Hinweis zur Werbung</string>
+    <string name="new_year_2027_body">Wir haben versprochen, niemals Werbung in der App zu schalten, aber wir machen eine einzige Ausnahme: eine Anzeige pro Jahr.\n\nDieser Platz wird vom Entwickler der App gesponsert, um dir ein Frohes neues Jahr 2027 zu wünschen!\n\nDanke, dass du uns ein weiteres Jahr begleitest. Wir wünschen dir lange Fahrten, nette Fahrgäste und viel Gesundheit am Steuer.</string>
+    <string name="new_year_2027_button">Diese eine Anzeige akzeptieren</string>
 </resources>
