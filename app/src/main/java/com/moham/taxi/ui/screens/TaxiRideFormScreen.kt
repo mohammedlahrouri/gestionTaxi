@@ -32,9 +32,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -98,17 +100,9 @@ fun TaxiRideFormScreen(
     rideId: Long = -1L,
     selectedDate: Long = -1L
 ) {
-    BackHandler {
-        navController.navigate(AppScreens.Home.route) {
-            popUpTo(AppScreens.Home.route) {
-                inclusive = false
-            }
-            launchSingleTop = true
-        }
-    }
-
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val haptic = LocalHapticFeedback.current
     val application = context.applicationContext as GestionTaxiApplication
 
     val taxiRideViewModel: TaxiRideViewModel = viewModel(
@@ -176,6 +170,25 @@ fun TaxiRideFormScreen(
     var isOptionalsExpanded by remember { mutableStateOf(false) }
 
     val priceFocusRequester = remember { FocusRequester() }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    val navigateBackToHome = {
+        navController.navigate(AppScreens.Home.route) {
+            popUpTo(AppScreens.Home.route) {
+                inclusive = false
+            }
+            launchSingleTop = true
+        }
+    }
+
+    BackHandler {
+        if (rideId <= 0 && (price.toDoubleOrNull() ?: 0.0) > 0.0) {
+            focusManager.clearFocus()
+            showDiscardDialog = true
+        } else {
+            navigateBackToHome()
+        }
+    }
     val brandAccent = LocalTaxiColors.current.brandButton
     val smartDefaultPrefs = remember(context) {
         context.getSharedPreferences("taxi_ride_smart_defaults", Context.MODE_PRIVATE)
@@ -572,6 +585,7 @@ fun TaxiRideFormScreen(
                         }
                     }
 
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     navController.previousBackStackEntry?.savedStateHandle?.set("refresh_data", true)
                     navController.popBackStack()
 
@@ -792,7 +806,9 @@ fun TaxiRideFormScreen(
                                 return@IconButton
                             }
                             focusManager.clearFocus()
-                            if (navController.previousBackStackEntry != null) {
+                            if (rideId <= 0 && (price.toDoubleOrNull() ?: 0.0) > 0.0) {
+                                showDiscardDialog = true
+                            } else if (navController.previousBackStackEntry != null) {
                                 closeTriggered = true
                                 navController.popBackStack()
                             }
@@ -1452,6 +1468,37 @@ fun TaxiRideFormScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.discard_changes_title)) },
+            text = { Text(stringResource(R.string.discard_changes_msg)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        if (navController.previousBackStackEntry != null) {
+                            navController.popBackStack()
+                        } else {
+                            navigateBackToHome()
+                        }
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_discard),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.action_keep_editing))
+                }
+            }
+        )
     }
 }
 

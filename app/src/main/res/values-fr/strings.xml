@@ -961,4 +961,8 @@
     <string name="expense_quick_wash">Lavage</string>
     <string name="expense_quick_toll">Péage</string>
     <string name="expense_quick_parking">Parking</string>
+    <string name="discard_changes_title">Abandonner les modifications ?</string>
+    <string name="discard_changes_msg">Vous avez saisi un montant non enregistré. Voulez-vous vraiment quitter ?</string>
+    <string name="action_discard">Abandonner</string>
+    <string name="action_keep_editing">Continuer</string>
 </resources>

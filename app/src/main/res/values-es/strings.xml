@@ -110,4 +110,8 @@
     <string name="expense_quick_wash">Lavado</string>
     <string name="expense_quick_toll">Peaje</string>
     <string name="expense_quick_parking">Parking</string>
+    <string name="discard_changes_title">¿Descartar cambios?</string>
+    <string name="discard_changes_msg">Tienes un importe escrito sin guardar. ¿Seguro que quieres salir?</string>
+    <string name="action_discard">Descartar</string>
+    <string name="action_keep_editing">Seguir editando</string>
 </resources>
