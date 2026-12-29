@@ -880,17 +880,23 @@ fun ServicePlatformItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val vatLabel = stringResource(R.string.vat_short)
             val commissionLabel = servicePlatform.commissionPercentage?.let { commission ->
                 servicePlatform.commissionVat?.let { vat ->
-                    "${formatCommission(commission)}% + ${formatCommission(vat)}% IVA"
+                    "${formatCommission(commission)}% + ${formatCommission(vat)}% $vatLabel"
                 } ?: "${formatCommission(commission)}%"
             } ?: stringResource(R.string.label_no_commission)
+            val displayName = if (servicePlatform.name.equals("Directo", ignoreCase = true)) {
+                stringResource(R.string.platform_direct)
+            } else {
+                servicePlatform.name
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = servicePlatform.name,
+                    text = displayName,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )

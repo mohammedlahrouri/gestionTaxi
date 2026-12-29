@@ -638,9 +638,20 @@ fun RideListItem(
         ) {
             // Chips en FlowRow
             val isDirect = ride.servicePlatform.isNullOrBlank() || ride.servicePlatform.equals("directo", ignoreCase = true)
-            val platformText = if (isDirect) "DIRECTO" else ride.servicePlatform!!.uppercase()
+            val platformText = if (isDirect) stringResource(R.string.platform_direct).uppercase() else ride.servicePlatform!!.uppercase()
             val platformTextColor = if (isDirect) Color(0xFF66BB6A) else Color(0xFFC4B5FD)
             val platformBg = platformTextColor.copy(alpha = 0.15f)
+            val cashLabel = stringResource(R.string.payment_cash)
+            val cardLabel = stringResource(R.string.payment_card)
+            val viaAppLabel = stringResource(R.string.payment_via_app)
+            val cancelledLabel = stringResource(R.string.payment_cancelled)
+            fun localizePayment(raw: String): String = when (raw.trim().lowercase()) {
+                "efectivo", "cash" -> cashLabel
+                "tarjeta", "card" -> cardLabel
+                "via app" -> viaAppLabel
+                "cancelado", "cancelada", "rechazado", "cancelled" -> cancelledLabel
+                else -> raw
+            }
             
             FlowRow(
                 modifier = Modifier.weight(1f),
@@ -663,13 +674,13 @@ fun RideListItem(
                 }
                 val sym = remember { com.moham.taxi.utils.CurrencyUtils.getCurrencySymbol() }
                 val paymentDisplayLabel = if (isCancelledMethod) {
-                    stringResource(R.string.payment_cancelled)
+                    cancelledLabel
                 } else if (ride.isSplitPayment && !ride.splitSecondaryMethod.isNullOrBlank()) {
                     val secP = ride.splitSecondaryPrice ?: 0.0
                     val primP = (ride.price - secP).coerceAtLeast(0.0)
-                    "${ride.paymentMethod} (${String.format(java.util.Locale.US, "%.0f", primP)}$sym) + ${ride.splitSecondaryMethod} (${String.format(java.util.Locale.US, "%.0f", secP)}$sym)"
+                    "${localizePayment(ride.paymentMethod)} (${String.format(java.util.Locale.US, "%.0f", primP)}$sym) + ${localizePayment(ride.splitSecondaryMethod)} (${String.format(java.util.Locale.US, "%.0f", secP)}$sym)"
                 } else {
-                    ride.paymentMethod
+                    localizePayment(ride.paymentMethod)
                 }
                 Chip(
                     label = paymentDisplayLabel,
@@ -680,7 +691,7 @@ fun RideListItem(
                 
                 if (!ride.notes.isNullOrBlank()) {
                     Chip(
-                        label = "Nota",
+                        label = stringResource(R.string.chip_note),
                         icon = Icons.Filled.Edit,
                         backgroundColor = Color(0xFF66BB6A).copy(alpha = 0.15f),
                         textColor = Color(0xFF66BB6A)
@@ -688,7 +699,7 @@ fun RideListItem(
                 }
                 
                 val isTaximeter = ride.serviceType == TaxiRide.SERVICE_TYPE_METER || ride.serviceType == "METER" || ride.tariffId != null
-                val tariffLabel = if (isTaximeter) "Taxímetro" else "Cerrado"
+                val tariffLabel = if (isTaximeter) stringResource(R.string.option_taximeter) else stringResource(R.string.tariff_fixed_short)
                 Chip(
                     label = tariffLabel
                 )
