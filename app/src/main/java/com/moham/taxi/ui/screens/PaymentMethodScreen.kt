@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.data.model.PaymentMethod
 import com.moham.taxi.ui.components.TaxiButton
@@ -108,8 +109,9 @@ fun PaymentMethodScreen(navController: NavHostController) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.title_payment_methods)) },
+            TaxiTopAppBar(
+                title = stringResource(R.string.title_payment_methods),
+                navController = navController
             )
         },
         floatingActionButton = {

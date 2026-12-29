@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import kotlinx.coroutines.flow.first
@@ -56,7 +57,10 @@ fun QuoteFormScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.quote_data_title)) })
+            TaxiTopAppBar(
+                title = stringResource(R.string.quote_data_title),
+                navController = navController
+            )
         }
     ) { paddingValues ->
         Column(

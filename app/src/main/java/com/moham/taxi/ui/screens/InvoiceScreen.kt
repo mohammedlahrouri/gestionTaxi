@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.moham.taxi.ui.components.TaxiTopAppBar
 import com.moham.taxi.R
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.screens.BottomNavBar
@@ -184,12 +185,9 @@ fun InvoiceScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.invoice_title)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
+            TaxiTopAppBar(
+                title = stringResource(R.string.invoice_title),
+                navController = navController
             )
         },
         bottomBar = {
