@@ -45,6 +45,7 @@ import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.theme.AccentRed
 import com.moham.taxi.ui.theme.LocalTaxiColors
+import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.ui.theme.CalendarBackground
 import com.moham.taxi.ui.theme.CalendarText
 import com.moham.taxi.ui.viewmodel.ExpenseViewModel
@@ -504,7 +505,7 @@ fun RideListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, end = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -524,23 +525,23 @@ fun RideListItem(
             
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val isCancelled = ride.paymentMethod.trim().lowercase() in listOf("cancelado", "rechazado", "cancelada")
                 if (isCancelled) {
                     Text(
                         text = formatCurrency(ride.price),
                         fontSize = 14.sp,
-                        color = Color(0xFF9AA0A6),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                        style = LocalTextStyle.current.tabular
                     )
                     Text(
                         text = formatCurrency(0.0),
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFEF5350),
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                        color = MaterialTheme.colorScheme.error,
+                        style = LocalTextStyle.current.tabular
                     )
                 } else {
                     val hasCommission = ride.netPrice != null && ride.netPrice != ride.price
@@ -548,16 +549,16 @@ fun RideListItem(
                         Text(
                             text = formatCurrency(ride.price),
                             fontSize = 14.sp,
-                            color = Color(0xFF9AA0A6),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                            style = LocalTextStyle.current.tabular
                         )
                         Text(
                             text = formatCurrency(ride.netPrice!!),
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF4CD07D),
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                            style = LocalTextStyle.current.tabular
                         )
                     } else {
                         Text(
@@ -565,20 +566,17 @@ fun RideListItem(
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF4CD07D),
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                            style = LocalTextStyle.current.tabular
                         )
                     }
                 }
                 
                 Box {
-                    IconButton(
-                        onClick = { showMenu = true },
-                        modifier = Modifier.size(24.dp)
-                    ) {
+                    IconButton(onClick = { showMenu = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = stringResource(R.string.options),
-                            tint = Color(0xFF9AA0A6)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     DropdownMenu(
@@ -639,8 +637,8 @@ fun RideListItem(
             // Chips en FlowRow
             val isDirect = ride.servicePlatform.isNullOrBlank() || ride.servicePlatform.equals("directo", ignoreCase = true)
             val platformText = if (isDirect) "DIRECTO" else ride.servicePlatform!!.uppercase()
-            val platformBg = if (isDirect) Color(0xFF3B9C5C).copy(alpha = 0.15f) else Color(0xFF8B5CF6).copy(alpha = 0.15f)
-            val platformTextColor = if (isDirect) Color(0xFF3B9C5C) else Color(0xFF8B5CF6)
+            val platformTextColor = if (isDirect) Color(0xFF66BB6A) else Color(0xFFC4B5FD)
+            val platformBg = platformTextColor.copy(alpha = 0.15f)
             
             FlowRow(
                 modifier = Modifier.weight(1f),
@@ -674,16 +672,16 @@ fun RideListItem(
                 Chip(
                     label = paymentDisplayLabel,
                     icon = paymentIcon,
-                    backgroundColor = if (isCancelledMethod) Color(0xFFEF5350).copy(alpha = 0.15f) else Color.White.copy(alpha = 0.08f),
-                    textColor = if (isCancelledMethod) Color(0xFFEF5350) else Color(0xFFF5F5F5)
+                    backgroundColor = if (isCancelledMethod) MaterialTheme.colorScheme.error.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.08f),
+                    textColor = if (isCancelledMethod) MaterialTheme.colorScheme.error else Color(0xFFF5F5F5)
                 )
                 
                 if (!ride.notes.isNullOrBlank()) {
                     Chip(
                         label = "Nota",
                         icon = Icons.Filled.Edit,
-                        backgroundColor = Color(0xFF2E9E4F).copy(alpha = 0.15f),
-                        textColor = Color(0xFF2E9E4F)
+                        backgroundColor = Color(0xFF66BB6A).copy(alpha = 0.15f),
+                        textColor = Color(0xFF66BB6A)
                     )
                 }
                 
@@ -817,7 +815,7 @@ fun ExpenseListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, end = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -838,25 +836,22 @@ fun ExpenseListItem(
             
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = formatCurrency(expense.amount),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AccentRed,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                    color = MaterialTheme.colorScheme.error,
+                    style = LocalTextStyle.current.tabular
                 )
                 
                 Box {
-                    IconButton(
-                        onClick = { showMenu = true },
-                        modifier = Modifier.size(24.dp)
-                    ) {
+                    IconButton(onClick = { showMenu = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = stringResource(R.string.options),
-                            tint = Color(0xFF9AA0A6)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     DropdownMenu(
@@ -888,8 +883,8 @@ fun ExpenseListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val (bgColor, textColor, icon) = when (expense.type) {
-                ExpenseType.FUEL -> Triple(Color(0xFFEF4444).copy(alpha = 0.15f), Color(0xFFEF4444), Icons.Filled.LocalGasStation)
-                else -> Triple(Color(0xFFF59E0B).copy(alpha = 0.15f), Color(0xFFF59E0B), Icons.Filled.Payments)
+                ExpenseType.FUEL -> Triple(MaterialTheme.colorScheme.error.copy(alpha = 0.15f), MaterialTheme.colorScheme.error, Icons.Filled.LocalGasStation)
+                else -> Triple(Color(0xFFFBBF24).copy(alpha = 0.15f), Color(0xFFFBBF24), Icons.Filled.Payments)
             }
             
             Row(
@@ -908,7 +903,7 @@ fun ExpenseListItem(
                     Text(
                         text = expense.description,
                         fontSize = 12.sp,
-                        color = Color(0xFF9AA0A6),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
