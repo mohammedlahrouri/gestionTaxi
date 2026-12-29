@@ -75,11 +75,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -105,6 +108,7 @@ import com.moham.taxi.ui.theme.AccentRed
 import com.moham.taxi.ui.theme.DarkBackground
 import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.viewmodel.ExpenseViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -130,6 +134,8 @@ fun ExpenseFormScreen(
     }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val amountFocusRequester = remember { FocusRequester() }
     val application = context.applicationContext as GestionTaxiApplication
     
     // ViewModel
@@ -168,6 +174,14 @@ fun ExpenseFormScreen(
     var amount by remember { mutableStateOf("") }
     var ticketPhotoPath by remember { mutableStateOf<String?>(null) }
     var existingRealDate by remember { mutableStateOf<Date?>(null) }
+
+    LaunchedEffect(expenseId) {
+        if (expenseId <= 0) {
+            delay(100)
+            amountFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
     var existingFirestoreId by remember { mutableStateOf<String?>(null) }
     var tempPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -596,7 +610,9 @@ fun ExpenseFormScreen(
                         )
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(amountFocusRequester)
             )
 
             if (amountError) {
