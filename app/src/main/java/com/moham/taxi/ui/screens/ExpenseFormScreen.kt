@@ -703,8 +703,7 @@ fun ExpenseFormScreen(
                 val quickDescriptions = listOf(
                     stringResource(R.string.expense_quick_wash),
                     stringResource(R.string.expense_quick_toll),
-                    stringResource(R.string.expense_quick_parking),
-                    stringResource(R.string.expense_quick_food)
+                    stringResource(R.string.expense_quick_parking)
                 )
                 Column(
                     modifier = Modifier.fillMaxWidth(),
