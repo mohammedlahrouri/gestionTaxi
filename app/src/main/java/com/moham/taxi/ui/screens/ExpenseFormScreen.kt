@@ -1,10 +1,14 @@
 package com.moham.taxi.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,38 +18,35 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.draw.clip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import com.moham.taxi.utils.CurrencyUtils
 import com.moham.taxi.utils.DateUtils
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,29 +76,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.Expense
 import com.moham.taxi.data.model.ExpenseType
-import com.moham.taxi.ui.components.TaxiButton
+import com.moham.taxi.ui.components.AutoSizeText
 import com.moham.taxi.ui.components.TaxiTextField
 import com.moham.taxi.ui.navigation.AppScreens
-import com.moham.taxi.ui.theme.LocalTaxiColors
+import com.moham.taxi.ui.theme.AccentRed
 import com.moham.taxi.ui.theme.DarkBackground
-import com.moham.taxi.ui.theme.DarkCard
-import com.moham.taxi.ui.theme.Warning
+import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.viewmodel.ExpenseViewModel
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -319,6 +325,10 @@ fun ExpenseFormScreen(
         }
     }
     
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var closeTriggered by remember { mutableStateOf(false) }
+    val currencySymbol = remember { CurrencyUtils.getCurrencySymbol() }
+
     Scaffold(
         containerColor = DarkBackground,
         topBar = {
@@ -326,15 +336,21 @@ fun ExpenseFormScreen(
                 title = {
                     Text(
                         text = if (expenseId > 0) stringResource(R.string.edit_expense_title) else stringResource(R.string.new_expense_title),
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
                 actions = {
                     IconButton(
                         onClick = {
+                            if (closeTriggered) return@IconButton
+                            if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                return@IconButton
+                            }
                             focusManager.clearFocus()
-                            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+                            if (navController.previousBackStackEntry != null) {
+                                closeTriggered = true
                                 navController.popBackStack()
                             }
                         }
@@ -342,7 +358,7 @@ fun ExpenseFormScreen(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.close),
-                            tint = Color.White
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -350,70 +366,95 @@ fun ExpenseFormScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkBackground)
                     .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    thickness = 1.dp
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Botón Guardar
-                    TaxiButton(
-                        text = if (isSubmitting) {
-                            stringResource(R.string.saving)
-                        } else if (expenseId > 0) {
-                            stringResource(R.string.update_expense_button)
-                        } else {
-                            stringResource(R.string.save_expense_button)
-                        },
+                    // Botón Guardar en AccentRed (coherente con Gasto en Home)
+                    Button(
                         onClick = {
                             focusManager.clearFocus()
                             if (!isSubmitting) {
                                 saveExpense()
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AccentRed,
+                            contentColor = Color.White,
+                            disabledContainerColor = AccentRed.copy(alpha = 0.5f),
+                            disabledContentColor = Color.White.copy(alpha = 0.7f)
+                        ),
                         enabled = !isSubmitting,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Save,
-                                contentDescription = stringResource(R.string.save),
-                                tint = Color.White
-                            )
-                        }
-                    )
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Save,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isSubmitting) {
+                                stringResource(R.string.saving)
+                            } else if (expenseId > 0) {
+                                stringResource(R.string.update_expense_button)
+                            } else {
+                                stringResource(R.string.save_expense_button)
+                            },
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
 
                     if (ticketPhotosEnabled) {
-                        Button(
-                            onClick = {
-                                focusManager.clearFocus()
-                                val file = ImageUtils.createTempImageFile(context)
-                                tempPhotoPath = file.absolutePath
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${application.packageName}.provider",
-                                    file
+                        val isPhotoPresent = ticketPhotoPath != null
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    if (isPhotoPresent) LocalTaxiColors.current.brandButton
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh
                                 )
-                                cameraLauncher.launch(uri)
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (ticketPhotoPath != null) LocalTaxiColors.current.brandButton else MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = Color.White
-                            ),
-                            border = if (ticketPhotoPath == null) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
-                            modifier = Modifier.height(52.dp),
-                            shape = RoundedCornerShape(16.dp)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isPhotoPresent) Color.Transparent else MaterialTheme.colorScheme.outline,
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .clickable {
+                                    focusManager.clearFocus()
+                                    val file = ImageUtils.createTempImageFile(context)
+                                    tempPhotoPath = file.absolutePath
+                                    val uri = FileProvider.getUriForFile(
+                                        context,
+                                        "${application.packageName}.provider",
+                                        file
+                                    )
+                                    cameraLauncher.launch(uri)
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (ticketPhotoPath != null) Icons.Filled.CheckCircle else Icons.Filled.PhotoCamera,
+                                imageVector = if (isPhotoPresent) Icons.Filled.CheckCircle else Icons.Filled.PhotoCamera,
                                 contentDescription = "Camera",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
+                                tint = if (isPhotoPresent) Color.White else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
@@ -425,17 +466,19 @@ fun ExpenseFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState())
+                .widthIn(max = 480.dp)
                 .pointerInput(Unit) {
                     detectTapGestures(onTap = {
                         focusManager.clearFocus()
                     })
                 }
         ) {
-            // Banner de aviso de fecha acorde al diseño oscuro de la app
-            val noticeAccent = if (isToday) Color(0xFFF59E0B) else MaterialTheme.colorScheme.primary
-            val noticeIconTint = if (isToday) Color(0xFFFBBF24) else MaterialTheme.colorScheme.primary
+            // Banner de aviso de fecha compacto y coherente (ámbar cuando es fecha distinta de hoy)
+            val noticeAccent = if (!isToday) Color(0xFFF59E0B) else MaterialTheme.colorScheme.primary
+            val noticeIconTint = if (!isToday) Color(0xFFFBBF24) else MaterialTheme.colorScheme.primary
+            val noticeIcon = if (!isToday) Icons.Filled.Warning else Icons.Outlined.Info
             val noticeText = if (isToday) {
                 stringResource(R.string.expense_warning_today)
             } else {
@@ -452,245 +495,217 @@ fun ExpenseFormScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(DarkCard)
-                    .border(1.dp, noticeAccent.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .border(1.dp, noticeAccent.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
                         .background(noticeAccent.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Info,
+                        imageVector = noticeIcon,
                         contentDescription = noticeContentDesc,
                         tint = noticeIconTint,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = noticeText,
-                    color = Color(0xFFE5E7EB),
-                    style = MaterialTheme.typography.bodyMedium
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
+            // 1. IMPORTE PROTAGONISTA ARRIBA (mismo estilo rápido que Nuevo Ingreso)
+            Text(
+                text = stringResource(R.string.label_amount_euro),
+                style = TextStyle(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+
+            BasicTextField(
+                value = amount,
+                onValueChange = { newValue ->
+                    val normalized = newValue.replace(',', '.')
+                    if (normalized.isEmpty() || normalized.matches(Regex("^\\d*\\.?\\d*$"))) {
+                        amount = normalized
+                        amountError = false
+                    }
+                },
+                textStyle = TextStyle(
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontFeatureSettings = "tnum"
+                ),
+                cursorBrush = SolidColor(AccentRed),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done
+                ),
+                singleLine = true,
+                decorationBox = { innerTextField ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainer,
+                                RoundedCornerShape(16.dp)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (amountError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (amount.isEmpty()) {
+                                Text(
+                                    text = "0.00",
+                                    style = TextStyle(
+                                        fontSize = 28.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                        fontFeatureSettings = "tnum"
+                                    )
+                                )
+                            }
+                            innerTextField()
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = currencySymbol,
+                            style = TextStyle(
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (amountError) {
+                Text(
+                    text = stringResource(R.string.error_valid_amount),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // 2. TIPO DE GASTO: 3 chips táctiles modernos en vez de 3 RadioButton
             Text(
                 text = stringResource(R.string.expense_type_label),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
+                style = TextStyle(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
-                color = Color.White,
-                modifier = Modifier.padding(bottom = 16.dp, start = 8.dp)
+                modifier = Modifier.padding(bottom = 8.dp)
             )
-            
-            // Radio buttons para seleccionar el tipo de gasto
-            Card(
-                colors = CardDefaults.cardColors(containerColor = DarkCard),
+
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 4.dp
-                )
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .selectableGroup()
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = selectedExpenseType == ExpenseType.FUEL,
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    selectedExpenseType = ExpenseType.FUEL
-                                    descriptionError = false
-                                    maintenanceKilometersError = false
-                                    maintenanceDetailsError = false
-                                }
-                            )
-                            .padding(vertical = 12.dp)
-                    ) {
-                        RadioButton(
-                            selected = selectedExpenseType == ExpenseType.FUEL,
-                            onClick = null, // null porque el onClick está en el Row
-                            colors = RadioButtonDefaults.colors(
-                                selectedColor = MaterialTheme.colorScheme.primary,
-                                unselectedColor = Color.White.copy(alpha = 0.7f)
-                            )
-                        )
-                        Icon(
-                            imageVector = Icons.Default.LocalGasStation,
-                            contentDescription = stringResource(R.string.expense_type_fuel),
-                            tint = if (selectedExpenseType == ExpenseType.FUEL) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.expense_type_fuel),
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = if (selectedExpenseType == ExpenseType.FUEL) FontWeight.Bold else FontWeight.Normal
-                            ),
-                            color = if (selectedExpenseType == ExpenseType.FUEL) Color.White else Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                    
-                    Divider(
-                        color = Color.White.copy(alpha = 0.1f),
-                        thickness = 1.dp,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
+                ExpenseTypeChip(
+                    label = stringResource(R.string.expense_type_fuel),
+                    icon = Icons.Default.LocalGasStation,
+                    selected = selectedExpenseType == ExpenseType.FUEL,
+                    onClick = {
+                        focusManager.clearFocus()
+                        selectedExpenseType = ExpenseType.FUEL
+                        descriptionError = false
+                        maintenanceKilometersError = false
+                        maintenanceDetailsError = false
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ExpenseTypeChip(
+                    label = stringResource(R.string.expense_type_maintenance),
+                    icon = Icons.Default.Build,
+                    selected = selectedExpenseType == ExpenseType.MAINTENANCE,
+                    onClick = {
+                        focusManager.clearFocus()
+                        selectedExpenseType = ExpenseType.MAINTENANCE
+                        descriptionError = false
+                        maintenanceKilometersError = false
+                        maintenanceDetailsError = false
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ExpenseTypeChip(
+                    label = stringResource(R.string.expense_type_other),
+                    icon = Icons.Default.Description,
+                    selected = selectedExpenseType == ExpenseType.OTHER,
+                    onClick = {
+                        focusManager.clearFocus()
+                        selectedExpenseType = ExpenseType.OTHER
+                        descriptionError = false
+                        maintenanceKilometersError = false
+                        maintenanceDetailsError = false
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = selectedExpenseType == ExpenseType.MAINTENANCE,
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    selectedExpenseType = ExpenseType.MAINTENANCE
-                                    descriptionError = false
-                                    maintenanceKilometersError = false
-                                    maintenanceDetailsError = false
-                                }
-                            )
-                            .padding(vertical = 12.dp)
-                    ) {
-                        RadioButton(
-                            selected = selectedExpenseType == ExpenseType.MAINTENANCE,
-                            onClick = null,
-                            colors = RadioButtonDefaults.colors(
-                                selectedColor = MaterialTheme.colorScheme.primary,
-                                unselectedColor = Color.White.copy(alpha = 0.7f)
-                            )
-                        )
-                        Icon(
-                            imageVector = Icons.Default.Build,
-                            contentDescription = stringResource(R.string.expense_type_maintenance),
-                            tint = if (selectedExpenseType == ExpenseType.MAINTENANCE) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.expense_type_maintenance),
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = if (selectedExpenseType == ExpenseType.MAINTENANCE) FontWeight.Bold else FontWeight.Normal
-                            ),
-                            color = if (selectedExpenseType == ExpenseType.MAINTENANCE) Color.White else Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
+            Spacer(modifier = Modifier.height(16.dp))
 
-                    Divider(
-                        color = Color.White.copy(alpha = 0.1f),
-                        thickness = 1.dp,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
-                    
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = selectedExpenseType == ExpenseType.OTHER,
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    selectedExpenseType = ExpenseType.OTHER
-                                    descriptionError = false
-                                    maintenanceKilometersError = false
-                                    maintenanceDetailsError = false
-                                }
-                            )
-                            .padding(vertical = 12.dp)
-                    ) {
-                        RadioButton(
-                            selected = selectedExpenseType == ExpenseType.OTHER,
-                            onClick = null, // null porque el onClick está en el Row
-                            colors = RadioButtonDefaults.colors(
-                                selectedColor = MaterialTheme.colorScheme.primary,
-                                unselectedColor = Color.White.copy(alpha = 0.7f)
-                            )
-                        )
+            // 3. CAMPOS CONDICIONALES con iconos integrados (leadingIcon)
+            AnimatedVisibility(
+                visible = selectedExpenseType == ExpenseType.OTHER,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                TaxiTextField(
+                    value = description,
+                    onValueChange = {
+                        description = it
+                        descriptionError = false
+                    },
+                    label = stringResource(R.string.label_description),
+                    isError = descriptionError,
+                    errorMessage = stringResource(R.string.error_description_required),
+                    leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Description,
-                            contentDescription = stringResource(R.string.expense_type_other),
-                            tint = if (selectedExpenseType == ExpenseType.OTHER) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(24.dp)
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            text = stringResource(R.string.expense_type_other),
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = if (selectedExpenseType == ExpenseType.OTHER) FontWeight.Bold else FontWeight.Normal
-                            ),
-                            color = if (selectedExpenseType == ExpenseType.OTHER) Color.White else Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Campo de descripción (solo visible para tipo "Otros")
-            if (selectedExpenseType == ExpenseType.OTHER) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Description,
-                        contentDescription = stringResource(R.string.label_description),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    
-                    Spacer(modifier = Modifier.width(8.dp))
-                    
-                    TaxiTextField(
-                        value = description,
-                        onValueChange = { 
-                            description = it
-                            descriptionError = false
-                        },
-                        label = stringResource(R.string.label_description),
-                        isError = descriptionError,
-                        errorMessage = stringResource(R.string.error_description_required),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false,
-                        maxLines = 3
-                    )
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
+                    },
+                    imeAction = ImeAction.Done,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = false,
+                    maxLines = 3
+                )
             }
 
-            if (selectedExpenseType == ExpenseType.MAINTENANCE) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            AnimatedVisibility(
+                visible = selectedExpenseType == ExpenseType.MAINTENANCE,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Build,
-                        contentDescription = stringResource(R.string.label_kilometers),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
                     TaxiTextField(
                         value = maintenanceKilometers,
                         onValueChange = { newValue ->
@@ -702,27 +717,16 @@ fun ExpenseFormScreen(
                         label = stringResource(R.string.label_kilometers),
                         isError = maintenanceKilometersError,
                         errorMessage = stringResource(R.string.error_valid_kilometers),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Build,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
                         keyboardType = KeyboardType.Number,
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Description,
-                        contentDescription = stringResource(R.string.label_maintenance_details),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
 
                     TaxiTextField(
                         value = maintenanceDetails,
@@ -733,49 +737,63 @@ fun ExpenseFormScreen(
                         label = stringResource(R.string.label_maintenance_details),
                         isError = maintenanceDetailsError,
                         errorMessage = stringResource(R.string.error_maintenance_details_required),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Description,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        imeAction = ImeAction.Done,
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         maxLines = 3
                     )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            
-            // Campo de importe
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Payments,
-                    contentDescription = stringResource(R.string.amount),
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-                
-                Spacer(modifier = Modifier.width(8.dp))
-                
-                TaxiTextField(
-                    value = amount,
-                    onValueChange = { newValue ->
-                        val normalized = newValue.replace(',', '.')
-                        if (normalized.isEmpty() || normalized.matches(Regex("^\\d*\\.?\\d*$"))) {
-                            amount = normalized
-                            amountError = false
-                        }
-                    },
-                    label = stringResource(R.string.label_amount_euro),
-                    isError = amountError,
-                    errorMessage = stringResource(R.string.error_valid_amount),
-                    keyboardType = KeyboardType.Decimal,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun ExpenseTypeChip(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 68.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) AccentRed else MaterialTheme.colorScheme.surfaceContainer)
+            .border(
+                width = 1.dp,
+                color = if (selected) AccentRed else MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
+        AutoSizeText(
+            text = label,
+            maxFontSize = 13.sp,
+            minFontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
     }
 }
