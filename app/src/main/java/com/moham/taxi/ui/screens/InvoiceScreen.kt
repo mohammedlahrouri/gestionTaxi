@@ -4,8 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
@@ -19,14 +21,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,10 +37,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.moham.taxi.ui.components.TaxiTopAppBar
+import com.moham.taxi.ui.theme.LocalTaxiColors
+import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.R
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.screens.BottomNavBar
@@ -214,6 +219,7 @@ fun InvoiceScreen(navController: NavController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -221,6 +227,7 @@ fun InvoiceScreen(navController: NavController) {
             if (!billingComplete) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -231,129 +238,220 @@ fun InvoiceScreen(navController: NavController) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             onClick = { navController.navigate(com.moham.taxi.ui.navigation.AppScreens.BillingData.route) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Text(stringResource(R.string.go_to_billing_data))
                         }
                     }
                 }
             } else if (!showSummary) {
-                OutlinedTextField(
-                    value = invoiceNumberInput,
-                    onValueChange = { newValue ->
-                        if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
-                            invoiceNumberInput = newValue
-                        }
-                    },
-                    label = { Text(stringResource(R.string.invoice_number_label)) },
+                // Tarjeta 1: Datos de factura
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                OutlinedTextField(
-                    value = formattedDate,
-                    onValueChange = {},
-                    label = { Text(stringResource(R.string.date)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = true,
-                    trailingIcon = {
-                        IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Filled.DateRange, contentDescription = null)
-                        }
-                    }
-                )
-                OutlinedTextField(
-                    value = formattedTime,
-                    onValueChange = {},
-                    label = { Text(stringResource(R.string.time)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = true,
-                    trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                TimePickerDialog(
-                                    context,
-                                    { _, hour, minute ->
-                                        selectedHour = hour
-                                        selectedMinute = minute
-                                        val calendar = Calendar.getInstance().apply {
-                                            time = selectedDate
-                                            set(Calendar.HOUR_OF_DAY, hour)
-                                            set(Calendar.MINUTE, minute)
-                                        }
-                                        selectedDate = calendar.time
-                                    },
-                                    selectedHour,
-                                    selectedMinute,
-                                    true
-                                ).show()
-                            }
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.invoice_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        OutlinedTextField(
+                            value = invoiceNumberInput,
+                            onValueChange = { newValue ->
+                                if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
+                                    invoiceNumberInput = newValue
+                                }
+                            },
+                            label = { Text(stringResource(R.string.invoice_number_label)) },
+                            textStyle = MaterialTheme.typography.bodyLarge.tabular,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.Filled.Schedule, contentDescription = null)
+                            OutlinedTextField(
+                                value = formattedDate,
+                                onValueChange = {},
+                                label = { Text(stringResource(R.string.date)) },
+                                textStyle = MaterialTheme.typography.bodyMedium.tabular,
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                readOnly = true,
+                                trailingIcon = {
+                                    IconButton(onClick = { showDatePicker = true }) {
+                                        Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.date))
+                                    }
+                                }
+                            )
+                            OutlinedTextField(
+                                value = formattedTime,
+                                onValueChange = {},
+                                label = { Text(stringResource(R.string.time)) },
+                                textStyle = MaterialTheme.typography.bodyMedium.tabular,
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                readOnly = true,
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = {
+                                            TimePickerDialog(
+                                                context,
+                                                { _, hour, minute ->
+                                                    selectedHour = hour
+                                                    selectedMinute = minute
+                                                    val calendar = Calendar.getInstance().apply {
+                                                        time = selectedDate
+                                                        set(Calendar.HOUR_OF_DAY, hour)
+                                                        set(Calendar.MINUTE, minute)
+                                                    }
+                                                    selectedDate = calendar.time
+                                                },
+                                                selectedHour,
+                                                selectedMinute,
+                                                true
+                                            ).show()
+                                        }
+                                    ) {
+                                        Icon(Icons.Filled.Schedule, contentDescription = stringResource(R.string.time))
+                                    }
+                                }
+                            )
                         }
                     }
-                )
-                OutlinedTextField(
-                    value = origin,
-                    onValueChange = { origin = it },
-                    label = { Text(stringResource(R.string.ride_origin)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = destination,
-                    onValueChange = { destination = it },
-                    label = { Text(stringResource(R.string.ride_destination)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { newValue ->
-                        // Permitir entrada de números decimales
-                        if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                            amount = newValue
-                        }
-                    },
-                    label = { Text(stringResource(R.string.amount)) },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = clientName,
-                    onValueChange = { clientName = it },
-                    label = { Text(stringResource(R.string.client_name_label)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = clientNif,
-                    onValueChange = { clientNif = it },
-                    label = { Text(stringResource(R.string.client_nif_label)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = clientAddress,
-                    onValueChange = { clientAddress = it },
-                    label = { Text(stringResource(R.string.client_address_label)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                }
+
+                // Tarjeta 2: Datos del servicio e importe
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.amount),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        OutlinedTextField(
+                            value = origin,
+                            onValueChange = { origin = it },
+                            label = { Text(stringResource(R.string.ride_origin)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = destination,
+                            onValueChange = { destination = it },
+                            label = { Text(stringResource(R.string.ride_destination)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = amount,
+                            onValueChange = { newValue ->
+                                // Permitir entrada de números decimales
+                                if (newValue.isEmpty() || newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
+                                    amount = newValue
+                                }
+                            },
+                            label = { Text(stringResource(R.string.amount)) },
+                            textStyle = MaterialTheme.typography.bodyLarge.tabular,
+                            singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+
+                // Tarjeta 3: Datos del cliente
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.client_name_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        OutlinedTextField(
+                            value = clientName,
+                            onValueChange = { clientName = it },
+                            label = { Text(stringResource(R.string.client_name_label)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = clientNif,
+                            onValueChange = { clientNif = it },
+                            label = { Text(stringResource(R.string.client_nif_label)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = clientAddress,
+                            onValueChange = { clientAddress = it },
+                            label = { Text(stringResource(R.string.client_address_label)) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+
                 Button(
                     onClick = { showSummary = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalTaxiColors.current.brandButton,
+                        contentColor = Color.White
+                    ),
                     enabled = origin.isNotBlank() && destination.isNotBlank() && amount.isNotBlank() && clientName.isNotBlank() && clientNif.isNotBlank() && clientAddress.isNotBlank() && invoiceNumber > 0
                 ) {
-                    Text(stringResource(R.string.generate_invoice_button))
+                    Text(stringResource(R.string.generate_invoice_button), fontWeight = FontWeight.SemiBold)
                 }
             } else {
                 // Resumen de la factura
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.invoice_title), style = MaterialTheme.typography.titleLarge)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(stringResource(R.string.invoice_number_display, invoiceNumber))
-                        Text("${stringResource(R.string.date)}: $formattedDate")
-                        Text("${stringResource(R.string.time)}: $formattedTime")
-                        Spacer(modifier = Modifier.height(8.dp))
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(stringResource(R.string.invoice_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(stringResource(R.string.invoice_number_display, invoiceNumber), style = MaterialTheme.typography.bodyMedium.tabular)
+                        Text("${stringResource(R.string.date)}: $formattedDate", style = MaterialTheme.typography.bodyMedium.tabular)
+                        Text("${stringResource(R.string.time)}: $formattedTime", style = MaterialTheme.typography.bodyMedium.tabular)
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(stringResource(R.string.owner_label, billingData.name))
                         Text(stringResource(R.string.nif_display, billingData.nif))
                         Text(stringResource(R.string.license_label, billingData.license))
@@ -364,8 +462,8 @@ fun InvoiceScreen(navController: NavController) {
                             )
                         )
                         HorizontalDivider(
-                            modifier = Modifier
-                                .padding(vertical = 8.dp)
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f)
                         )
                         Text(stringResource(R.string.client_label, clientName))
                         Text(stringResource(R.string.nif_cif_display, clientNif))
@@ -373,14 +471,15 @@ fun InvoiceScreen(navController: NavController) {
                         Text(stringResource(R.string.origin_display, origin))
                         Text(stringResource(R.string.destination_display, destination))
                         HorizontalDivider(
-                            modifier = Modifier
-                                .padding(vertical = 8.dp)
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f)
                         )
-                        Text(stringResource(R.string.base_amount_label, String.format("%.2f", baseAmount)))
-                        Text(stringResource(R.string.vat_amount_label, String.format("%.2f", ivaAmount)))
+                        Text(stringResource(R.string.base_amount_label, String.format("%.2f", baseAmount)), style = MaterialTheme.typography.bodyMedium.tabular)
+                        Text(stringResource(R.string.vat_amount_label, String.format("%.2f", ivaAmount)), style = MaterialTheme.typography.bodyMedium.tabular)
                         Text(
                             stringResource(R.string.total_amount_label, String.format("%.2f", totalAmount)),
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium.tabular,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -388,6 +487,7 @@ fun InvoiceScreen(navController: NavController) {
                 errorMessage?.let { message ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                     ) {
                         Text(
@@ -400,17 +500,25 @@ fun InvoiceScreen(navController: NavController) {
                 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
                         onClick = { generateAndSharePdf() },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LocalTaxiColors.current.brandButton,
+                            contentColor = Color.White
+                        ),
                         enabled = !isGeneratingPdf
                     ) {
                         if (isGeneratingPdf) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
+                                strokeWidth = 2.dp,
+                                color = Color.White
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(stringResource(R.string.generating_pdf))
@@ -422,7 +530,10 @@ fun InvoiceScreen(navController: NavController) {
                     }
                     Button(
                         onClick = { showShareDialog = true },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
                         enabled = generatedPdfFile != null && !isGeneratingPdf
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null)
@@ -430,9 +541,12 @@ fun InvoiceScreen(navController: NavController) {
                         Text(stringResource(R.string.share_button))
                     }
                 }
-                Button(
+                OutlinedButton(
                     onClick = { showSummary = false },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(stringResource(R.string.edit))
                 }
@@ -472,8 +586,8 @@ fun InvoiceScreen(navController: NavController) {
             DatePicker(
                 state = datePickerState,
                 colors = DatePickerDefaults.colors(
-                    selectedDayContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedDayContainerColor = LocalTaxiColors.current.brandButton,
+                    selectedDayContentColor = Color.White,
                     todayContentColor = MaterialTheme.colorScheme.primary,
                     todayDateBorderColor = MaterialTheme.colorScheme.primary
                 )
