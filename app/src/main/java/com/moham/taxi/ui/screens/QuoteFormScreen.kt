@@ -3,15 +3,23 @@ package com.moham.taxi.ui.screens
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.moham.taxi.ui.components.TaxiTopAppBar
+import com.moham.taxi.ui.theme.LocalTaxiColors
+import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import kotlinx.coroutines.flow.first
@@ -67,37 +75,64 @@ fun QuoteFormScreen(navController: NavController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            OutlinedTextField(
-                value = origin,
-                onValueChange = { origin = it },
-                label = { Text(stringResource(R.string.quote_origin_label)) },
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            OutlinedTextField(
-                value = destination,
-                onValueChange = { destination = it },
-                label = { Text(stringResource(R.string.quote_destination_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { datePickerDialog.show() },
-                    modifier = Modifier.weight(1f)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(if (serviceDate.isEmpty()) stringResource(R.string.choose_date_label) else serviceDate)
-                }
-                OutlinedButton(
-                    onClick = { timePickerDialog.show() },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (serviceTime.isEmpty()) stringResource(R.string.choose_time_label) else serviceTime)
+                    OutlinedTextField(
+                        value = origin,
+                        onValueChange = { origin = it },
+                        label = { Text(stringResource(R.string.quote_origin_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = destination,
+                        onValueChange = { destination = it },
+                        label = { Text(stringResource(R.string.quote_destination_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { datePickerDialog.show() },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = if (serviceDate.isEmpty()) stringResource(R.string.choose_date_label) else serviceDate,
+                                style = MaterialTheme.typography.bodyMedium.tabular
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { timePickerDialog.show() },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = if (serviceTime.isEmpty()) stringResource(R.string.choose_time_label) else serviceTime,
+                                style = MaterialTheme.typography.bodyMedium.tabular
+                            )
+                        }
+                    }
                 }
             }
 
@@ -138,10 +173,17 @@ fun QuoteFormScreen(navController: NavController) {
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalTaxiColors.current.brandButton,
+                    contentColor = Color.White
+                ),
                 enabled = origin.isNotBlank() && destination.isNotBlank() && serviceDate.isNotBlank() && serviceTime.isNotBlank()
             ) {
-                Text(stringResource(R.string.generate_pdf_button))
+                Text(stringResource(R.string.generate_pdf_button), fontWeight = FontWeight.SemiBold)
             }
         }
     }

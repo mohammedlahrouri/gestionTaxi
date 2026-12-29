@@ -3,6 +3,7 @@ package com.moham.taxi.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,6 +50,7 @@ import com.moham.taxi.data.service.PlaceSuggestion
 import com.moham.taxi.ui.components.AutoSizeText
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
+import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.ui.viewmodel.TariffViewModel
 import com.moham.taxi.utils.MadridTariffRates
 import com.moham.taxi.utils.MadridTariffs
@@ -443,11 +445,11 @@ fun PriceScreen(navController: NavController) {
                                             
                                             Column(
                                                 horizontalAlignment = Alignment.End,
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
                                             ) {
                                                 Text(
                                                     text = formatCurrency(savedQuote.quoteData.totalAmount),
-                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                                    style = MaterialTheme.typography.titleMedium.tabular.copy(fontWeight = FontWeight.Bold),
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
                                                 IconButton(
@@ -468,14 +470,13 @@ fun PriceScreen(navController: NavController) {
                                                                 Toast.makeText(context, "Error al compartir el presupuesto", Toast.LENGTH_SHORT).show()
                                                             }
                                                         }
-                                                    },
-                                                    modifier = Modifier.size(24.dp)
+                                                    }
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Default.Share,
                                                         contentDescription = "Compartir",
-                                                        tint = MaterialTheme.colorScheme.secondary,
-                                                        modifier = Modifier.size(18.dp)
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(20.dp)
                                                     )
                                                 }
                                             }
@@ -1188,7 +1189,9 @@ fun PriceScreen(navController: NavController) {
                         // Resumen de detalles del viaje
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
@@ -1197,12 +1200,12 @@ fun PriceScreen(navController: NavController) {
                                 Text("Detalles del trayecto", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                 
                                 Column {
-                                    Text("Origen:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                    Text("Origen:", fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(selectedOrigin?.displayName ?: originQuery, style = MaterialTheme.typography.bodyMedium)
                                 }
                                 
                                 Column {
-                                    Text("Destino:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                    Text("Destino:", fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(selectedDestination?.displayName ?: destinationQuery, style = MaterialTheme.typography.bodyMedium)
                                 }
 
@@ -1211,20 +1214,20 @@ fun PriceScreen(navController: NavController) {
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column {
-                                        Text("Distancia:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                        Text("Distancia:", fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         val kmVal = kilometers.toDoubleOrNull() ?: 0.0
-                                        Text("${String.format(Locale.US, "%.2f", kmVal)} km", style = MaterialTheme.typography.bodyMedium)
+                                        Text("${String.format(Locale.US, "%.2f", kmVal)} km", style = MaterialTheme.typography.bodyMedium.tabular)
                                     }
                                     if (calculatedDurationSec > 0.0) {
                                         Column(horizontalAlignment = Alignment.End) {
-                                            Text("Duración estimada:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                                            Text(formatDuration(calculatedDurationSec), style = MaterialTheme.typography.bodyMedium)
+                                            Text("Duración estimada:", fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(formatDuration(calculatedDurationSec), style = MaterialTheme.typography.bodyMedium.tabular)
                                         }
                                     }
                                 }
 
                                 Column {
-                                    Text("Tarifa seleccionada:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                    Text("Tarifa seleccionada:", fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     val tariffName = if (currentCity == "Madrid") {
                                         selectedMadridTariffOption?.displayName ?: ""
                                     } else {
