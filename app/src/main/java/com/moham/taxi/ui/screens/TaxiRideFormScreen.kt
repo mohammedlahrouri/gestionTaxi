@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -616,7 +617,7 @@ fun TaxiRideFormScreen(
                         .background(CarreraColors.Surface)
                         .border(
                             1.dp,
-                            if (ticketPhotoError && !isPhotoPresent) Color.Red else if (isPhotoMandatory && !isPhotoPresent) CarreraColors.GreenPrimary.copy(alpha = 0.5f) else CarreraColors.BorderSubtle,
+                            if (ticketPhotoError && !isPhotoPresent) MaterialTheme.colorScheme.error else if (isPhotoMandatory && !isPhotoPresent) CarreraColors.GreenPrimary.copy(alpha = 0.5f) else CarreraColors.BorderSubtle,
                             RoundedCornerShape(16.dp)
                         )
                         .clickable {
@@ -635,7 +636,7 @@ fun TaxiRideFormScreen(
                     Icon(
                         imageVector = if (isPhotoPresent) Icons.Default.CheckCircle else Icons.Default.PhotoCamera,
                         contentDescription = "Cámara",
-                        tint = if (isPhotoPresent) CarreraColors.GreenPrimary else if (ticketPhotoError && !isPhotoPresent) Color.Red else CarreraColors.OnBackground,
+                        tint = if (isPhotoPresent) CarreraColors.GreenPrimary else if (ticketPhotoError && !isPhotoPresent) MaterialTheme.colorScheme.error else CarreraColors.OnBackground,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -647,14 +648,20 @@ fun TaxiRideFormScreen(
         containerColor = CarreraColors.Background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(CarreraColors.Background)
                     .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                saveAndCameraButtons()
+                HorizontalDivider(color = CarreraColors.DividerSubtle, thickness = 1.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                ) {
+                    saveAndCameraButtons()
+                }
             }
         }
     ) { paddingValues ->
@@ -682,12 +689,53 @@ fun TaxiRideFormScreen(
                     },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // 1. TOPBAR MINIMALISTA: Botón cerrar a la derecha sin título redundante para que el precio suba
+                val lifecycleOwner = LocalLifecycleOwner.current
+                var closeTriggered by remember { mutableStateOf(false) }
+                var showTimeEditor by remember { mutableStateOf(false) }
+
+                val timePill = @Composable {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(CarreraColors.Surface)
+                            .border(
+                                width = 1.dp,
+                                color = if (showTimeEditor) CarreraColors.GreenPrimary.copy(alpha = 0.6f) else CarreraColors.BorderSubtle,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable {
+                                focusManager.clearFocus()
+                                showTimeEditor = !showTimeEditor
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AccessTime,
+                            contentDescription = "Hora",
+                            tint = if (showTimeEditor) CarreraColors.GreenPrimary else CarreraColors.TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = rideTime.ifBlank { "HH:mm" },
+                            style = TextStyle(
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = CarreraColors.OnBackground,
+                                fontFeatureSettings = "tnum"
+                            )
+                        )
+                    }
+                }
+
+                // 1. TOPBAR MINIMALISTA: Hora compacta y botón cerrar seguro
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (rideId > 0) Arrangement.SpaceBetween else Arrangement.End,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (rideId > 0) {
@@ -697,13 +745,25 @@ fun TaxiRideFormScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = CarreraColors.OnBackground
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        timePill()
+                    } else {
+                        timePill()
                     }
                     IconButton(
                         onClick = {
+                            if (closeTriggered) return@IconButton
+                            if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                return@IconButton
+                            }
                             focusManager.clearFocus()
-                            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+                            if (navController.previousBackStackEntry != null) {
+                                closeTriggered = true
                                 navController.popBackStack()
                             }
                         }
@@ -713,6 +773,31 @@ fun TaxiRideFormScreen(
                             contentDescription = stringResource(R.string.close),
                             tint = CarreraColors.OnBackground
                         )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = showTimeEditor,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        LabeledTextField(
+                            label = "Hora",
+                            value = rideTime,
+                            onValueChange = { newValue ->
+                                if (newValue.isEmpty() || (newValue.length <= 5 && newValue.matches(Regex("^\\d{0,2}:?\\d{0,2}$")))) {
+                                    rideTime = newValue
+                                }
+                            },
+                            placeholder = "HH:mm",
+                            icon = Icons.Filled.AccessTime,
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Next,
+                            isSubtle = true
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
                 }
 
@@ -745,7 +830,7 @@ fun TaxiRideFormScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
                 // 2. PRECIO DE LA CARRERA
@@ -772,7 +857,7 @@ fun TaxiRideFormScreen(
                 if (priceError) {
                     Text(
                         text = stringResource(R.string.error_valid_price),
-                        color = Color.Red,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -780,25 +865,7 @@ fun TaxiRideFormScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 3. CAMPO DE HORA
-                LabeledTextField(
-                    label = "Hora",
-                    value = rideTime,
-                    onValueChange = { newValue ->
-                        if (newValue.isEmpty() || (newValue.length <= 5 && newValue.matches(Regex("^\\d{0,2}:?\\d{0,2}$")))) {
-                            rideTime = newValue
-                        }
-                    },
-                    placeholder = "HH:mm",
-                    icon = Icons.Filled.AccessTime,
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Next,
-                    isSubtle = true
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
 
 
@@ -840,7 +907,7 @@ fun TaxiRideFormScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
                 // 5. SECCIÓN PLATAFORMA (Chips limitados a 3 con opción 'Otros')
@@ -886,7 +953,7 @@ fun TaxiRideFormScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // 6. SECCIÓN MÉTODO DE PAGO
                 Row(
@@ -905,6 +972,7 @@ fun TaxiRideFormScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .heightIn(min = 40.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isSplitPayment) CarreraColors.GreenPrimary.copy(alpha = 0.15f) else Color.Transparent)
                             .clickable {
@@ -919,7 +987,7 @@ fun TaxiRideFormScreen(
                                     }
                                 }
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SwapHoriz,
@@ -1020,18 +1088,23 @@ fun TaxiRideFormScreen(
                                     )
                                 }
                             }
-                            Text(
-                                text = "Quitar división",
-                                style = TextStyle(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = CarreraColors.TextSecondary
-                                ),
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .heightIn(min = 40.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .clickable { isSplitPayment = false }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                            )
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = "Quitar división",
+                                    style = TextStyle(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = CarreraColors.TextSecondary
+                                    )
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -1079,9 +1152,12 @@ fun TaxiRideFormScreen(
                             ) {
                                 Text(
                                     text = "$remPStr $currencySymbol",
-                                    color = CarreraColors.GreenPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = TextStyle(
+                                        color = CarreraColors.GreenPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    )
                                 )
                             }
                         }
@@ -1120,7 +1196,7 @@ fun TaxiRideFormScreen(
                         if (splitError) {
                             Text(
                                 text = "Indica un importe mayor que 0 para ambos métodos",
-                                color = Color.Red,
+                                color = MaterialTheme.colorScheme.error,
                                 fontSize = 11.sp,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
@@ -1131,7 +1207,7 @@ fun TaxiRideFormScreen(
                 if (paymentMethodError) {
                     Text(
                         text = stringResource(R.string.error_select_payment),
-                        color = Color.Red,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1142,7 +1218,7 @@ fun TaxiRideFormScreen(
                 if (ticketPhotoError && currentPhotoPolicy == PaymentMethod.POLICY_MANDATORY && ticketPhotoPath.isNullOrBlank()) {
                     Text(
                         text = stringResource(R.string.error_ticket_photo_required),
-                        color = Color.Red,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1150,7 +1226,7 @@ fun TaxiRideFormScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Selector de Bruto/Neto si la plataforma tiene comisión
                 if (hasPlatformCommission) {
@@ -1182,7 +1258,7 @@ fun TaxiRideFormScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
                 // 8. ACORDEÓN UNIFICADO: OPCIONALES (Ruta, Propina, Notas)
@@ -1328,7 +1404,8 @@ fun TaxiRideFormScreen(
                             style = TextStyle(
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = CarreraColors.OnBackground
+                                color = CarreraColors.OnBackground,
+                                fontFeatureSettings = "tnum"
                             )
                         )
                     }
@@ -1451,6 +1528,7 @@ fun ChoiceChip(
 
     Box(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(backgroundColor)
             .then(borderModifier)
@@ -1507,6 +1585,7 @@ fun LabeledTextField(
             )
         }
 
+        val useTabular = isLarge || keyboardType == KeyboardType.Decimal || keyboardType == KeyboardType.Number
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -1515,7 +1594,8 @@ fun LabeledTextField(
             textStyle = TextStyle(
                 fontSize = if (isLarge) 28.sp else if (isSubtle) 14.sp else 16.sp,
                 fontWeight = if (isLarge) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSubtle) CarreraColors.OnBackground.copy(alpha = 0.8f) else CarreraColors.OnBackground
+                color = if (isSubtle) CarreraColors.OnBackground.copy(alpha = 0.8f) else CarreraColors.OnBackground,
+                fontFeatureSettings = if (useTabular) "tnum" else null
             ),
             cursorBrush = SolidColor(CarreraColors.GreenPrimary),
             keyboardOptions = KeyboardOptions(
@@ -1532,7 +1612,7 @@ fun LabeledTextField(
                         )
                         .border(
                             width = 1.dp,
-                            color = if (isError) Color.Red else if (isSubtle) CarreraColors.BorderSubtle.copy(alpha = 0.6f) else CarreraColors.BorderSubtle,
+                            color = if (isError) MaterialTheme.colorScheme.error else if (isSubtle) CarreraColors.BorderSubtle.copy(alpha = 0.6f) else CarreraColors.BorderSubtle,
                             shape = RoundedCornerShape(cornerRadius.dp)
                         )
                         .padding(
@@ -1557,7 +1637,8 @@ fun LabeledTextField(
                                 style = TextStyle(
                                     fontSize = if (isLarge) 28.sp else if (isSubtle) 14.sp else 16.sp,
                                     fontWeight = if (isLarge) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSubtle) CarreraColors.TextSecondary.copy(alpha = 0.5f) else CarreraColors.TextSecondary
+                                    color = if (isSubtle) CarreraColors.TextSecondary.copy(alpha = 0.5f) else CarreraColors.TextSecondary,
+                                    fontFeatureSettings = if (useTabular) "tnum" else null
                                 )
                             )
                         }
