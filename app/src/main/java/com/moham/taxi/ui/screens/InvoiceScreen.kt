@@ -5,9 +5,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
@@ -24,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -35,9 +39,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -46,7 +54,6 @@ import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.R
 import com.moham.taxi.ui.navigation.AppScreens
-import com.moham.taxi.ui.screens.BottomNavBar
 import kotlinx.coroutines.launch
 import com.moham.taxi.GestionTaxiApplication
 import java.text.SimpleDateFormat
@@ -68,6 +75,7 @@ import androidx.compose.material.icons.filled.Schedule
 @Composable
 fun InvoiceScreen(navController: NavController) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val application = context.applicationContext as GestionTaxiApplication
     val scope = rememberCoroutineScope()
     val billingDataFlow = application.getBillingData().collectAsStateWithLifecycle(initialValue = com.moham.taxi.BillingData("", "", "", "", "", ""))
@@ -196,30 +204,46 @@ fun InvoiceScreen(navController: NavController) {
             )
         },
         bottomBar = {
-            // Reutilizamos el BottomNavBar del HomeScreen
-            BottomNavBar(
-                selectedItem = 3, // Seleccionamos "Otras"
-                onItemSelected = { index ->
-                    when (index) {
-                        0 -> navController.navigate(AppScreens.Home.route) {
-                            popUpTo(AppScreens.Home.route) {
-                                inclusive = false
+            if (billingComplete && !showSummary) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    showSummary = true
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = LocalTaxiColors.current.brandButton,
+                                    contentColor = Color.White
+                                ),
+                                enabled = origin.isNotBlank() && destination.isNotBlank() && amount.isNotBlank() && clientName.isNotBlank() && clientNif.isNotBlank() && clientAddress.isNotBlank() && invoiceNumber > 0
+                            ) {
+                                Text(stringResource(R.string.generate_invoice_button), fontWeight = FontWeight.SemiBold)
                             }
-                            launchSingleTop = true
                         }
-                        1 -> navController.navigate(AppScreens.TaxiRideList.createRouteWithDate(application.selectedDateState.value.time))
-                        2 -> navController.navigate(AppScreens.Statistics.route)
-                        3 -> navController.navigate(AppScreens.Other.route)
                     }
                 }
-            )
+            }
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .imePadding()
+                .pointerInput(Unit) {
+                    detectTapGestures { focusManager.clearFocus() }
+                }
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -276,7 +300,13 @@ fun InvoiceScreen(navController: NavController) {
                             textStyle = MaterialTheme.typography.bodyLarge.tabular,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number)
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                            )
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -355,6 +385,8 @@ fun InvoiceScreen(navController: NavController) {
                             onValueChange = { origin = it },
                             label = { Text(stringResource(R.string.ride_origin)) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
@@ -362,6 +394,8 @@ fun InvoiceScreen(navController: NavController) {
                             onValueChange = { destination = it },
                             label = { Text(stringResource(R.string.ride_destination)) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
@@ -375,7 +409,11 @@ fun InvoiceScreen(navController: NavController) {
                             label = { Text(stringResource(R.string.amount)) },
                             textStyle = MaterialTheme.typography.bodyLarge.tabular,
                             singleLine = true,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Decimal,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -403,6 +441,8 @@ fun InvoiceScreen(navController: NavController) {
                             onValueChange = { clientName = it },
                             label = { Text(stringResource(R.string.client_name_label)) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
@@ -410,30 +450,20 @@ fun InvoiceScreen(navController: NavController) {
                             onValueChange = { clientNif = it },
                             label = { Text(stringResource(R.string.client_nif_label)) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = clientAddress,
                             onValueChange = { clientAddress = it },
                             label = { Text(stringResource(R.string.client_address_label)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                }
-
-                Button(
-                    onClick = { showSummary = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = LocalTaxiColors.current.brandButton,
-                        contentColor = Color.White
-                    ),
-                    enabled = origin.isNotBlank() && destination.isNotBlank() && amount.isNotBlank() && clientName.isNotBlank() && clientNif.isNotBlank() && clientAddress.isNotBlank() && invoiceNumber > 0
-                ) {
-                    Text(stringResource(R.string.generate_invoice_button), fontWeight = FontWeight.SemiBold)
                 }
             } else {
                 // Resumen de la factura

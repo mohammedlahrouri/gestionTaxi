@@ -1,5 +1,6 @@
 package com.moham.taxi.ui.screens
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,6 +60,7 @@ import com.moham.taxi.R
 import com.moham.taxi.data.model.TaxiRide
 import com.moham.taxi.data.model.PaymentMethod
 import com.moham.taxi.ui.navigation.AppScreens
+import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.viewmodel.PaymentMethodViewModel
 import com.moham.taxi.ui.viewmodel.ServicePlatformViewModel
 import com.moham.taxi.ui.viewmodel.TaxiRideViewModel
@@ -174,6 +176,13 @@ fun TaxiRideFormScreen(
     var isOptionalsExpanded by remember { mutableStateOf(false) }
 
     val priceFocusRequester = remember { FocusRequester() }
+    val brandAccent = LocalTaxiColors.current.brandButton
+    val smartDefaultPrefs = remember(context) {
+        context.getSharedPreferences("taxi_ride_smart_defaults", Context.MODE_PRIVATE)
+    }
+    val savedDefaultPlatformStored = remember { smartDefaultPrefs.getString("last_platform", null) }
+    val savedDefaultPaymentStored = remember { smartDefaultPrefs.getString("last_payment", null) }
+    var appliedDefaultPayment by remember { mutableStateOf(false) }
 
     // Lanzador de cámara para foto
     val photoScope = rememberCoroutineScope()
@@ -390,7 +399,12 @@ fun TaxiRideFormScreen(
         if (rideId > 0) return@LaunchedEffect
 
         if (selectedServicePlatform.isBlank()) {
-            selectedServicePlatform = if (servicePlatformOptions.isEmpty()) context.getString(R.string.platform_direct) else servicePlatformOptions.first()
+            val preferredDisplay = savedDefaultPlatformStored
+                ?.takeIf { it.isNotBlank() }
+                ?.let { toPlatformDisplayName(it) }
+                ?.let { pref -> servicePlatformOptions.firstOrNull { it.equals(pref, ignoreCase = true) } }
+            selectedServicePlatform = preferredDisplay
+                ?: if (servicePlatformOptions.isEmpty()) context.getString(R.string.platform_direct) else servicePlatformOptions.first()
         }
 
         if (paymentMethodOptionsStored.isEmpty()) {
@@ -403,7 +417,15 @@ fun TaxiRideFormScreen(
             paymentMethodOptionsStored.size > 1 &&
             !paymentMethodOptionsStored.first().equals("Cancelado", ignoreCase = true)
         if (selectedPaymentMethod.isBlank() || !currentIsValid || isPrematureCancelled) {
-            selectedPaymentMethod = paymentMethodOptionsStored.first()
+            val preferredPayment = if (!appliedDefaultPayment) {
+                appliedDefaultPayment = true
+                savedDefaultPaymentStored
+                    ?.takeIf { it.isNotBlank() && !it.equals("Cancelado", ignoreCase = true) }
+                    ?.let { pref -> paymentMethodOptionsStored.firstOrNull { it.equals(pref, ignoreCase = true) } }
+            } else {
+                null
+            }
+            selectedPaymentMethod = preferredPayment ?: paymentMethodOptionsStored.first()
         }
     }
 
@@ -541,6 +563,13 @@ fun TaxiRideFormScreen(
                         taxiRideViewModel.updateSuspend(taxiRide)
                     } else {
                         taxiRideViewModel.insertSuspend(taxiRide)
+                        smartDefaultPrefs.edit().apply {
+                            putString("last_platform", taxiRide.servicePlatform)
+                            if (!isCancelled) {
+                                putString("last_payment", taxiRide.paymentMethod)
+                            }
+                            apply()
+                        }
                     }
 
                     navController.previousBackStackEntry?.savedStateHandle?.set("refresh_data", true)
@@ -571,8 +600,8 @@ fun TaxiRideFormScreen(
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CarreraColors.GreenPrimary,
-                    contentColor = CarreraColors.Background
+                    containerColor = brandAccent,
+                    contentColor = Color.White
                 ),
                 enabled = !isSubmitting,
                 modifier = Modifier
@@ -587,7 +616,7 @@ fun TaxiRideFormScreen(
                     Icon(
                         imageVector = Icons.Default.Save,
                         contentDescription = stringResource(R.string.save),
-                        tint = CarreraColors.Background,
+                        tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -618,7 +647,7 @@ fun TaxiRideFormScreen(
                         .background(CarreraColors.Surface)
                         .border(
                             1.dp,
-                            if (ticketPhotoError && !isPhotoPresent) MaterialTheme.colorScheme.error else if (isPhotoMandatory && !isPhotoPresent) CarreraColors.GreenPrimary.copy(alpha = 0.5f) else CarreraColors.BorderSubtle,
+                            if (ticketPhotoError && !isPhotoPresent) MaterialTheme.colorScheme.error else if (isPhotoMandatory && !isPhotoPresent) brandAccent.copy(alpha = 0.5f) else CarreraColors.BorderSubtle,
                             RoundedCornerShape(16.dp)
                         )
                         .clickable {
@@ -637,7 +666,7 @@ fun TaxiRideFormScreen(
                     Icon(
                         imageVector = if (isPhotoPresent) Icons.Default.CheckCircle else Icons.Default.PhotoCamera,
                         contentDescription = "Cámara",
-                        tint = if (isPhotoPresent) CarreraColors.GreenPrimary else if (ticketPhotoError && !isPhotoPresent) MaterialTheme.colorScheme.error else CarreraColors.OnBackground,
+                        tint = if (isPhotoPresent) brandAccent else if (ticketPhotoError && !isPhotoPresent) MaterialTheme.colorScheme.error else CarreraColors.OnBackground,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -706,7 +735,7 @@ fun TaxiRideFormScreen(
                             .background(CarreraColors.Surface)
                             .border(
                                 width = 1.dp,
-                                color = if (showTimeEditor) CarreraColors.GreenPrimary.copy(alpha = 0.6f) else CarreraColors.BorderSubtle,
+                                color = if (showTimeEditor) brandAccent.copy(alpha = 0.6f) else CarreraColors.BorderSubtle,
                                 shape = RoundedCornerShape(12.dp)
                             )
                             .clickable {
@@ -718,7 +747,7 @@ fun TaxiRideFormScreen(
                         Icon(
                             imageVector = Icons.Filled.AccessTime,
                             contentDescription = "Hora",
-                            tint = if (showTimeEditor) CarreraColors.GreenPrimary else CarreraColors.TextSecondary,
+                            tint = if (showTimeEditor) brandAccent else CarreraColors.TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
@@ -983,7 +1012,7 @@ fun TaxiRideFormScreen(
                         modifier = Modifier
                             .heightIn(min = 40.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSplitPayment) CarreraColors.GreenPrimary.copy(alpha = 0.15f) else Color.Transparent)
+                            .background(if (isSplitPayment) brandAccent.copy(alpha = 0.15f) else Color.Transparent)
                             .clickable {
                                 isSplitPayment = !isSplitPayment
                                 splitError = false
@@ -1001,13 +1030,13 @@ fun TaxiRideFormScreen(
                         Icon(
                             imageVector = Icons.Default.SwapHoriz,
                             contentDescription = null,
-                            tint = CarreraColors.GreenPrimary,
+                            tint = brandAccent,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (isSplitPayment) "Pago mixto activo" else "Dividir pago",
-                            color = CarreraColors.GreenPrimary,
+                            color = brandAccent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -1029,8 +1058,8 @@ fun TaxiRideFormScreen(
                         ChoiceChip(
                             label = paymentName,
                             selected = selectedPaymentMethod.equals(storedName, ignoreCase = true),
-                            selectedColor = if (isCancelled) CarreraColors.RedPrimary else CarreraColors.GreenPrimary,
-                            selectedContentColor = if (isCancelled) Color.White else CarreraColors.Background,
+                            selectedColor = if (isCancelled) CarreraColors.RedPrimary else brandAccent,
+                            selectedContentColor = Color.White,
                             onClick = {
                                 selectedPaymentMethod = storedName
                                 paymentMethodError = false
@@ -1068,13 +1097,13 @@ fun TaxiRideFormScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(26.dp)
-                                        .background(CarreraColors.GreenPrimary.copy(alpha = 0.15f), RoundedCornerShape(8.dp)),
+                                        .background(brandAccent.copy(alpha = 0.15f), RoundedCornerShape(8.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.SwapHoriz,
                                         contentDescription = null,
-                                        tint = CarreraColors.GreenPrimary,
+                                        tint = brandAccent,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -1155,14 +1184,14 @@ fun TaxiRideFormScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .background(CarreraColors.GreenPrimary.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-                                    .border(1.dp, CarreraColors.GreenPrimary.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                                    .background(brandAccent.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                                    .border(1.dp, brandAccent.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Text(
                                     text = "$remPStr $currencySymbol",
                                     style = TextStyle(
-                                        color = CarreraColors.GreenPrimary,
+                                        color = brandAccent,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFeatureSettings = "tnum"
@@ -1192,8 +1221,8 @@ fun TaxiRideFormScreen(
                                     ChoiceChip(
                                         label = paymentName,
                                         selected = splitSecondaryMethod.equals(storedName, ignoreCase = true),
-                                        selectedColor = if (isCancelled) CarreraColors.RedPrimary else CarreraColors.GreenPrimary,
-                                        selectedContentColor = if (isCancelled) Color.White else CarreraColors.Background,
+                                        selectedColor = if (isCancelled) CarreraColors.RedPrimary else brandAccent,
+                                        selectedContentColor = Color.White,
                                         onClick = {
                                             splitSecondaryMethod = storedName
                                             splitError = false
@@ -1523,8 +1552,8 @@ fun ChoiceChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selectedColor: Color = CarreraColors.GreenPrimary,
-    selectedContentColor: Color = CarreraColors.Background
+    selectedColor: Color = LocalTaxiColors.current.brandButton,
+    selectedContentColor: Color = Color.White
 ) {
     val focusManager = LocalFocusManager.current
     val backgroundColor = if (selected) selectedColor else CarreraColors.Surface
@@ -1607,7 +1636,7 @@ fun LabeledTextField(
                 color = if (isSubtle) CarreraColors.OnBackground.copy(alpha = 0.8f) else CarreraColors.OnBackground,
                 fontFeatureSettings = if (useTabular) "tnum" else null
             ),
-            cursorBrush = SolidColor(CarreraColors.GreenPrimary),
+            cursorBrush = SolidColor(LocalTaxiColors.current.brandButton),
             keyboardOptions = KeyboardOptions(
                 keyboardType = keyboardType,
                 imeAction = imeAction
