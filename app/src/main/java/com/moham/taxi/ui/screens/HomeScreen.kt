@@ -97,7 +97,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -148,6 +148,7 @@ import com.moham.taxi.ui.components.AutoSizeText
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.theme.*
+import com.moham.taxi.ui.theme.tabular
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Traffic
 import androidx.compose.material.icons.filled.Campaign
@@ -717,24 +718,31 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     if (!isToday && !oldVersionEnabled) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.4f), CircleShape)
                                 .clickable { showDateWarningNotification = !showDateWarningNotification },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = stringResource(R.string.date_different_warning),
-                                tint = Color(0xFFFBBF24),
-                                modifier = Modifier.size(15.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.4f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = stringResource(R.string.date_different_warning),
+                                    tint = Color(0xFFFBBF24),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
                     }
 
@@ -748,9 +756,8 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
 
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.1f))
                                 .clickable {
                                     val currentNetwork = hasNetwork
                                     val message = if (!currentNetwork) {
@@ -766,27 +773,36 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.BottomEnd) {
-                                Icon(
-                                    imageVector = Icons.Filled.Cloud,
-                                    contentDescription = "Cloud Status",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .offset(x = 3.dp, y = 3.dp)
-                                        .size(9.dp)
-                                        .clip(CircleShape)
-                                        .background(badgeBg),
-                                    contentAlignment = Alignment.Center
-                                ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(contentAlignment = Alignment.BottomEnd) {
                                     Icon(
-                                        imageVector = badgeIcon,
-                                        contentDescription = null,
+                                        imageVector = Icons.Filled.Cloud,
+                                        contentDescription = "Cloud Status",
                                         tint = Color.White,
-                                        modifier = Modifier.size(6.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
+                                    Box(
+                                        modifier = Modifier
+                                            .offset(x = 3.dp, y = 3.dp)
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(badgeBg),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = badgeIcon,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(6.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -794,9 +810,8 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
 
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.1f))
                             .clickable { 
                                 navController.navigate(AppScreens.Settings.route) {
                                     popUpTo(AppScreens.Home.route) {
@@ -807,12 +822,21 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.settings_title),
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = stringResource(R.string.settings_title),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -1053,11 +1077,11 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                             Text(
                                 text = stringResource(R.string.progress),
                                 fontSize = 12.sp,
-                                color = Color.White.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = "$progressPercent%",
-                                fontSize = 14.sp,
+                                style = MaterialTheme.typography.bodyMedium.tabular,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White
                             )
@@ -1108,11 +1132,11 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                                     Text(
                                         text = label,
                                         fontSize = 10.sp,
-                                        color = Color.White.copy(alpha = 0.6f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         text = value,
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall.tabular,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color.White
                                     )
@@ -1208,7 +1232,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 modernThemeEnabled = modernThemeEnabled
             )
             
-            Spacer(modifier = Modifier.height(if (bottomButtonsEnabled) 172.dp else 24.dp))
+            Spacer(modifier = Modifier.height(if (bottomButtonsEnabled) 156.dp else 24.dp))
         }
 
         if (bottomButtonsEnabled) {
@@ -1222,19 +1246,27 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(30.dp)
+                        .height(18.dp)
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(Color.Transparent, DarkBackground)
                             )
                         )
                 )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    thickness = 1.dp
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(DarkBackground)
-                        .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {}
+                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     CollapsibleQuickActionButton(
                         text = stringResource(R.string.quick_action_add_income),
@@ -1495,7 +1527,7 @@ fun ResumenCard(
                     text = stringResource(R.string.income),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(0.32f)
                 )
@@ -1503,7 +1535,7 @@ fun ResumenCard(
                     text = stringResource(R.string.expenses),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(0.32f)
                 )
@@ -1531,7 +1563,7 @@ fun ResumenCard(
                             Text(
                                 text = item.label,
                                 fontSize = 14.sp,
-                                color = Color.White.copy(alpha = 0.6f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
@@ -1543,6 +1575,7 @@ fun ResumenCard(
                             minFontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
+                            style = MaterialTheme.typography.bodyMedium.tabular,
                             textAlign = TextAlign.End
                         )
                         AutoSizeText(
@@ -1551,12 +1584,13 @@ fun ResumenCard(
                             maxFontSize = 14.sp,
                             minFontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium.tabular,
                             textAlign = TextAlign.End
                         )
                     }
                     if (index < items.size - 1) {
-                        Divider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), thickness = 1.dp)
                     }
                 }
             }
@@ -1578,24 +1612,24 @@ fun QuickActionButton(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
-        modifier = modifier.heightIn(min = 144.dp),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier.heightIn(min = 104.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = backgroundColor,
             contentColor = Color.White
         ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 0.dp),
         contentPadding = PaddingValues(0.dp) // Reset padding
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(12.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
@@ -1604,16 +1638,16 @@ fun QuickActionButton(
                     imageVector = icon,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Spacer(modifier = Modifier.weight(1f, fill = true))
             Text(
                 text = text,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 18.sp,
-                lineHeight = 20.sp,
+                fontSize = 16.sp,
+                lineHeight = 19.sp,
                 color = Color.White,
                 maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -1633,12 +1667,12 @@ fun CollapsibleQuickActionButton(
 ) {
     val haptic = LocalHapticFeedback.current
     val animatedHeight by animateDpAsState(
-        targetValue = if (isCompact) 56.dp else 144.dp,
+        targetValue = if (isCompact) 56.dp else 104.dp,
         animationSpec = tween(durationMillis = 220),
         label = "quick_action_height"
     )
     val animatedCorner by animateDpAsState(
-        targetValue = if (isCompact) 16.dp else 24.dp,
+        targetValue = if (isCompact) 16.dp else 20.dp,
         animationSpec = tween(durationMillis = 220),
         label = "quick_action_corner"
     )
@@ -1654,7 +1688,7 @@ fun CollapsibleQuickActionButton(
             containerColor = backgroundColor,
             contentColor = Color.White
         ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 0.dp),
         contentPadding = PaddingValues(0.dp)
     ) {
         Crossfade(
@@ -1698,12 +1732,12 @@ fun CollapsibleQuickActionButton(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp),
+                        .padding(12.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
@@ -1712,15 +1746,15 @@ fun CollapsibleQuickActionButton(
                             imageVector = icon,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Spacer(modifier = Modifier.weight(1f, fill = true))
                     AutoSizeText(
                         text = text,
                         modifier = Modifier.fillMaxWidth(),
-                        maxFontSize = 18.sp,
+                        maxFontSize = 16.sp,
                         minFontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
@@ -1787,41 +1821,47 @@ fun BottomNavBar(
         Triple(stringResource(R.string.nav_other), Icons.Filled.MoreHoriz, 3)
     )
     
-    NavigationBar(
-        modifier = modifier.fillMaxWidth(),
-        containerColor = Color(0xFF1E2124),
-        tonalElevation = 0.dp
-    ) {
-        items.forEachIndexed { index, (text, icon, _) ->
-            val isSelected = selectedItem == index
-            NavigationBarItem(
-                selected = isSelected,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onItemSelected(index)
-                },
-                icon = {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = text,
-                        modifier = Modifier.size(24.dp)
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            thickness = 1.dp
+        )
+        NavigationBar(
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp
+        ) {
+            items.forEachIndexed { index, (text, icon, _) ->
+                val isSelected = selectedItem == index
+                NavigationBarItem(
+                    selected = isSelected,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onItemSelected(index)
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = text,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = text,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                },
-                label = {
-                    Text(
-                        text = text,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color(0xFF3B9C5C),
-                    selectedTextColor = Color(0xFF3B9C5C),
-                    indicatorColor = Color.Transparent,
-                    unselectedIconColor = Color(0xFF9AA0A6),
-                    unselectedTextColor = Color(0xFF9AA0A6)
                 )
-            )
+            }
         }
     }
 }
@@ -2030,19 +2070,17 @@ fun TodaySummaryCard(
                 Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
             }
         ) {
-            if (!compactHeroLayout) {
-                // Micro-etiqueta discreta para aclarar que el importe principal son los ingresos
-                Text(
-                    text = stringResource(R.string.income),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.55f),
-                    letterSpacing = 0.3.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+            // Micro-etiqueta discreta para aclarar que el importe principal son los ingresos
+            Text(
+                text = stringResource(R.string.income),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 0.3.sp,
+                modifier = if (compactHeroLayout) Modifier else Modifier.padding(horizontal = 4.dp)
+            )
 
-                Spacer(modifier = Modifier.height(2.dp))
-            }
+            Spacer(modifier = Modifier.height(2.dp))
 
             // Main Income Display (Large)
             AutoSizeText(
@@ -2051,6 +2089,7 @@ fun TodaySummaryCard(
                 minFontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White,
+                style = MaterialTheme.typography.headlineLarge.tabular,
                 modifier = if (compactHeroLayout) Modifier else Modifier.padding(horizontal = 4.dp)
             )
 
@@ -2061,7 +2100,12 @@ fun TodaySummaryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.015f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(12.dp)
+                    )
                     .padding(horizontal = 14.dp, vertical = if (compactHeroLayout) 9.dp else 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -2070,7 +2114,7 @@ fun TodaySummaryCard(
                     text = stringResource(R.string.expenses),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 
@@ -2079,7 +2123,8 @@ fun TodaySummaryCard(
                     maxFontSize = 16.sp,
                     minFontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium.tabular
                 )
             }
         }
@@ -2189,7 +2234,7 @@ fun RecentActivityCard(
                         }
                         Text(
                             text = stringResource(R.string.no_data_available),
-                            color = Color.White.copy(alpha = 0.5f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp
                         )
                     }
@@ -2202,7 +2247,7 @@ fun RecentActivityCard(
                     ) {
                         Text(
                             text = stringResource(R.string.no_data_available),
-                            color = Color.White.copy(alpha = 0.5f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp
                         )
                     }
@@ -2213,8 +2258,14 @@ fun RecentActivityCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 56.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.03f))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
                                 .clickable { onActivityClick(item) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -2234,7 +2285,7 @@ fun RecentActivityCard(
                                     Text(
                                         text = item.description,
                                         fontSize = 12.sp,
-                                        color = Color.White.copy(alpha = 0.6f),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -2242,24 +2293,23 @@ fun RecentActivityCard(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = item.displayDate,
-                                    fontSize = 10.sp,
-                                    color = Color.White.copy(alpha = 0.4f)
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             
                             Spacer(modifier = Modifier.width(8.dp))
                             
                             // Amount
-                            val amountTextColor = if (item.isIncome) Color.White else Color.White.copy(alpha = 0.6f)
+                            val amountTextColor = if (item.isIncome) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                             val prefix = if (item.isIncome) "+" else "-"
                             Text(
                                 text = "$prefix${formatCurrency(item.amount)}",
-                                fontSize = 15.sp,
+                                style = MaterialTheme.typography.bodyLarge.tabular,
                                 fontWeight = FontWeight.Bold,
                                 color = amountTextColor,
                                 maxLines = 1,
-                                softWrap = false,
-                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                softWrap = false
                             )
                         }
                     }
@@ -2290,7 +2340,7 @@ fun DonationBannerCard(
             Text(
                 text = stringResource(R.string.donation_banner_message),
                 fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 18.sp
             )
 
@@ -2303,7 +2353,7 @@ fun DonationBannerCard(
                     contentColor = Color.White
                 ),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(40.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(
                     text = stringResource(R.string.donation_banner_button),
