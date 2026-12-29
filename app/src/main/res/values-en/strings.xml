@@ -1029,4 +1029,7 @@
     <string name="fleet_signed_in_as">Signed in as: %1$s</string>
     <string name="fleet_processing_title">Processing</string>
     <string name="fleet_connecting_msg">Connecting…</string>
+    <string name="new_year_2027_title">Important notice about ads</string>
+    <string name="new_year_2027_body">We promised we would never put ads in the app, but we made one single exception: one ad per year.\n\nThis space is sponsored by the app creator to wish you a Happy 2027!\n\nThank you for taking us along for another year. We wish you long rides, great passengers, and good health on the road.</string>
+    <string name="new_year_2027_button">Accept this one ad</string>
 </resources>

@@ -149,4 +149,7 @@
     <string name="fleet_processing_title">Procesando</string>
     <string name="fleet_connecting_msg">Conectando…</string>
     <string name="vat_short">IVA</string>
+    <string name="new_year_2027_title">Aviso importante sobre publicidad</string>
+    <string name="new_year_2027_body">Prometimos que nunca pondríamos anuncios en la app, pero hemos hecho una única excepción: un anuncio al año.\n\nEste espacio está patrocinado por el creador de la app para desearte un ¡Feliz 2027!\n\nGracias por llevarnos contigo un año más. Te deseamos carreras largas, buenos clientes y mucha salud al volante.</string>
+    <string name="new_year_2027_button">Aceptar este único anuncio</string>
 </resources>

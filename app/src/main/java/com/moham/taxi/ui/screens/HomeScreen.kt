@@ -90,6 +90,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Info
 import android.widget.Toast
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -567,6 +568,72 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 )
             }
         }
+    }
+
+    val seasonalPrefs = remember(context) {
+        context.getSharedPreferences("seasonal_messages", android.content.Context.MODE_PRIVATE)
+    }
+    var showNewYear2027Dialog by remember {
+        val now = System.currentTimeMillis()
+        val start = Calendar.getInstance().apply {
+            set(2026, Calendar.DECEMBER, 31, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val end = Calendar.getInstance().apply {
+            set(2027, Calendar.JANUARY, 10, 23, 59, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+        val alreadySeen = seasonalPrefs.getBoolean("seen_new_year_2027", false)
+        mutableStateOf(!alreadySeen && now in start..end)
+    }
+
+    if (showNewYear2027Dialog) {
+        val dismissNewYear2027 = {
+            seasonalPrefs.edit().putBoolean("seen_new_year_2027", true).apply()
+            showNewYear2027Dialog = false
+        }
+        AlertDialog(
+            onDismissRequest = dismissNewYear2027,
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Celebration,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.new_year_2027_title),
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.new_year_2027_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 22.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = dismissNewYear2027,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalTaxiColors.current.brandButton,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.new_year_2027_button),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        )
     }
 
     if (showTargetDialog) {
