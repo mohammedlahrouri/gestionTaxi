@@ -541,7 +541,7 @@ fun ExpenseFormScreen(
 
             // 1. IMPORTE PROTAGONISTA ARRIBA (mismo estilo rápido que Nuevo Ingreso)
             Text(
-                text = stringResource(R.string.label_amount_euro),
+                text = "${stringResource(R.string.amount)} ($currencySymbol)",
                 style = TextStyle(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,

@@ -438,11 +438,12 @@ fun SegmentedTabs(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val brandButton = LocalTaxiColors.current.brandButton
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                color = Color(0xFF2C2F33),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = RoundedCornerShape(50)
             )
             .padding(4.dp)
@@ -454,19 +455,20 @@ fun SegmentedTabs(
             )
             tabs.forEachIndexed { index, title ->
                 val isSelected = selectedTabIndex == index
+                val activeColor = if (index == 0) brandButton else AccentRed
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(50))
-                        .background(if (isSelected) Color(0xFF3B9C5C) else Color.Transparent)
+                        .background(if (isSelected) activeColor else Color.Transparent)
                         .clickable { onTabSelected(index) }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = title,
-                        color = if (isSelected) Color(0xFFF5F5F5) else Color(0xFF9AA0A6),
-                        fontWeight = FontWeight.Medium,
+                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         fontSize = 14.sp
                     )
                 }
