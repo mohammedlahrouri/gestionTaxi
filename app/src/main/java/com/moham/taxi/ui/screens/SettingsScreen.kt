@@ -579,12 +579,12 @@ fun SettingsScreen(navController: NavController) {
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Política de Privacidad",
+                            text = stringResource(R.string.settings_privacy_policy_title),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Términos de privacidad, datos y supresión",
+                            text = stringResource(R.string.settings_privacy_policy_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

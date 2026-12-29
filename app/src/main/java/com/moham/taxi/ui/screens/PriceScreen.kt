@@ -212,10 +212,10 @@ fun PriceScreen(navController: NavController) {
                 title = {
                     Text(
                         when (currentStep) {
-                            PriceStep.SELECT_ACTION -> "Presupuestos"
-                            PriceStep.SELECT_ADDRESSES -> "Presupuesto: Direcciones"
-                            PriceStep.SELECT_TARIFF -> "Presupuesto: Tarifa"
-                            PriceStep.SUMMARY -> "Presupuesto: Resumen"
+                            PriceStep.SELECT_ACTION -> stringResource(R.string.budgets_title)
+                            PriceStep.SELECT_ADDRESSES -> stringResource(R.string.budget_step_addresses)
+                            PriceStep.SELECT_TARIFF -> stringResource(R.string.budget_step_tariff)
+                            PriceStep.SUMMARY -> stringResource(R.string.budget_step_summary)
                         }
                     )
                 },
@@ -233,7 +233,7 @@ fun PriceScreen(navController: NavController) {
                             PriceStep.SUMMARY -> currentStep = PriceStep.SELECT_TARIFF
                         }
                     }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back_content_description))
                     }
                 }
             )
@@ -291,12 +291,12 @@ fun PriceScreen(navController: NavController) {
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Nuevo presupuesto",
+                                        text = stringResource(R.string.new_budget_title),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Calcular precio estimado usando direcciones o manual",
+                                        text = stringResource(R.string.new_budget_subtitle),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                     )
@@ -313,7 +313,7 @@ fun PriceScreen(navController: NavController) {
 
                         // Subtitle "Últimos presupuestos"
                         Text(
-                            text = "Últimos presupuestos",
+                            text = stringResource(R.string.latest_budgets_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(vertical = 4.dp)
@@ -344,7 +344,7 @@ fun PriceScreen(navController: NavController) {
                                             modifier = Modifier.size(36.dp)
                                         )
                                         Text(
-                                            text = "No hay presupuestos recientes",
+                                            text = stringResource(R.string.no_recent_budgets),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                         )

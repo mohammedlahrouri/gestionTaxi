@@ -456,8 +456,15 @@ fun PaymentMethodItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val displayMethodName = when (paymentMethod.name.trim().lowercase()) {
+                        "efectivo", "cash" -> stringResource(R.string.payment_cash)
+                        "tarjeta", "card" -> stringResource(R.string.payment_card)
+                        "via app" -> stringResource(R.string.payment_via_app)
+                        "cancelado", "cancelada", "rechazado", "cancelled" -> stringResource(R.string.payment_cancelled)
+                        else -> paymentMethod.name
+                    }
                     Text(
-                        text = paymentMethod.name,
+                        text = displayMethodName,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )

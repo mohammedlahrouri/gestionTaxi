@@ -830,7 +830,7 @@ fun TaxiRideFormScreen(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Spacer(modifier = Modifier.height(6.dp))
                         LabeledTextField(
-                            label = "Hora",
+                            label = stringResource(R.string.time),
                             value = rideTime,
                             onValueChange = { newValue ->
                                 if (newValue.isEmpty() || (newValue.length <= 5 && newValue.matches(Regex("^\\d{0,2}:?\\d{0,2}$")))) {
@@ -882,7 +882,7 @@ fun TaxiRideFormScreen(
                 // 2. PRECIO DE LA CARRERA
                 val currencySymbol = remember { CurrencyUtils.getCurrencySymbol() }
                 LabeledTextField(
-                    label = "Precio de la carrera",
+                    label = stringResource(R.string.ride_price_label),
                     value = price,
                     onValueChange = { newValue ->
                         val normalized = newValue.replace(',', '.')
@@ -926,7 +926,7 @@ fun TaxiRideFormScreen(
                 // 7. SECCIÓN TIPO DE SERVICIO (Dos chips grandes)
                 if (serviceTypeOptions.size > 1) {
                     Text(
-                        text = "Servicio",
+                        text = stringResource(R.string.service_label),
                         style = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
@@ -966,7 +966,7 @@ fun TaxiRideFormScreen(
 
                 // 5. SECCIÓN PLATAFORMA (Chips limitados a 3 con opción 'Otros')
                 Text(
-                    text = "Plataforma",
+                    text = stringResource(R.string.label_platform),
                     style = TextStyle(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
@@ -1000,7 +1000,7 @@ fun TaxiRideFormScreen(
                     }
                     if (!showAllP && servicePlatformOptions.size > 3) {
                         ChoiceChip(
-                            label = "Otros",
+                            label = stringResource(R.string.expense_type_other),
                             selected = false,
                             onClick = { userToggledPlatforms = true }
                         )
@@ -1016,7 +1016,7 @@ fun TaxiRideFormScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isSplitPayment) "1. Método principal" else "Método de pago",
+                        text = stringResource(R.string.label_payment_method),
                         style = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
@@ -1051,7 +1051,7 @@ fun TaxiRideFormScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (isSplitPayment) "Pago mixto activo" else "Dividir pago",
+                            text = if (isSplitPayment) stringResource(R.string.split_payment_active) else stringResource(R.string.split_payment_action),
                             color = brandAccent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -1126,7 +1126,7 @@ fun TaxiRideFormScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text(
-                                        text = "Reparto del importe",
+                                        text = stringResource(R.string.split_payment_title),
                                         style = TextStyle(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
@@ -1134,7 +1134,7 @@ fun TaxiRideFormScreen(
                                         )
                                     )
                                     Text(
-                                        text = "Divide el total entre dos métodos",
+                                        text = stringResource(R.string.split_payment_subtitle),
                                         style = TextStyle(
                                             fontSize = 11.sp,
                                             color = CarreraColors.TextSecondary
@@ -1151,7 +1151,7 @@ fun TaxiRideFormScreen(
                                     .padding(horizontal = 10.dp, vertical = 8.dp)
                             ) {
                                 Text(
-                                    text = "Quitar división",
+                                    text = stringResource(R.string.split_payment_remove),
                                     style = TextStyle(
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
@@ -1164,7 +1164,7 @@ fun TaxiRideFormScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Importe en $selectedPaymentMethod:",
+                            text = stringResource(R.string.split_payment_primary_label, selectedPaymentMethod),
                             color = CarreraColors.TextSecondary,
                             fontSize = 11.sp
                         )
@@ -1194,7 +1194,7 @@ fun TaxiRideFormScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "2. Restante en $splitSecondaryMethod:",
+                                text = stringResource(R.string.split_payment_secondary_label, splitSecondaryMethod),
                                 color = CarreraColors.TextSecondary,
                                 fontSize = 11.sp
                             )
@@ -1249,7 +1249,7 @@ fun TaxiRideFormScreen(
 
                         if (splitError) {
                             Text(
-                                text = "Indica un importe mayor que 0 para ambos métodos",
+                                text = stringResource(R.string.split_payment_error),
                                 color = MaterialTheme.colorScheme.error,
                                 fontSize = 11.sp,
                                 modifier = Modifier.padding(top = 8.dp)
@@ -1336,7 +1336,7 @@ fun TaxiRideFormScreen(
                 }
 
                 ExpandableSection(
-                    title = "Opcionales (Ruta, Propina, Notas)",
+                    title = stringResource(R.string.optionals_accordion_title),
                     icon = Icons.Default.Tune,
                     summary = optionalsSummary,
                     isExpanded = isOptionalsExpanded,
@@ -1349,7 +1349,7 @@ fun TaxiRideFormScreen(
                         // 1. Ruta
                         Column {
                             Text(
-                                text = "Ruta",
+                                text = stringResource(R.string.label_route),
                                 color = CarreraColors.TextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -1359,7 +1359,7 @@ fun TaxiRideFormScreen(
                                 label = "",
                                 value = origin,
                                 onValueChange = { origin = it },
-                                placeholder = "Dirección de origen",
+                                placeholder = stringResource(R.string.ride_origin),
                                 icon = Icons.Default.MyLocation,
                                 cornerRadius = 12
                             )
@@ -1368,7 +1368,7 @@ fun TaxiRideFormScreen(
                                 label = "",
                                 value = destination,
                                 onValueChange = { destination = it },
-                                placeholder = "Dirección de destino",
+                                placeholder = stringResource(R.string.ride_destination),
                                 icon = Icons.Default.Flag,
                                 cornerRadius = 12
                             )
@@ -1377,7 +1377,7 @@ fun TaxiRideFormScreen(
                         // 2. Propina
                         Column {
                             Text(
-                                text = "Propina",
+                                text = stringResource(R.string.tip),
                                 color = CarreraColors.TextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -1403,7 +1403,7 @@ fun TaxiRideFormScreen(
                         // 3. Notas
                         Column {
                             Text(
-                                text = "Notas u observaciones",
+                                text = stringResource(R.string.label_notes_observations),
                                 color = CarreraColors.TextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -1413,7 +1413,7 @@ fun TaxiRideFormScreen(
                                 label = "",
                                 value = notes,
                                 onValueChange = { notes = it },
-                                placeholder = "Añadir una nota u observación (ej. cobro parcial en mano, espera en destino...)",
+                                placeholder = stringResource(R.string.label_notes_observations),
                                 icon = Icons.Default.Description,
                                 keyboardType = KeyboardType.Text,
                                 imeAction = ImeAction.Done,
@@ -1446,7 +1446,7 @@ fun TaxiRideFormScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Total (carrera + propina)",
+                            text = stringResource(R.string.total_ride_plus_tip),
                             style = TextStyle(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,

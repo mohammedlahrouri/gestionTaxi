@@ -347,10 +347,13 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
             val todayDay = todayCal.get(Calendar.DAY_OF_YEAR)
             val itemCal = Calendar.getInstance()
 
+            val todayLabel = context.getString(R.string.today_label)
+            val directPlatformLabel = context.getString(R.string.platform_direct)
+
             fun formatDisplayDate(d: Date): String {
                 itemCal.time = d
                 return if (itemCal.get(Calendar.YEAR) == todayYear && itemCal.get(Calendar.DAY_OF_YEAR) == todayDay) {
-                    "Hoy, ${timeFormat.format(d)}"
+                    "$todayLabel, ${timeFormat.format(d)}"
                 } else {
                     fullDateFormat.format(d)
                 }
@@ -367,7 +370,12 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         ride.origin.ifBlank { ride.destination }
                     }
                 } else {
-                    ride.servicePlatform ?: "Directo"
+                    val rawPlatform = ride.servicePlatform
+                    if (rawPlatform.isNullOrBlank() || rawPlatform.equals("Directo", ignoreCase = true)) {
+                        directPlatformLabel
+                    } else {
+                        rawPlatform
+                    }
                 }
                 activities.add(
                     ActivityItem(

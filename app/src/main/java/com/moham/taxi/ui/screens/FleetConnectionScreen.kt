@@ -741,7 +741,7 @@ fun FleetConnectionScreen(
                                         .height(52.dp)
                                 ) {
                                     Text(
-                                        text = "Iniciar sesión con Google",
+                                        text = stringResource(R.string.fleet_google_signin_btn),
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -760,7 +760,10 @@ fun FleetConnectionScreen(
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
 
                                 Text(
-                                    text = "Sesión iniciada como: ${firebaseUser?.email ?: firebaseUser?.displayName ?: "Usuario"}",
+                                    text = stringResource(
+                                        R.string.fleet_signed_in_as,
+                                        firebaseUser?.email ?: firebaseUser?.displayName ?: "User"
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -769,7 +772,7 @@ fun FleetConnectionScreen(
                                 OutlinedTextField(
                                     value = nameInput,
                                     onValueChange = { nameInput = it; showErrorMsg = null },
-                                    label = { Text("Nombre del conductor") },
+                                    label = { Text(stringResource(R.string.fleet_driver_name_label)) },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
                                     isError = showErrorMsg != null
@@ -834,7 +837,7 @@ fun FleetConnectionScreen(
                                         .height(52.dp)
                                 ) {
                                     Text(
-                                        text = "Comprobar y Aceptar Invitación de Flota",
+                                        text = stringResource(R.string.fleet_check_invite_btn),
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -856,7 +859,7 @@ fun FleetConnectionScreen(
                                     },
                                     modifier = Modifier.align(Alignment.CenterHorizontally)
                                 ) {
-                                    Text(text = "Cerrar sesión de Google")
+                                    Text(text = stringResource(R.string.fleet_google_signout_btn))
                                 }
                             }
                         }
@@ -1179,7 +1182,7 @@ fun FleetConnectionScreen(
     if (isLoading) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(text = "Procesando") },
+            title = { Text(text = stringResource(R.string.fleet_processing_title)) },
             text = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1187,7 +1190,7 @@ fun FleetConnectionScreen(
                     modifier = Modifier.padding(8.dp)
                 ) {
                     CircularProgressIndicator()
-                    Text(text = "Conectando...")
+                    Text(text = stringResource(R.string.fleet_connecting_msg))
                 }
             },
             confirmButton = {}

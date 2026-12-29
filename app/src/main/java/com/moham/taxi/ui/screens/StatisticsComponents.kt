@@ -578,8 +578,13 @@ fun StatsPlatformBreakdown(platforms: List<PlatformItem>, meterTotal: Double, fi
                             Icon(platform.icon, contentDescription = null, tint = platform.color, modifier = Modifier.size(16.dp))
                         }
                         Spacer(modifier = Modifier.width(12.dp))
+                        val displayPlatformName = if (platform.name.equals("Directo", ignoreCase = true)) {
+                            androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.platform_direct)
+                        } else {
+                            platform.name
+                        }
                         Column {
-                            Text(text = platform.name, color = StatsTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(text = displayPlatformName, color = StatsTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(text = androidx.compose.ui.res.stringResource(com.moham.taxi.R.string.percent_of_total, percent), color = StatsTextSecondary, fontSize = 11.sp)
                                 if (hasCommission) {
