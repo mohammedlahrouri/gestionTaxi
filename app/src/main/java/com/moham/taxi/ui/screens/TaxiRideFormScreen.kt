@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -848,7 +849,15 @@ fun TaxiRideFormScreen(
                     placeholder = "0.00",
                     suffixText = currencySymbol,
                     keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Next,
+                    imeAction = ImeAction.Done,
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            focusManager.clearFocus()
+                            if (!isSubmitting && (price.toDoubleOrNull() ?: 0.0) > 0.0) {
+                                saveTaxiRide()
+                            }
+                        }
+                    ),
                     isError = priceError,
                     focusRequester = priceFocusRequester,
                     isLarge = true
@@ -1570,7 +1579,8 @@ fun LabeledTextField(
     isSubtle: Boolean = false,
     isLarge: Boolean = false,
     suffixText: String? = null,
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     Column(modifier = modifier) {
         if (label.isNotEmpty()) {
@@ -1602,6 +1612,8 @@ fun LabeledTextField(
                 keyboardType = keyboardType,
                 imeAction = imeAction
             ),
+            keyboardActions = keyboardActions,
+            singleLine = isLarge || keyboardType == KeyboardType.Decimal || keyboardType == KeyboardType.Number,
             decorationBox = { innerTextField ->
                 Row(
                     modifier = Modifier
