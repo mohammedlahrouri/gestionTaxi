@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -699,27 +700,77 @@ fun ExpenseFormScreen(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {
-                TaxiTextField(
-                    value = description,
-                    onValueChange = {
-                        description = it
-                        descriptionError = false
-                    },
-                    label = stringResource(R.string.label_description),
-                    isError = descriptionError,
-                    errorMessage = stringResource(R.string.error_description_required),
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    imeAction = ImeAction.Done,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = false,
-                    maxLines = 3
+                val quickDescriptions = listOf(
+                    stringResource(R.string.expense_quick_wash),
+                    stringResource(R.string.expense_quick_toll),
+                    stringResource(R.string.expense_quick_parking),
+                    stringResource(R.string.expense_quick_food)
                 )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        quickDescriptions.forEach { preset ->
+                            val isSelected = description.trim().equals(preset, ignoreCase = true)
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (isSelected) AccentRed.copy(alpha = 0.16f)
+                                        else MaterialTheme.colorScheme.surfaceContainer
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isSelected) AccentRed
+                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable {
+                                        focusManager.clearFocus()
+                                        description = preset
+                                        descriptionError = false
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = preset,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) AccentRed else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
+                    TaxiTextField(
+                        value = description,
+                        onValueChange = {
+                            description = it
+                            descriptionError = false
+                        },
+                        label = stringResource(R.string.label_description),
+                        isError = descriptionError,
+                        errorMessage = stringResource(R.string.error_description_required),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Description,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        imeAction = ImeAction.Done,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = false,
+                        maxLines = 3
+                    )
+                }
             }
 
             AnimatedVisibility(

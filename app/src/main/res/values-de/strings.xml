@@ -958,4 +958,8 @@
     <string name="fleet_driver_share_boss_desc">Senden Sie den Link per WhatsApp, um keine manuellen Abrechnungen mehr zu schicken.</string>
     <string name="fleet_driver_share_boss_btn">Mit meinem Chef / Manager teilen</string>
     <string name="fleet_driver_share_boss_text">Schau dir TaxiManagement Console an: verbindet sich mit meiner Taxi-App für Einnahmen, Ausgaben und Abrechnungen in Echtzeit am PC:\nhttps://taximanagementconsole.com</string>
+    <string name="expense_quick_wash">Autowäsche</string>
+    <string name="expense_quick_toll">Maut</string>
+    <string name="expense_quick_parking">Parken</string>
+    <string name="expense_quick_food">Essen</string>
 </resources>
