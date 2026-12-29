@@ -958,4 +958,8 @@
     <string name="fleet_driver_share_boss_desc">Envoyez-lui le lien sur WhatsApp pour ne plus envoyer vos comptes à la main.</string>
     <string name="fleet_driver_share_boss_btn">Partager avec mon gestionnaire</string>
     <string name="fleet_driver_share_boss_text">Découvre TaxiManagement Console : connecté à mon app de taxi pour suivre revenus, dépenses et règlements en temps réel depuis un ordinateur :\nhttps://taximanagementconsole.com</string>
+    <string name="expense_quick_wash">Lavage</string>
+    <string name="expense_quick_toll">Péage</string>
+    <string name="expense_quick_parking">Parking</string>
+    <string name="expense_quick_food">Repas</string>
 </resources>

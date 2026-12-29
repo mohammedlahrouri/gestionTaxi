@@ -107,4 +107,8 @@
     <string name="fleet_driver_share_boss_desc">Envíale el enlace por WhatsApp para dejar de pasar partes a mano.</string>
     <string name="fleet_driver_share_boss_btn">Compartir con mi titular / gestor</string>
     <string name="fleet_driver_share_boss_text">Mira TaxiManagement Console: se conecta con mi app de taxi y puedes ver los ingresos, gastos y liquidaciones en tiempo real desde el ordenador sin tener que pasar partes:\nhttps://taximanagementconsole.com</string>
+    <string name="expense_quick_wash">Lavado</string>
+    <string name="expense_quick_toll">Peaje</string>
+    <string name="expense_quick_parking">Parking</string>
+    <string name="expense_quick_food">Comida</string>
 </resources>

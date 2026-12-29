@@ -988,4 +988,8 @@
     <string name="fleet_driver_share_boss_desc">Send them the link via WhatsApp to stop sending manual shift reports.</string>
     <string name="fleet_driver_share_boss_btn">Share with my owner / manager</string>
     <string name="fleet_driver_share_boss_text">Check out TaxiManagement Console: it connects with my taxi app so you can see income, expenses, and settlements live from your computer:\nhttps://taximanagementconsole.com</string>
+    <string name="expense_quick_wash">Car wash</string>
+    <string name="expense_quick_toll">Toll</string>
+    <string name="expense_quick_parking">Parking</string>
+    <string name="expense_quick_food">Food</string>
 </resources>
