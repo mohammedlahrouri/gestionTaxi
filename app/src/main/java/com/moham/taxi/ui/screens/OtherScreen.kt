@@ -134,17 +134,13 @@ fun OtherScreen(navController: NavController) {
                         onClick = { navController.navigate(AppScreens.Export.route) }
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GridOptionCard(
-                        title = stringResource(R.string.option_maintenance),
-                        icon = Icons.Filled.Build,
-                        iconColor = Color(0xFFFBBF24),
-                        modifier = Modifier.weight(1f),
-                        onClick = { navController.navigate(AppScreens.Maintenance.route) }
-                    )
-                    // Hueco reservado para futuras utilidades
-                    Box(modifier = Modifier.weight(1f))
-                }
+                GridOptionCard(
+                    title = stringResource(R.string.option_maintenance),
+                    icon = Icons.Filled.Build,
+                    iconColor = Color(0xFFFBBF24),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { navController.navigate(AppScreens.Maintenance.route) }
+                )
             }
 
             // 3. Comunidad y soporte

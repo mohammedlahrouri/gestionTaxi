@@ -62,9 +62,11 @@ import com.moham.taxi.utils.ImageUtils
 import java.io.File
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,8 +84,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -124,18 +128,9 @@ fun ExpenseFormScreen(
     expenseId: Long = -1L, // Si es -1, es un nuevo gasto, si no, estamos editando
     selectedDate: Long = -1L // Fecha seleccionada desde la pantalla principal, -1 significa usar fecha actual
 ) {
-    // Configurar el manejo del botón Atrás para volver a Home
-    BackHandler {
-        navController.navigate(AppScreens.Home.route) {
-            popUpTo(AppScreens.Home.route) {
-                inclusive = false
-            }
-            launchSingleTop = true
-            // Las animaciones se manejan en AppNavigation.kt
-        }
-    }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val haptic = LocalHapticFeedback.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val amountFocusRequester = remember { FocusRequester() }
     val application = context.applicationContext as GestionTaxiApplication
@@ -176,6 +171,25 @@ fun ExpenseFormScreen(
     var amount by remember { mutableStateOf("") }
     var ticketPhotoPath by remember { mutableStateOf<String?>(null) }
     var existingRealDate by remember { mutableStateOf<Date?>(null) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    val navigateBackToHome = {
+        navController.navigate(AppScreens.Home.route) {
+            popUpTo(AppScreens.Home.route) {
+                inclusive = false
+            }
+            launchSingleTop = true
+        }
+    }
+
+    BackHandler {
+        if (expenseId <= 0 && (amount.toDoubleOrNull() ?: 0.0) > 0.0) {
+            focusManager.clearFocus()
+            showDiscardDialog = true
+        } else {
+            navigateBackToHome()
+        }
+    }
 
     LaunchedEffect(expenseId) {
         if (expenseId <= 0) {
@@ -311,9 +325,9 @@ fun ExpenseFormScreen(
                     } else {
                         expenseViewModel.insertSuspend(expense)
                     }
-                    
 
-                    
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+
                     // Notificar a HomeScreen que debe actualizar los datos
                     navController.previousBackStackEntry?.savedStateHandle?.set("refresh_data", true)
                     
@@ -365,7 +379,9 @@ fun ExpenseFormScreen(
                                 return@IconButton
                             }
                             focusManager.clearFocus()
-                            if (navController.previousBackStackEntry != null) {
+                            if (expenseId <= 0 && (amount.toDoubleOrNull() ?: 0.0) > 0.0) {
+                                showDiscardDialog = true
+                            } else if (navController.previousBackStackEntry != null) {
                                 closeTriggered = true
                                 navController.popBackStack()
                             }
@@ -829,6 +845,37 @@ fun ExpenseFormScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.discard_changes_title)) },
+            text = { Text(stringResource(R.string.discard_changes_msg)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        if (navController.previousBackStackEntry != null) {
+                            navController.popBackStack()
+                        } else {
+                            navigateBackToHome()
+                        }
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_discard),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.action_keep_editing))
+                }
+            }
+        )
     }
 }
 

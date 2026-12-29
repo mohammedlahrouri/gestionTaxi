@@ -961,4 +961,8 @@
     <string name="expense_quick_wash">Autowäsche</string>
     <string name="expense_quick_toll">Maut</string>
     <string name="expense_quick_parking">Parken</string>
+    <string name="discard_changes_title">Änderungen verwerfen?</string>
+    <string name="discard_changes_msg">Sie haben einen nicht gespeicherten Betrag eingegeben. Möchten Sie wirklich beenden?</string>
+    <string name="action_discard">Verwerfen</string>
+    <string name="action_keep_editing">Weiter bearbeiten</string>
 </resources>
