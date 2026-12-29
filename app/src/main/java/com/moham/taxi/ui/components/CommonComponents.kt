@@ -5,8 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -17,14 +16,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -35,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -46,14 +42,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.moham.taxi.ui.theme.LocalTaxiColors
 
 @Composable
 fun AutoSizeText(
@@ -65,9 +57,10 @@ fun AutoSizeText(
     fontWeight: FontWeight? = null,
     textAlign: TextAlign = TextAlign.Start,
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
-    style: TextStyle = TextStyle.Default,
+    style: TextStyle = LocalTextStyle.current,
     maxLines: Int = 1,
-    softWrap: Boolean = false
+    softWrap: Boolean = false,
+    overflow: TextOverflow = TextOverflow.Ellipsis
 ) {
     val textColor = color.takeOrElse {
         style.color.takeOrElse { LocalContentColor.current }
@@ -100,7 +93,7 @@ fun AutoSizeText(
         modifier = modifier,
         style = mergedStyle,
         softWrap = softWrap,
-        overflow = TextOverflow.Clip,
+        overflow = overflow,
         maxLines = maxLines,
         autoSize = autoSize
     )
@@ -113,25 +106,30 @@ fun TaxiButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
-    backgroundColor: Color = MaterialTheme.colorScheme.primary
+    backgroundColor: Color = LocalTaxiColors.current.brandButton
 ) {
     val haptic = LocalHapticFeedback.current
+    val contentColor = if (backgroundColor.luminance() > 0.35f) Color(0xFF061E38) else Color.White
     Button(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         enabled = enabled,
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 4.dp,
-            pressedElevation = 8.dp,
+            defaultElevation = 2.dp,
+            pressedElevation = 0.dp,
             disabledElevation = 0.dp
         ),
         colors = ButtonDefaults.buttonColors(
             containerColor = backgroundColor,
-            disabledContainerColor = backgroundColor.copy(alpha = 0.5f)
+            contentColor = contentColor,
+            disabledContainerColor = backgroundColor.copy(alpha = 0.5f),
+            disabledContentColor = contentColor.copy(alpha = 0.6f)
         )
     ) {
         Row(
@@ -145,7 +143,8 @@ fun TaxiButton(
             Text(
                 text = text,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.5.sp
+                letterSpacing = 0.5.sp,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -168,25 +167,36 @@ fun TaxiTextField(
     maxLines: Int = 1
 ) {
     val focusManager = LocalFocusManager.current
-    
+
     Column(modifier = modifier) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            label = { 
+            label = {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodyMedium
-                ) 
+                )
             },
             modifier = Modifier.fillMaxWidth(),
             isError = isError,
+            supportingText = if (isError && errorMessage.isNotBlank()) {
+                {
+                    Text(
+                        text = errorMessage,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            } else {
+                null
+            },
             leadingIcon = leadingIcon,
             trailingIcon = {
                 if (isError) {
                     Icon(
                         imageVector = Icons.Filled.Error,
-                        contentDescription = errorMessage,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
                 } else {
@@ -207,21 +217,13 @@ fun TaxiTextField(
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-                focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f),
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 cursorColor = MaterialTheme.colorScheme.primary
             )
         )
-        
-        if (isError) {
-            Text(
-                text = errorMessage,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
-            )
-        }
     }
 }

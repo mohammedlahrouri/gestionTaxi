@@ -44,7 +44,7 @@ import com.moham.taxi.ui.components.TicketPhotoDialog
 import com.moham.taxi.ui.components.formatCurrency
 import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.theme.AccentRed
-import com.moham.taxi.ui.theme.CalendarAccent
+import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.theme.CalendarBackground
 import com.moham.taxi.ui.theme.CalendarText
 import com.moham.taxi.ui.viewmodel.ExpenseViewModel
@@ -197,13 +197,13 @@ fun TaxiRideListScreen(navController: NavHostController, selectedDate: Long = -1
                         weekdayContentColor = CalendarText,
                         subheadContentColor = CalendarText,
                         yearContentColor = CalendarText,
-                        currentYearContentColor = CalendarAccent,
-                        selectedYearContainerColor = CalendarAccent,
-                        selectedYearContentColor = CalendarText,
-                        selectedDayContainerColor = CalendarAccent,
-                        selectedDayContentColor = CalendarText,
-                        todayContentColor = CalendarAccent,
-                        todayDateBorderColor = CalendarAccent,
+                        currentYearContentColor = MaterialTheme.colorScheme.primary,
+                        selectedYearContainerColor = LocalTaxiColors.current.brandButton,
+                        selectedYearContentColor = Color.White,
+                        selectedDayContainerColor = LocalTaxiColors.current.brandButton,
+                        selectedDayContentColor = Color.White,
+                        todayContentColor = MaterialTheme.colorScheme.primary,
+                        todayDateBorderColor = MaterialTheme.colorScheme.primary,
                         dayContentColor = CalendarText,
                         dividerColor = CalendarText.copy(alpha = 0.2f)
                     )

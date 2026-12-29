@@ -28,18 +28,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.moham.taxi.GestionTaxiApplication
 import com.moham.taxi.R
 import com.moham.taxi.data.model.ExpenseType
 import com.moham.taxi.ui.components.formatCurrency
-import com.moham.taxi.ui.theme.NewStatsBackground
-import com.moham.taxi.ui.theme.NewStatsBorder
-import com.moham.taxi.ui.theme.NewStatsCardBackground
-import com.moham.taxi.ui.theme.NewStatsTextPrimary
-import com.moham.taxi.ui.theme.NewStatsTextSecondary
+import com.moham.taxi.ui.theme.tabular
 import com.moham.taxi.ui.viewmodel.ExpenseViewModel
 import com.moham.taxi.utils.DateUtils
 
@@ -66,17 +61,16 @@ fun MaintenanceScreen(navController: NavController) {
                 title = {
                     Text(
                         text = stringResource(R.string.option_maintenance),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = NewStatsBackground,
-                    titleContentColor = NewStatsTextPrimary
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
-        containerColor = NewStatsBackground
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         if (expenses.isEmpty()) {
             Column(
@@ -90,7 +84,7 @@ fun MaintenanceScreen(navController: NavController) {
                 Text(
                     text = stringResource(R.string.msg_no_expenses),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NewStatsTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else {
@@ -104,9 +98,9 @@ fun MaintenanceScreen(navController: NavController) {
                 items(expenses) { expense ->
                     if (expense.type == ExpenseType.MAINTENANCE) {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = NewStatsCardBackground),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, NewStatsBorder),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
@@ -118,13 +112,13 @@ fun MaintenanceScreen(navController: NavController) {
                                     Text(
                                         text = DateUtils.formatDate(expense.date, "dd/MM/yyyy"),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = NewStatsTextSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         text = formatCurrency(expense.amount),
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleMedium.tabular,
                                         fontWeight = FontWeight.Bold,
-                                        color = NewStatsTextPrimary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
 
@@ -139,25 +133,25 @@ fun MaintenanceScreen(navController: NavController) {
                                     Text(
                                         text = stringResource(R.string.label_kilometers),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = NewStatsTextSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         text = kmText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = NewStatsTextPrimary
+                                        style = MaterialTheme.typography.bodySmall.tabular,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
 
                                 Text(
                                     text = stringResource(R.string.label_maintenance_details),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = NewStatsTextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 10.dp)
                                 )
                                 Text(
                                     text = detailsText,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = NewStatsTextPrimary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(top = 4.dp)
                                 )
                             }
