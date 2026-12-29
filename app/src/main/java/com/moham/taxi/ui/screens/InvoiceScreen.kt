@@ -187,8 +187,8 @@ fun InvoiceScreen(navController: NavController) {
             TopAppBar(
                 title = { Text(stringResource(R.string.invoice_title)) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },

@@ -31,7 +31,7 @@ import com.moham.taxi.ui.navigation.AppScreens
 import com.moham.taxi.ui.theme.AccentRed
 import com.moham.taxi.ui.theme.DarkBackground
 import com.moham.taxi.ui.theme.DarkCard
-import com.moham.taxi.ui.theme.PrimaryBlue
+import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.viewmodel.TaxiRideViewModel
 import kotlinx.coroutines.launch
 
@@ -207,7 +207,10 @@ fun TaxiRideDetailScreen(
                     ) {
                         Button(
                             onClick = { showDeleteConfirmDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AccentRed,
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -221,7 +224,10 @@ fun TaxiRideDetailScreen(
                                 val route = AppScreens.TaxiRideForm.createRouteWithDateAndId(currentRide.date.time, currentRide.id)
                                 navController.navigate(route)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LocalTaxiColors.current.brandButton,
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -233,7 +239,7 @@ fun TaxiRideDetailScreen(
                 }
             } ?: run {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = PrimaryBlue)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
         }

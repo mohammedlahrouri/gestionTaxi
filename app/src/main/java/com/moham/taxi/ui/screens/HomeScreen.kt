@@ -545,13 +545,13 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         weekdayContentColor = CalendarText, // Texto blanco
                         subheadContentColor = CalendarText, // Texto blanco
                         yearContentColor = CalendarText, // Texto blanco
-                        currentYearContentColor = CalendarAccent, // Azul acero
-                        selectedYearContainerColor = CalendarAccent, // Azul acero
-                        selectedYearContentColor = CalendarText, // Texto blanco
-                        selectedDayContainerColor = CalendarAccent, // Azul acero
-                        selectedDayContentColor = CalendarText, // Texto blanco
-                        todayContentColor = CalendarAccent, // Azul acero
-                        todayDateBorderColor = CalendarAccent, // Azul acero
+                        currentYearContentColor = MaterialTheme.colorScheme.primary,
+                        selectedYearContainerColor = LocalTaxiColors.current.brandButton,
+                        selectedYearContentColor = Color.White,
+                        selectedDayContainerColor = LocalTaxiColors.current.brandButton,
+                        selectedDayContentColor = Color.White,
+                        todayContentColor = MaterialTheme.colorScheme.primary,
+                        todayDateBorderColor = MaterialTheme.colorScheme.primary,
                         dayContentColor = CalendarText, // Texto blanco
                         dividerColor = CalendarText.copy(alpha = 0.2f) // Texto blanco con transparencia
                     )
@@ -689,7 +689,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(PrimaryBlue.copy(alpha = 0.1f)),
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -952,7 +952,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     QuickActionButton(
                         text = stringResource(R.string.quick_action_add_income),
                         icon = Icons.AutoMirrored.Filled.TrendingUp,
-                        backgroundColor = PrimaryBlue,
+                        backgroundColor = LocalTaxiColors.current.brandButton,
                         onClick = { navigateWithDate(AppScreens.TaxiRideForm) },
                         modifier = Modifier.weight(1f)
                     )
@@ -1006,13 +1006,13 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                                     modifier = Modifier
                                         .size(34.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(PrimaryBlue.copy(alpha = 0.1f)),
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.CenterFocusStrong, // Make sure Target is imported or use similar
                                         contentDescription = stringResource(R.string.daily_challenge),
-                                        tint = PrimaryBlue,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -1030,7 +1030,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                                     showTargetDialog = true
                                 },
                                  colors = ButtonDefaults.buttonColors(
-                                    containerColor = PrimaryBlue,
+                                    containerColor = LocalTaxiColors.current.brandButton,
                                     contentColor = Color.White
                                 ),
                                 shape = RoundedCornerShape(10.dp),
@@ -1068,7 +1068,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         LinearProgressIndicator(
                             progress = progressValue,
                             modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(5.dp)),
-                            color = PrimaryBlue,
+                            color = MaterialTheme.colorScheme.primary,
                             trackColor = Color.White.copy(alpha = 0.1f)
                         )
                         
@@ -1239,7 +1239,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     CollapsibleQuickActionButton(
                         text = stringResource(R.string.quick_action_add_income),
                         icon = Icons.AutoMirrored.Filled.TrendingUp,
-                        backgroundColor = PrimaryBlue,
+                        backgroundColor = LocalTaxiColors.current.brandButton,
                         isCompact = isBottomDockCompact,
                         onClick = { navigateWithDate(AppScreens.TaxiRideForm) },
                         modifier = Modifier.weight(1f)
@@ -1330,7 +1330,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     Icon(
                         imageVector = Icons.Filled.Warning,
                         contentDescription = null,
-                        tint = PrimaryBlue
+                        tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = stringResource(R.string.privacy_dialog_title),
@@ -1354,7 +1354,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryBlue,
+                        containerColor = LocalTaxiColors.current.brandButton,
                         contentColor = Color.White
                     ),
                     shape = RoundedCornerShape(12.dp)
@@ -1374,7 +1374,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                 ) {
                     Text(
                         text = stringResource(R.string.view_privacy_policy),
-                        color = PrimaryBlue,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -1397,7 +1397,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                     Icon(
                         imageVector = Icons.Filled.Info,
                         contentDescription = null,
-                        tint = PrimaryBlue
+                        tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = stringResource(R.string.fleet_unlinked_notice_title),
@@ -1419,7 +1419,7 @@ fun HomeScreen(navController: NavHostController, preloadData: SplashScreenPreloa
                         scope.launch { application.saveFleetUnlinkedNotice(false) }
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryBlue,
+                        containerColor = LocalTaxiColors.current.brandButton,
                         contentColor = Color.White
                     ),
                     shape = RoundedCornerShape(12.dp)
@@ -1580,7 +1580,10 @@ fun QuickActionButton(
         },
         modifier = modifier.heightIn(min = 144.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = backgroundColor),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = backgroundColor,
+            contentColor = Color.White
+        ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp),
         contentPadding = PaddingValues(0.dp) // Reset padding
     ) {
@@ -1647,7 +1650,10 @@ fun CollapsibleQuickActionButton(
         },
         modifier = modifier.height(animatedHeight),
         shape = RoundedCornerShape(animatedCorner),
-        colors = ButtonDefaults.buttonColors(containerColor = backgroundColor),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = backgroundColor,
+            contentColor = Color.White
+        ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp),
         contentPadding = PaddingValues(0.dp)
     ) {
@@ -1740,7 +1746,7 @@ fun DayItem(
             .width(66.dp)
             .height(96.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isSelected) PrimaryBlue else Color.White.copy(alpha = 0.05f))
+            .background(if (isSelected) LocalTaxiColors.current.brandButton else Color.White.copy(alpha = 0.05f))
             .clickable {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -2133,13 +2139,13 @@ fun RecentActivityCard(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(PrimaryBlue.copy(alpha = 0.15f)),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.History,
                             contentDescription = null,
-                            tint = PrimaryBlue,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -2293,7 +2299,7 @@ fun DonationBannerCard(
             Button(
                 onClick = onDonateClick,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryBlue,
+                    containerColor = LocalTaxiColors.current.brandButton,
                     contentColor = Color.White
                 ),
                 shape = RoundedCornerShape(12.dp),
@@ -2395,13 +2401,13 @@ fun ConnectFleetCard(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(PrimaryBlue.copy(alpha = 0.15f)),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Group,
                         contentDescription = null,
-                        tint = PrimaryBlue,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -2432,13 +2438,13 @@ fun ConnectFleetCard(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(PrimaryBlue.copy(alpha = 0.15f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = PrimaryBlue,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
             }

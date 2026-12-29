@@ -94,7 +94,7 @@ import com.moham.taxi.data.model.ExpenseType
 import com.moham.taxi.ui.components.TaxiButton
 import com.moham.taxi.ui.components.TaxiTextField
 import com.moham.taxi.ui.navigation.AppScreens
-import com.moham.taxi.ui.theme.BlueAccent
+import com.moham.taxi.ui.theme.LocalTaxiColors
 import com.moham.taxi.ui.theme.DarkBackground
 import com.moham.taxi.ui.theme.DarkCard
 import com.moham.taxi.ui.theme.Warning
@@ -402,8 +402,10 @@ fun ExpenseFormScreen(
                                 cameraLauncher.launch(uri)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (ticketPhotoPath != null) BlueAccent else DarkBackground.copy(alpha = 0.6f)
+                                containerColor = if (ticketPhotoPath != null) LocalTaxiColors.current.brandButton else MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = Color.White
                             ),
+                            border = if (ticketPhotoPath == null) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
                             modifier = Modifier.height(52.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
@@ -432,8 +434,8 @@ fun ExpenseFormScreen(
                 }
         ) {
             // Banner de aviso de fecha acorde al diseño oscuro de la app
-            val noticeAccent = if (isToday) Color(0xFFF59E0B) else BlueAccent
-            val noticeIconTint = if (isToday) Color(0xFFFBBF24) else BlueAccent
+            val noticeAccent = if (isToday) Color(0xFFF59E0B) else MaterialTheme.colorScheme.primary
+            val noticeIconTint = if (isToday) Color(0xFFFBBF24) else MaterialTheme.colorScheme.primary
             val noticeText = if (isToday) {
                 stringResource(R.string.expense_warning_today)
             } else {
@@ -522,14 +524,14 @@ fun ExpenseFormScreen(
                             selected = selectedExpenseType == ExpenseType.FUEL,
                             onClick = null, // null porque el onClick está en el Row
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = BlueAccent,
+                                selectedColor = MaterialTheme.colorScheme.primary,
                                 unselectedColor = Color.White.copy(alpha = 0.7f)
                             )
                         )
                         Icon(
                             imageVector = Icons.Default.LocalGasStation,
                             contentDescription = stringResource(R.string.expense_type_fuel),
-                            tint = if (selectedExpenseType == ExpenseType.FUEL) BlueAccent else Color.White.copy(alpha = 0.7f),
+                            tint = if (selectedExpenseType == ExpenseType.FUEL) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f),
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
@@ -568,14 +570,14 @@ fun ExpenseFormScreen(
                             selected = selectedExpenseType == ExpenseType.MAINTENANCE,
                             onClick = null,
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = BlueAccent,
+                                selectedColor = MaterialTheme.colorScheme.primary,
                                 unselectedColor = Color.White.copy(alpha = 0.7f)
                             )
                         )
                         Icon(
                             imageVector = Icons.Default.Build,
                             contentDescription = stringResource(R.string.expense_type_maintenance),
-                            tint = if (selectedExpenseType == ExpenseType.MAINTENANCE) BlueAccent else Color.White.copy(alpha = 0.7f),
+                            tint = if (selectedExpenseType == ExpenseType.MAINTENANCE) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f),
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
@@ -614,14 +616,14 @@ fun ExpenseFormScreen(
                             selected = selectedExpenseType == ExpenseType.OTHER,
                             onClick = null, // null porque el onClick está en el Row
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = BlueAccent,
+                                selectedColor = MaterialTheme.colorScheme.primary,
                                 unselectedColor = Color.White.copy(alpha = 0.7f)
                             )
                         )
                         Icon(
                             imageVector = Icons.Default.Description,
                             contentDescription = stringResource(R.string.expense_type_other),
-                            tint = if (selectedExpenseType == ExpenseType.OTHER) BlueAccent else Color.White.copy(alpha = 0.7f),
+                            tint = if (selectedExpenseType == ExpenseType.OTHER) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.7f),
                             modifier = Modifier.size(24.dp)
                         )
                         Text(

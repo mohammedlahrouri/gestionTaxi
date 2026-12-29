@@ -1157,7 +1157,7 @@ fun PriceScreen(navController: NavController) {
                         // Tarjeta de precio principal
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                             elevation = CardDefaults.cardElevation(8.dp)
                         ) {
                             Column(
@@ -1170,16 +1170,16 @@ fun PriceScreen(navController: NavController) {
                                 Text(
                                     text = "Presupuesto estimado",
                                     fontSize = 18.sp,
-                                    color = Color.White.copy(alpha = 0.9f)
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
                                 )
                                 AutoSizeText(
                                     text = formatCurrency(price ?: 0.0),
                                     modifier = Modifier.fillMaxWidth(),
                                     maxFontSize = 56.sp,
                                     minFontSize = 36.sp,
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -1254,7 +1254,10 @@ fun PriceScreen(navController: NavController) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            )
                         ) {
                             Text("Crear presupuesto (PDF)", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }

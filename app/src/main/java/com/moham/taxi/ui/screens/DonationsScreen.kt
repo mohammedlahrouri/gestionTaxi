@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -54,11 +53,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.moham.taxi.R
-import com.moham.taxi.ui.theme.NewStatsBackground
-import com.moham.taxi.ui.theme.NewStatsBorder
-import com.moham.taxi.ui.theme.NewStatsCardBackground
-import com.moham.taxi.ui.theme.NewStatsTextPrimary
-import com.moham.taxi.ui.theme.NewStatsTextSecondary
+import com.moham.taxi.ui.theme.tabular
 import kotlin.coroutines.resume
 import kotlinx.coroutines.launch
 
@@ -193,18 +188,17 @@ fun DonationsScreen(navController: NavController) {
                 title = {
                     Text(
                         text = stringResource(R.string.donations_title),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = NewStatsBackground,
-                    titleContentColor = NewStatsTextPrimary
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = NewStatsBackground
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -216,7 +210,7 @@ fun DonationsScreen(navController: NavController) {
             Text(
                 text = stringResource(R.string.donations_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = NewStatsTextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -230,9 +224,9 @@ fun DonationsScreen(navController: NavController) {
                     val price = details?.oneTimePurchaseOfferDetails?.formattedPrice ?: "—"
 
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = NewStatsCardBackground),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, NewStatsBorder),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -247,13 +241,13 @@ fun DonationsScreen(navController: NavController) {
                                     text = stringResource(option.titleResId),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = NewStatsTextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = price,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = NewStatsTextSecondary
+                                    style = MaterialTheme.typography.bodyMedium.tabular,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
