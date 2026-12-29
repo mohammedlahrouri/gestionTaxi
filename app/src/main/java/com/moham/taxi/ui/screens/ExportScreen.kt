@@ -1,5 +1,6 @@
 package com.moham.taxi.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,16 +9,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.Icons
-import com.moham.taxi.ui.components.TaxiTopAppBar
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,6 +32,7 @@ import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +43,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.moham.taxi.ui.components.TaxiTopAppBar
+import com.moham.taxi.ui.theme.LocalTaxiColors
+import com.moham.taxi.ui.theme.tabular
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,8 +55,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -174,127 +185,180 @@ fun ExportScreen(navController: NavController) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .navigationBarsPadding()
                         .padding(16.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (period == ExportPeriod.RANGE) {
-                        Text(stringResource(R.string.dialog_export_range), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { showRangeStartPicker = true }
-                                    .padding(8.dp)
-                            ) {
-                                Text(stringResource(R.string.dialog_export_select_start_date), fontWeight = FontWeight.Medium)
-                                Text(rangeStartDate.format(dateFormatter), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { showRangeEndPicker = true }
-                                    .padding(8.dp)
-                            ) {
-                                Text(stringResource(R.string.dialog_export_select_end_date), fontWeight = FontWeight.Medium)
-                                Text(rangeEndDate.format(dateFormatter), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showSingleDatePicker = true }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(selectedDate.format(dateFormatter), fontWeight = FontWeight.Medium)
-                                Text(stringResource(R.string.dialog_date_change_desc), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-
-                    Text(stringResource(R.string.dialog_export_format_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showFormatPicker = true }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    // Tarjeta 1: Fecha o rango de fechas
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = when (exportFormat) {
-                                    0 -> stringResource(R.string.dialog_export_format_pdf)
-                                    1 -> stringResource(R.string.dialog_export_format_csv)
-                                    else -> "Tickets"
-                                },
-                                fontWeight = FontWeight.Medium
+                        if (period == ExportPeriod.RANGE) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.dialog_export_range),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedCard(
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { showRangeStartPicker = true }
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.dialog_export_select_start_date),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = rangeStartDate.format(dateFormatter),
+                                                style = MaterialTheme.typography.bodyMedium.tabular,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                    OutlinedCard(
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { showRangeEndPicker = true }
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.dialog_export_select_end_date),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = rangeEndDate.format(dateFormatter),
+                                                style = MaterialTheme.typography.bodyMedium.tabular,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showSingleDatePicker = true }
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarToday,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(end = 14.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = selectedDate.format(dateFormatter),
+                                        style = MaterialTheme.typography.bodyLarge.tabular,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.dialog_date_change_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    // Tarjeta 2: Formato
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showFormatPicker = true }
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Description,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(end = 14.dp)
                             )
-                            Text(
-                                text = stringResource(R.string.dialog_date_change_desc),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.dialog_export_format_title),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = when (exportFormat) {
+                                        0 -> stringResource(R.string.dialog_export_format_pdf)
+                                        1 -> stringResource(R.string.dialog_export_format_csv)
+                                        else -> "Tickets"
+                                    },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { period = ExportPeriod.DAY }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = period == ExportPeriod.DAY, onClick = { period = ExportPeriod.DAY })
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.dialog_export_day), fontWeight = FontWeight.Medium)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { period = ExportPeriod.WEEK }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = period == ExportPeriod.WEEK, onClick = { period = ExportPeriod.WEEK })
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.dialog_export_week), fontWeight = FontWeight.Medium)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { period = ExportPeriod.MONTH }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = period == ExportPeriod.MONTH, onClick = { period = ExportPeriod.MONTH })
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.dialog_export_month), fontWeight = FontWeight.Medium)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { period = ExportPeriod.YEAR }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = period == ExportPeriod.YEAR, onClick = { period = ExportPeriod.YEAR })
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.dialog_export_year), fontWeight = FontWeight.Medium)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { period = ExportPeriod.RANGE }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = period == ExportPeriod.RANGE, onClick = { period = ExportPeriod.RANGE })
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.dialog_export_range), fontWeight = FontWeight.Medium)
+                    // Tarjeta 3: Periodo
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                            val periodOptions = listOf(
+                                ExportPeriod.DAY to stringResource(R.string.dialog_export_day),
+                                ExportPeriod.WEEK to stringResource(R.string.dialog_export_week),
+                                ExportPeriod.MONTH to stringResource(R.string.dialog_export_month),
+                                ExportPeriod.YEAR to stringResource(R.string.dialog_export_year),
+                                ExportPeriod.RANGE to stringResource(R.string.dialog_export_range)
+                            )
+                            periodOptions.forEachIndexed { idx, (option, label) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 52.dp)
+                                        .clickable(role = Role.RadioButton) { period = option }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = period == option, onClick = null)
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(label, fontWeight = FontWeight.Medium)
+                                }
+                                if (idx < periodOptions.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -355,9 +419,16 @@ fun ExportScreen(navController: NavController) {
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LocalTaxiColors.current.brandButton,
+                            contentColor = Color.White
+                        )
                     ) {
-                        Text(stringResource(R.string.dialog_button_export))
+                        Text(stringResource(R.string.dialog_button_export), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
